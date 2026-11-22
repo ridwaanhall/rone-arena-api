@@ -1,0 +1,31 @@
+"""Ways to support the project: shown on `/support` and in its `.md` twin.
+
+The wallets are the same ones listed on rone.dev/support-us. Their QR codes are
+static SVGs in `public/images/support/`, drawn by `scripts/support_qr.py`; rerun
+it whenever an address here changes (a test checks every wallet has its file).
+"""
+
+from __future__ import annotations
+
+REPOSITORY_URL = "https://github.com/ridwaanhall/rone-arena-api"
+
+LINKS: list[tuple[str, str]] = [
+    ("GitHub Sponsors", "https://github.com/sponsors/ridwaanhall"),
+    ("PayPal", "https://paypal.me/ridwaanhall"),
+    ("Buy Me a Coffee", "https://buymeacoffee.com/ridwaanhall"),
+    ("Saweria", "https://saweria.co/ridwaanhall"),
+    ("Sociabuzz", "https://sociabuzz.com/ridwaanhall/support"),
+]
+
+# Ethereum and BNB Smart Chain share an address (both are EVM chains) but are listed
+# apart, because a coin sent on one network does not arrive on the other.
+WALLETS: list[dict[str, str]] = [
+    {"slug": "bitcoin", "network": "Bitcoin", "ticker": "BTC", "address": "bc1qcmdmdpyp9fzvjuf0n5l63d0wahk2nyz3096n4n"},
+    {"slug": "ethereum", "network": "Ethereum", "ticker": "ETH", "address": "0x45ff4BFb62550F03901AF4F55F24eD8F56D2f15F"},
+    {"slug": "solana", "network": "Solana", "ticker": "SOL", "address": "Fxd4gbM4Fn6S1h8Tos9sfSo1a4XgmyTCY4ZqNLkhR9Lt"},
+    {"slug": "bnb-smart-chain", "network": "BNB Smart Chain", "ticker": "BEP20", "address": "0x45ff4BFb62550F03901AF4F55F24eD8F56D2f15F"},
+    {"slug": "tron", "network": "Tron", "ticker": "TRC20", "address": "TT7wAE2Ks6MLQCZdBauaanpBPZNfS2iM8n"},
+]
+
+INTRO = "Rone Arena is free to use, with no key and no account. Support pays for hosting and the time spent keeping it running; it buys no extra access."
+CRYPTO_NOTE = "Send only on the network named beside the address. A coin sent on another network, or to a mistyped address, cannot be recovered or refunded."

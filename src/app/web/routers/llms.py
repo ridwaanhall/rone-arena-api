@@ -58,6 +58,12 @@ def patch_notes_md(request: Request) -> Response:
     return _markdown(llms.patch_notes_markdown(), "/patch-notes")
 
 
+@router.get(path="/support.md", include_in_schema=False)
+@page_cached
+def support_md(request: Request) -> Response:
+    return _markdown(llms.support_markdown(), "/support")
+
+
 @router.get(path="/blog.md", include_in_schema=False)
 @page_cached
 def blog_list_md(request: Request) -> Response:

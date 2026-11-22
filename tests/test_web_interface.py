@@ -181,7 +181,7 @@ def test_navbar_shows_api_version_badge() -> None:
     assert response.status_code == 200
     assert "Rone Arena" in response.text
     assert f"v{PROJECT_VERSION}" in response.text
-    assert "https://buymeacoffee.com/ridwaanhall" in response.text
+    assert 'href="/support"' in response.text
     assert "user-menu-trigger" in response.text
     assert "user-menu-panel" in response.text
 
@@ -769,3 +769,24 @@ def test_public_pages_never_name_the_hosting_providers() -> None:
         # Host names in URLs are unavoidable; provider names as words are not.
         text = re.sub(r"https?://\S+", "", client.get(path).text)
         assert not re.search(r"(?i)cloudflare|fastapi ?cloud|fastapi-cloud", text), path
+
+
+def test_support_page_lists_every_wallet_with_its_qr_code() -> None:
+    from pathlib import Path
+
+    from app.web.support import LINKS, WALLETS
+
+    page = client.get("/support")
+    assert page.status_code == 200
+    for _, href in LINKS:
+        assert href in page.text
+    public = Path(__file__).resolve().parent.parent / "public"
+    for wallet in WALLETS:
+        assert wallet["address"] in page.text
+        assert f'data-open-qr="{wallet["slug"]}"' in page.text
+        # Drawn by scripts/support_qr.py; rerun it when an address changes.
+        assert (public / "images" / "support" / f"{wallet['slug']}.svg").is_file()
+
+    twin = client.get("/support.md").text
+    assert all(wallet["address"] in twin for wallet in WALLETS)
+    assert "/support</loc>" in client.get("/sitemap.xml").text

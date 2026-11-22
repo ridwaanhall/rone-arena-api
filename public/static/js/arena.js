@@ -3,7 +3,7 @@
  *   - theme toggle (system / light / dark, remembered per browser)
  *   - mobile navigation drawer
  *   - player session: JWT cache, navbar state, sign-in / sign-out modals
- *   - donate modal and copy-to-clipboard buttons
+ *   - copy-to-clipboard buttons, the QR modal on /support, and the GitHub star count
  * Exposes window.ArenaWebAuth for page scripts (the playground).
  */
 (() => {
@@ -294,7 +294,6 @@
 	const modals = {
 		signin: $("signin-modal"),
 		signout: $("signout-confirm-modal"),
-		donate: $("donate-modal"),
 	};
 
 	function openModal(modal, focusTarget) {
@@ -316,12 +315,6 @@
 		});
 	});
 
-	// Donate
-	$("donate-modal-trigger")?.addEventListener("click", () => openModal(modals.donate, $("donate-close")));
-	document.querySelectorAll("[data-open-donate]").forEach((button) => {
-		button.addEventListener("click", () => openModal(modals.donate, $("donate-close")));
-	});
-	$("donate-close")?.addEventListener("click", () => closeModal(modals.donate));
 
 	// Sign in
 	const roleInput = $("signin-role-id");
@@ -506,7 +499,6 @@
 		if (event.key !== "Escape") return;
 		setMenuOpen(false);
 		if (modals.signin && !modals.signin.classList.contains("hidden")) closeSignIn();
-		closeModal(modals.donate);
 		closeModal(modals.signout);
 	});
 
@@ -527,6 +519,64 @@
 			flashLabel(button, ok ? "Copied" : "Copy failed");
 		});
 	});
+
+	// --------------------------------------------------------------- QR dialogs
+
+	// /support: each wallet's QR button opens its own dialog; Escape or the backdrop closes it.
+	const qrModals = [...document.querySelectorAll("[data-qr-modal]")];
+	document.querySelectorAll("[data-open-qr]").forEach((button) => {
+		button.addEventListener("click", () => {
+			const modal = $(`qr-${button.getAttribute("data-open-qr")}`);
+			openModal(modal, modal?.querySelector("[data-close-qr]"));
+		});
+	});
+	qrModals.forEach((modal) => {
+		modal.addEventListener("click", (event) => {
+			if (event.target === modal || event.target.closest("[data-close-qr]")) closeModal(modal);
+		});
+	});
+	document.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") qrModals.forEach(closeModal);
+	});
+
+	// ------------------------------------------------------------ GitHub stars
+
+	// The star count beside "GitHub", read from GitHub's public API at most once an hour per
+	// browser. On any failure the link simply stays "GitHub".
+	const starLinks = [...document.querySelectorAll("[data-repo-stars]")];
+	if (starLinks.length) {
+		const repo = starLinks[0].getAttribute("data-repo-stars");
+		const key = `arena_stars:${repo}`;
+		const show = (count) => {
+			const text = Number(count).toLocaleString("en");
+			starLinks.forEach((link) => {
+				const node = link.querySelector("[data-stars-count]");
+				if (!node) return;
+				node.textContent = `★ ${text}`;
+				node.hidden = false;
+				link.setAttribute("aria-label", `Rone Arena API on GitHub, ${text} stars`);
+			});
+		};
+		let cached = null;
+		try {
+			cached = JSON.parse(storage.get(key) || "null");
+		} catch {
+			cached = null;
+		}
+		if (cached && Date.now() - cached.at < 3600000) show(cached.stars);
+		else {
+			fetch(`https://api.github.com/repos/${repo}`, { headers: { Accept: "application/vnd.github+json" } })
+				.then((response) => (response.ok ? response.json() : Promise.reject()))
+				.then((data) => {
+					if (typeof data.stargazers_count !== "number") return;
+					storage.set(key, JSON.stringify({ stars: data.stargazers_count, at: Date.now() }));
+					show(data.stargazers_count);
+				})
+				.catch(() => {
+					if (cached) show(cached.stars);
+				});
+		}
+	}
 
 	// ------------------------------------------------------------ base URL switch
 

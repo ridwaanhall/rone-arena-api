@@ -676,6 +676,7 @@ def sitemap(request: Request) -> Response:
         ("/tools/standings", None),
         ("/showcase", None),
         ("/patch-notes", latest_release),
+        ("/support", None),
         ("/blog", None),
     ]
     urls += [(f"/blog/{post['slug']}", str(post.get("published_at") or "") or None) for post in _BLOG_POSTS]

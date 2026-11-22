@@ -33,6 +33,7 @@ from app.web.credits import DATA_CREDITS
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.page_cache import page_cached
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
+from app.web import support
 from app.web.showcase import ENTRY_KEYS, SHOWCASE, SUBMIT_URL, format_entry, llm_prompt, with_playground_links
 
 router = APIRouter(tags=["web"])
@@ -148,6 +149,7 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "share_image_height": DEFAULT_SHARE_SIZE[1],
         "twitter_handle": TWITTER_HANDLE,
         "crumbs": [],
+        "repository_url": support.REPOSITORY_URL,
     }
 
 
@@ -274,6 +276,25 @@ def patch_notes_page(request: Request) -> HTMLResponse:
         }
     )
     return templates.TemplateResponse(request, "root/patch_notes_page.html", context)
+
+
+@router.get(path="/support", include_in_schema=False, response_class=HTMLResponse, name="web.support")
+@page_cached
+def support_page(request: Request) -> HTMLResponse:
+    context = _shared_context(request)
+    context.update(
+        {
+            "title": "Support Rone Arena API",
+            "web_title": "Support",
+            "seo_description": "Ways to support Rone Arena API: sponsorship, one-off donations, and crypto wallets with QR codes.",
+            "seo_keywords": "support rone arena api, donate, sponsor, crypto, bitcoin, ethereum, solana",
+            "intro": support.INTRO,
+            "links": support.LINKS,
+            "wallets": support.WALLETS,
+            "crypto_note": support.CRYPTO_NOTE,
+        }
+    )
+    return templates.TemplateResponse(request, "root/support_page.html", context)
 
 
 @router.get(path="/web", include_in_schema=False)

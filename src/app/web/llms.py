@@ -21,6 +21,7 @@ from fastapi import FastAPI
 from app.core.config import IS_AVAILABLE, PROJECT_VERSION, PUBLIC_API_HOSTS
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
+from app.web import support
 from app.web.routers.blog import _BLOG_POSTS
 from app.web.routers.root import SITE_NAME, absolute_url, image_url, markdown_path
 from app.web.credits import DATA_CREDITS
@@ -159,6 +160,7 @@ def llms_txt(app: FastAPI) -> str:
         f"- [Swagger UI]({_url('/api/docs')}): interactive API docs",
         f"- [Patch notes]({_md_url('/patch-notes')}): what changed in each release, in plain words",
         f"- [Showcase]({_md_url('/showcase')}): projects built on the API and the endpoints each page calls",
+        f"- [Support]({_md_url('/support')}): sponsorship, donations and crypto wallets",
         f"- [Standings simulator]({_md_url('/tools/standings')}): change match results and re-rank a pro league table, or a custom league",
     ]
 
@@ -181,7 +183,7 @@ def llms_txt(app: FastAPI) -> str:
 
 def llms_full_txt(app: FastAPI) -> str:
     """Every markdown page in one file, for agents that want the whole site in context."""
-    parts = [home_markdown(app), standings_markdown(), patch_notes_markdown(), showcase_markdown()]
+    parts = [home_markdown(app), standings_markdown(), patch_notes_markdown(), showcase_markdown(), support_markdown()]
     parts += [endpoint_markdown(group, operation, include_response=False) for group, operation in _all_operations(app)]
     parts += [blog_post_markdown(post) for post in _sorted_posts()]
     return "\n\n---\n\n".join(part.strip() for part in parts) + "\n"
@@ -215,6 +217,7 @@ def home_markdown(app: FastAPI) -> str:
         f"- Standings simulator: {_md_url('/tools/standings')}",
         f"- Showcase: {_md_url('/showcase')}",
         f"- Patch notes: {_md_url('/patch-notes')}",
+        f"- Support: {_md_url('/support')}",
         f"- Blog: {_md_url('/blog')}",
         f"- Python SDK: `pip install rone-arena`",
         "",
@@ -430,6 +433,15 @@ def patch_notes_markdown() -> str:
             points = release.get(key) or []
             if points:
                 lines += ["", f"### {heading}", "", *[f"- {point}" for point in points]]
+    return "\n".join(lines) + "\n"
+
+
+def support_markdown() -> str:
+    lines = ["# Support Rone Arena API", "", f"> {support.INTRO}", "", "## Sponsor or donate", ""]
+    lines += [f"- [{name}]({href})" for name, href in support.LINKS]
+    lines += ["", "## Crypto", "", "Scan a wallet's QR code on the page, or copy its address.", ""]
+    lines += [f"- **{w['network']}** ({w['ticker']}): `{w['address']}`" for w in support.WALLETS]
+    lines += ["", support.CRYPTO_NOTE]
     return "\n".join(lines) + "\n"
 
 

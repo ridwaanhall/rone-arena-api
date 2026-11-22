@@ -440,6 +440,12 @@ ul, ol { margin: 0; padding: 0; }
 .dialog h2 { font-size: 2rem; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 .dialog-lede { margin-top: 10px; }
+
+/* Support: the wallet table and its QR dialogs. The code keeps its own white ground in dark mode. */
+.wallets .wallet-actions { white-space: nowrap; text-align: right; width: 1%; }
+.qr-dialog { max-width: 400px; }
+.qr-code { display: block; width: 100%; height: auto; margin-top: 16px; border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff; }
+.qr-address { margin-top: 14px; font-size: 0.875rem; color: var(--ink-2); overflow-wrap: anywhere; text-align: center; }
 .signin-steps { display: grid; margin: 20px 0 0; padding: 0; list-style: none; counter-reset: signin; }
 .signin-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding-block: 18px; border-top: 1px solid var(--rule); counter-increment: signin; transition: opacity 0.15s; }
 .signin-step::before {

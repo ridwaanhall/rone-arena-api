@@ -20,7 +20,8 @@
 
 			<div class="masthead-end">
 				<a href="/patch-notes" class="version only-wide" title="Patch notes">v{{ api_version }}</a>
-				<button id="donate-modal-trigger" type="button" class="button button--bare button--small only-wide">Donate</button>
+				<a href="{{ repository_url }}" class="button button--bare button--small only-wide repo-stars" target="_blank" rel="noreferrer noopener" title="Rone Arena API on GitHub" data-repo-stars="ridwaanhall/rone-arena-api"><span>GitHub</span> <span class="mono" data-stars-count hidden></span></a>
+				<a href="/support" class="button button--bare button--small only-wide"{% if path.startswith("/support") %} aria-current="page"{% endif %}>Support</a>
 				<button id="theme-toggle" type="button" class="button button--bare button--small from-tablet" aria-label="Switch color theme" data-theme-toggle>
 					<span class="theme-light-label">Dark</span><span class="theme-dark-label">Light</span>
 				</button>
@@ -53,8 +54,8 @@
 			{% for href, label, active in nav_items %}
 				<a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>
 			{% endfor %}
-			<a href="https://github.com/ridwaanhall/rone-arena-api" target="_blank" rel="noreferrer noopener">GitHub</a>
-			<button type="button" data-open-donate>Donate</button>
+			<a href="{{ repository_url }}" target="_blank" rel="noreferrer noopener" data-repo-stars="ridwaanhall/rone-arena-api"><span>GitHub</span> <span class="mono" data-stars-count hidden></span></a>
+			<a href="/support"{% if path.startswith("/support") %} aria-current="page"{% endif %}>Support</a>
 			<button type="button" class="drawer-theme" data-theme-toggle>
 				<span class="theme-light-label">Dark mode</span><span class="theme-dark-label">Light mode</span>
 			</button>

@@ -1,0 +1,65 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<header class="page-head">
+	<h1>Support</h1>
+	<p class="lede">{{ intro }}</p>
+</header>
+
+<section class="section" id="donate">
+	<div class="section-aside">
+		<h2 class="section-title">Sponsor or donate</h2>
+		<p>Monthly through GitHub Sponsors, or once through any of the others.</p>
+	</div>
+	<ul class="plain-list" style="margin-top: 0">
+		{% for name, href in links %}
+			<li><a href="{{ href }}" target="_blank" rel="noreferrer noopener">{{ name }} <span>{{ href | replace("https://", "") }}</span></a></li>
+		{% endfor %}
+	</ul>
+</section>
+
+<section class="section" id="crypto">
+	<div class="section-aside">
+		<h2 class="section-title">Crypto</h2>
+		<p>Scan a wallet's QR code, or copy its address.</p>
+	</div>
+	<div>
+		<div class="table-scroll">
+			<table class="ruled wallets">
+				<thead>
+					<tr><th scope="col">Network</th><th scope="col">Address</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+				</thead>
+				<tbody>
+					{% for wallet in wallets %}
+						<tr>
+							<td><strong>{{ wallet.network }}</strong> <span class="mono faint">{{ wallet.ticker }}</span></td>
+							<td class="path">{{ wallet.address }}</td>
+							<td class="wallet-actions">
+								<button type="button" class="button button--bare button--small" data-open-qr="{{ wallet.slug }}" aria-label="Show the {{ wallet.network }} QR code">QR</button>
+								<button type="button" class="button button--bare button--small" data-copy-command="{{ wallet.address }}" aria-label="Copy the {{ wallet.network }} address"><span data-label>Copy</span></button>
+							</td>
+						</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+		<p class="quiet" style="margin-top: 14px; font-size: 0.9375rem">{{ crypto_note }}</p>
+	</div>
+</section>
+
+{# One dialog per wallet, opened by its QR button (arena.js). The code is a static SVG, dark on
+   white in both themes because that is what phone scanners read. #}
+{% for wallet in wallets %}
+	<div id="qr-{{ wallet.slug }}" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-{{ wallet.slug }}-title" data-qr-modal>
+		<div class="dialog qr-dialog">
+			<h2 id="qr-{{ wallet.slug }}-title">{{ wallet.network }}</h2>
+			<img class="qr-code" src="/images/support/{{ wallet.slug }}.svg?v={{ asset_version }}" width="320" height="320" alt="QR code of the {{ wallet.network }} address" />
+			<p class="mono qr-address">{{ wallet.address }}</p>
+			<div class="dialog-actions">
+				<button type="button" class="button button--bare" data-copy-command="{{ wallet.address }}"><span data-label>Copy address</span></button>
+				<button type="button" class="button" data-close-qr>Close</button>
+			</div>
+		</div>
+	</div>
+{% endfor %}
+{% endblock %}
