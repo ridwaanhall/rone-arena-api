@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -34,3 +35,11 @@ def test_worker_vars_keep_the_service_fully_available() -> None:
     assert variables["IS_MAINTENANCE"] == "false"
     assert variables["IS_HIGH_TRAFFIC"] == "false"
     assert variables["DEBUG"] == "false"
+
+
+def test_httpx_is_pinned_to_the_build_the_worker_can_run() -> None:
+    # pywrangler resolves the Worker's packages from pyproject.toml, not uv.lock. Only httpx 0.28.1 has a Workers build
+    # (it sends requests with fetch). 1.8.0 deployed the newly published 0.29.0 from PyPI instead, and every upstream
+    # call ran out of CPU (error 1102) importing httpcore.
+    project = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert [d for d in project["dependencies"] if d.startswith("httpx")] == ["httpx==0.28.1"]

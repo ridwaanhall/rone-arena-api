@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.8.1",
+        "date": "2026-11-29",
+        "summary": "Hero and academy data loads again.",
+        "fixed": [
+            "Hero, academy and account data on arena.rone.dev no longer fails to load.",
+        ],
+    },
+    {
         "version": "1.8.0",
         "date": "2026-11-28",
         "summary": "A new look for the website, step by step guides, and a What's new page.",
