@@ -723,7 +723,7 @@ def test_esports_pages_cover_every_league() -> None:
 
 def test_whats_new_shows_every_bundled_release_when_github_is_unavailable(monkeypatch) -> None:
     from app.web import releases
-    from app.web.patch_notes import PATCH_NOTES
+    from app.web.patch_notes import PATCH_NOTES, SECTIONS
 
     def broken():
         raise OSError("offline")
@@ -735,7 +735,10 @@ def test_whats_new_shows_every_bundled_release_when_github_is_unavailable(monkey
     assert response.status_code == 200
     positions = [response.text.index(f"Version {release['version']}") for release in PATCH_NOTES]
     assert positions == sorted(positions)
-    for point in PATCH_NOTES[0]["new"]:
+    # A release may have only fixes, so check whichever sections the newest one has.
+    points = [point for key, _ in SECTIONS for point in PATCH_NOTES[0].get(key, [])]
+    assert points
+    for point in points:
         assert str(escape(point)) in response.text
 
 
