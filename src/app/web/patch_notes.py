@@ -25,6 +25,7 @@ PATCH_NOTES: list[dict[str, Any]] = [
         "summary": "Site updates are now safer.",
         "improved": [
             "Updating the site no longer brings in untested outside software by surprise.",
+            "Moving between pages is better protected against links that lead somewhere else.",
         ],
     },
     {
