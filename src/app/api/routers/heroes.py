@@ -49,7 +49,7 @@ def _matchup_filters(hero_id: int, rank: str, *, match_type: str) -> list[dict[s
     path="/heroes",
     name="api.heroes.hero_list",
     response_model=HeroCollectionResponse,
-    summary="List Heroes",
+    summary="List heroes",
     description=(
         "Retrieve a paginated list of all heroes with basic information. "
         "Supports query parameters for pagination (`size`, `index`), sorting (`order`), and localization (`lang`).\n\n"
@@ -146,7 +146,7 @@ def hero_list(
     path="/heroes/rank",
     name="api.heroes.hero_rank",
     response_model=HeroCollectionResponse,
-    summary="Hero Rank Statistics",
+    summary="Hero rank statistics",
     description=(
         "Fetch rank statistics for heroes over a specified time window. "
         "Supports query parameters for filtering by past days, rank tier, sorting, pagination, and localization.\n\n"
@@ -280,7 +280,7 @@ def hero_rank(
     path="/heroes/positions",
     name="api.heroes.hero_position",
     response_model=HeroCollectionResponse,
-    summary="Hero Position Filters",
+    summary="Heroes by role and lane",
     description=(
         "Filter heroes by their position on the map using role and lane criteria. "
         "Supports multiple query parameters for roles and lanes, along with pagination, sorting, and localization.\n\n"
@@ -481,7 +481,7 @@ def hero_position(
     path="/heroes/wallpapers",
     name="api.heroes.wallpapers",
     response_model=HeroCollectionResponse,
-    summary="Wallpaper Gallery",
+    summary="Wallpaper gallery",
     description=(
         "Browse the full official wallpaper gallery across all heroes, newest first, for desktop or mobile screens. "
         "Supports query parameters for device, pagination, and localization. "
@@ -602,7 +602,7 @@ def wallpapers(
     path="/heroes/{hero_identifier}",
     name="api.heroes.hero_detail",
     response_model=HeroCollectionResponse,
-    summary="Hero Detail",
+    summary="Hero detail",
     description=(
         "Get detailed information for a specific hero by ID or name. "
         "Supports query parameters for pagination and localization.\n\n"
@@ -866,7 +866,7 @@ def hero_detail(
     path="/heroes/{hero_identifier}/stats",
     name="api.heroes.hero_detail_stats",
     response_model=HeroCollectionResponse,
-    summary="Hero Detail Statistics",
+    summary="Hero statistics",
     description=(
         "Get detailed statistics for a specific hero by ID or name. "
         "Supports query parameters for rank tier, pagination, and localization.\n\n"
@@ -1028,7 +1028,7 @@ def hero_detail_stats(
     path="/heroes/{hero_identifier}/skill-combos",
     name="api.heroes.hero_skill_combo",
     response_model=HeroCollectionResponse,
-    summary="Hero Skill Combos",
+    summary="Hero skill combos",
     description=(
         "Get the most effective skill combos for a specific hero by ID or name. "
         "Supports query parameters for pagination and localization.\n\n"
@@ -1127,7 +1127,7 @@ def hero_skill_combo(
     path="/heroes/{hero_identifier}/wallpapers",
     name="api.heroes.hero_wallpapers",
     response_model=HeroCollectionResponse,
-    summary="Hero Wallpapers",
+    summary="Hero wallpapers",
     description=(
         "Get official wallpapers for a specific hero by ID or name, for desktop or mobile screens. "
         "Supports query parameters for device, pagination, and localization.\n\n"
@@ -1251,7 +1251,7 @@ def hero_wallpapers(
     path="/heroes/{hero_identifier}/trends",
     name="api.heroes.hero_rate",
     response_model=HeroCollectionResponse,
-    summary="Hero Performance Trends",
+    summary="Hero performance trends",
     description=(
         "Get rate trends for a specific hero by ID or name over a specified time window. "
         "Supports query parameters for rank tier, past days window, pagination, and localization.\n\n"
@@ -1347,7 +1347,7 @@ def hero_rate(
     path="/heroes/{hero_identifier}/relations",
     name="api.heroes.hero_relation",
     response_model=HeroCollectionResponse,
-    summary="Hero Relations",
+    summary="Hero relations",
     description=(
         "Get information about the relations of a specific hero by ID or name. "
         "Supports query parameters for pagination and localization.\n\n"
@@ -1432,7 +1432,7 @@ def hero_relation(
     path="/heroes/{hero_identifier}/counters",
     name="api.heroes.hero_counter",
     response_model=HeroCollectionResponse,
-    summary="Hero Counters",
+    summary="Hero counters",
     description=(
         "Get information about heroes that counter a specific hero by ID or name. "
         "Supports query parameters for rank tier, pagination, and localization.\n\n"
@@ -1595,7 +1595,7 @@ def hero_counter(
     path="/heroes/{hero_identifier}/compatibility",
     name="api.heroes.hero_compatibility",
     response_model=HeroCollectionResponse,
-    summary="Hero Compatibility",
+    summary="Hero compatibility",
     description=(
         "Get compatibility information for a specific hero by ID or name. "
         "Supports query parameters for rank tier, pagination, and localization.\n\n"

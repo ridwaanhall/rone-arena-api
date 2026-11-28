@@ -1,13 +1,7 @@
 <aside class="index" aria-label="Endpoints">
-	<nav class="index-groups" aria-label="API groups">
-		{% for group in groups %}
-			<a href="/web/{{ group }}"{% if current_group == group %} aria-current="page"{% endif %}>{{ group_meta[group]["title"] }}<span>{{ group_counts[group] }}</span></a>
-		{% endfor %}
-	</nav>
-
 	<label class="sr-only" for="endpoint-filter">Filter endpoints</label>
-	<input id="endpoint-filter" type="search" class="input" placeholder="Filter by path or name" data-endpoint-filter autocomplete="off" aria-keyshortcuts="/" />
-	<p class="filter-hint">Press <kbd>/</kbd> to filter, <kbd>Esc</kbd> to clear</p>
+	<input id="endpoint-filter" type="search" class="input" placeholder="Filter {{ group_meta[current_group]['title'] }}" data-endpoint-filter autocomplete="off" />
+	<p class="filter-hint">Type part of a name or path. <kbd>Esc</kbd> clears.</p>
 
 	<nav class="index-list" data-endpoint-list aria-label="{{ group_meta[current_group]['title'] }} endpoints">
 		{% for operation in sidebar_operations %}
@@ -23,7 +17,7 @@
 				<span class="entry">
 					<span class="name">{{ operation.summary }}</span>
 					{# Break long paths only after a slash, never mid-segment. #}
-					<span class="path">{% for segment in (operation.web_path.removeprefix('/web/' ~ current_group) or '/').split('/') %}{{ segment }}{% if not loop.last %}/<wbr>{% endif %}{% endfor %}</span>
+					<span class="path">{% for segment in (operation.web_path.removeprefix('/docs/' ~ current_group) or '/').split('/') %}{{ segment }}{% if not loop.last %}/<wbr>{% endif %}{% endfor %}</span>
 				</span>
 			</a>
 		{% endfor %}

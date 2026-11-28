@@ -13,6 +13,9 @@ def _listed(names: tuple[str, ...]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
+GAME_DATA_SOURCE = "Moonton's public game services"
+ESPORTS_DATA_SOURCE = f"The official sites of {_listed(ESPORTS_SOURCES)}"
+
 DATA_CREDITS = (
     f"Esports data: the official public sites of {_listed(ESPORTS_SOURCES)}. "
     "Game data: Moonton's publicly available game services."

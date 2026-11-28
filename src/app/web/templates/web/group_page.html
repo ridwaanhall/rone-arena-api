@@ -1,46 +1,37 @@
 {% extends "layout.html" %}
 
+{% block subnav %}{% include "web/docs_subnav.html" %}{% endblock %}
+
 {% block content %}
 <div class="workbench">
 	{% include "sidebar.html" %}
 
-	<div style="min-width: 0">
-		<header class="bench-head">
-			<nav class="tabs" aria-label="API groups">
-				{% for group in groups %}
-					<a href="/web/{{ group }}" class="tab{{ ' is-active' if current_group == group else '' }}"{% if current_group == group %} aria-current="page"{% endif %}>{{ group_meta[group]["title"] }}</a>
+	<div class="bench">
+		<div class="picker">
+			<label class="field-label" for="endpoint-picker">Endpoint</label>
+			<select id="endpoint-picker" class="select" data-endpoint-picker>
+				<option value="/docs/{{ current_group }}"{% if not selected_web_path %} selected{% endif %}>All {{ group_meta[current_group]["title"] }} endpoints</option>
+				{% for operation in sidebar_operations %}
+					<option value="{{ operation.web_path }}"{% if selected_web_path and operation.web_path.rstrip('/') == selected_web_path.rstrip('/') %} selected{% endif %}>{{ operation.method }} {{ operation.summary }}</option>
 				{% endfor %}
-			</nav>
+			</select>
+		</div>
+
+		<header class="bench-head">
 			{# A single-endpoint page uses the endpoint's own title as its h1 instead of repeating it. #}
 			{% if not selected_web_path %}
-				<h1>{{ web_title if web_title else title }}</h1>
+				<h1>{{ web_title }}</h1>
 				<p class="lede">{{ subtitle }}</p>
 			{% endif %}
-			<p class="bench-base" data-api-base-panel>
+			<div class="bench-base" data-api-base-panel>
 				{% if api_hosts %}
-				Requests go to <code id="api-base-active" data-base-url-text>{{ api_hosts[0][2] }}</code>.
-				Forms are generated from the OpenAPI schema.
+				<span>Requests go to <code id="api-base-active" data-base-url-text>{{ api_hosts[0][2] }}</code></span>
 				{% set switch_name = "bench-api-host" %}{% include "partials/api_host_switch.html" %}
 				{% else %}
-				Requests go to <code id="api-base-active">{{ api_url }}</code>{% if is_debug %} <span class="tag tag--caution">debug</span>{% endif %}.
-				Forms are generated from the OpenAPI schema.
+				<span>Requests go to <code id="api-base-active">{{ api_url }}</code>{% if is_debug %} <span class="tag tag--caution">debug</span>{% endif %}</span>
 				{% endif %}
-			</p>
-		</header>
-
-		{% if sidebar_operations %}
-			<div class="jump-block" data-mobile-endpoint-strip>
-				<p class="help" style="margin-top: 8px">Jump to endpoint</p>
-				<nav class="jump" aria-label="Endpoints">
-					{% for operation in sidebar_operations %}
-						{% set active = selected_web_path and operation.web_path.rstrip('/') == selected_web_path.rstrip('/') %}
-						<a href="{{ operation.web_path }}"{% if active %} aria-current="page"{% endif %}>
-							<span class="method method--{{ operation.method | lower }}">{{ operation.method }}</span>{{ operation.web_path.removeprefix('/web/' ~ current_group) or '/' }}
-						</a>
-					{% endfor %}
-				</nav>
 			</div>
-		{% endif %}
+		</header>
 
 		{% if not operations %}
 			<p class="note">No endpoint metadata found for this group.</p>

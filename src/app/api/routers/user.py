@@ -65,7 +65,7 @@ def _battle_report(
     path="/auth/send-vc",
     name="api.user.send_verification_code",
     response_model=UserAuthSimpleResponse,
-    summary="Send Verification Code",
+    summary="Send a sign-in code",
     description=(
         "Send an in-game verification code to the player's account, valid for 5 mins. "
         "This endpoint is part of the authentication flow and is used to validate ownership of a game account.\n\n"
@@ -108,7 +108,7 @@ def send_vc(
     path="/auth/login",
     name="api.user.login",
     response_model=UserLoginResponse,
-    summary="Login with Verification Code",
+    summary="Sign in with the code",
     description=(
         "Authenticate the player using a verification code to obtain a JWT and session token. "
         "This endpoint completes the account login flow, establishes a secure session, and enables authorized access "
@@ -171,7 +171,7 @@ def login(
     path="/auth/logout",
     name="api.user.logout",
     response_model=UserAuthSimpleResponse,
-    summary="Logout",
+    summary="Sign out",
     description=(
         "Invalidate the player's session using the JWT obtained from `/api/user/auth/login`. "
         "This endpoint terminates the current authenticated session, ensuring that the JWT can no longer be used "
@@ -210,7 +210,7 @@ def logout(
     path="/info",
     name="api.user.info",
     response_model=UserInfoResponse,
-    summary="User Info",
+    summary="Your profile",
     description=(
         "Retrieve the authenticated player's base profile information using a valid JWT. "
         "Supports query parameter for localization (`lang`). Requires an Authorization header "
@@ -272,7 +272,7 @@ def user_info(
     path="/stats",
     name="api.user.stats",
     response_model=UserStatsResponse,
-    summary="User Statistics",
+    summary="Your statistics",
     description=(
         "Retrieve the authenticated player's overall statistics using a valid JWT. "
         "Supports query parameter for localization (`lang`). Requires an Authorization header "
@@ -443,7 +443,7 @@ def user_stats(
     path="/privacy/settings",
     name="api.user.privacy_settings",
     response_model=UserPrivacySettingsResponse,
-    summary="User Privacy Settings",
+    summary="Your privacy settings",
     description=(
         "Retrieve the authenticated player's privacy settings using a valid JWT. "
         "Supports query parameter for localization (`lang`). Requires an Authorization header "
@@ -487,7 +487,7 @@ def user_privacy_settings(
     path="/privacy/settings",
     name="api.user.update_privacy_settings",
     response_model=UserPrivacySettingsResponse,
-    summary="Update User Privacy Settings",
+    summary="Update your privacy settings",
     description=(
         "Update the authenticated player's privacy settings using a valid JWT. "
         "Supports query parameter for localization (`lang`). Requires an Authorization header "
@@ -541,7 +541,7 @@ def user_update_privacy_settings(
     path="/season",
     name="api.user.season",
     response_model=UserSeasonResponse,
-    summary="User Season List",
+    summary="Your season list",
     description=(
         "Retrieve the authenticated player's season information using a valid JWT. "
         "Supports query parameter for localization (`lang`). Requires an Authorization header "
@@ -588,7 +588,7 @@ def user_season(
     path="/matches",
     name="api.user.matches",
     response_model=UserMatchesResponse,
-    summary="User Matches",
+    summary="Your matches",
     description=(
         "Retrieve the authenticated player's recent matches information using a valid JWT. "
         "Supports query parameters for season filtering, pagination, and localization. Requires an Authorization header "
@@ -707,7 +707,7 @@ def user_matches(
     path="/matches/{match_id}",
     name="api.user.match_details",
     response_model=UserMatchDetailsResponse,
-    summary="User Match Details",
+    summary="Your match details",
     description=(
         "Retrieve the authenticated player's detailed match information using a valid JWT. "
         "Supports query parameters for season filtering and localization. Requires an Authorization header "
@@ -842,7 +842,7 @@ def user_match_details(
     path="/heroes/frequent",
     name="api.user.frequent_heroes",
     response_model=UserFrequentHeroesResponse,
-    summary="User Frequent Heroes",
+    summary="Your frequent heroes",
     description=(
         "Retrieve the authenticated player's frequent heroes information using a valid JWT. "
         "Supports query parameters for season filtering, pagination, and localization. Requires an Authorization header "
@@ -955,7 +955,7 @@ def user_frequent_heroes(
     path="/matches/hero/{hero_identifier}",
     name="api.user.matches_by_hero",
     response_model=UserMatchesByHeroResponse,
-    summary="User Matches by Hero",
+    summary="Your matches by hero",
     description=(
         "Retrieve the authenticated player's recent matches filtered by a specific hero using a valid JWT. "
         "Supports query parameters for season filtering, pagination, and localization. Requires an Authorization header "
@@ -1111,7 +1111,7 @@ def user_matches_by_hero(
     path="/friends",
     name="api.user.friends",
     response_model=UserFriendsResponse,
-    summary="User Friends",
+    summary="Your friends",
     description=(
         "Retrieve the authenticated player's friends information using a valid JWT. "
         "Supports query parameters for season filtering and localization. Requires an Authorization header "

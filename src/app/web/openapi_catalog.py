@@ -8,28 +8,33 @@ from typing import Any
 
 from fastapi import FastAPI
 
-WEB_GROUPS: tuple[str, ...] = ("user", "heroes", "academy", "addon", "esports")
+WEB_GROUPS: tuple[str, ...] = ("heroes", "academy", "esports", "user", "addon")
 
 GROUP_META: dict[str, dict[str, str]] = {
     "user": {
-        "title": "User",
-        "description": "Authentication and player profile APIs.",
+        "title": "Player",
+        "description": "Sign in with an in-game code, then read your profile and match records.",
+        "example": "/api/user/info",
     },
     "heroes": {
         "title": "Heroes",
-        "description": "Hero analytics and gameplay data APIs.",
+        "description": "Hero list, rank statistics, counters, compatibility, skill combos and wallpapers.",
+        "example": "/api/heroes/miya/counters",
     },
     "academy": {
         "title": "Academy",
-        "description": "Guide, build, emblem, and meta resources.",
+        "description": "Items, emblems, spells, ranks, recommended builds and community guides.",
+        "example": "/api/academy/heroes/miya/builds?lane=gold",
     },
     "addon": {
-        "title": "Addon",
-        "description": "Utility APIs such as calculators and IP tools.",
+        "title": "Tools",
+        "description": "Wins needed for a target win rate, and an IP location lookup.",
+        "example": "/api/addon/win-rate-calculator",
     },
     "esports": {
         "title": "Esports",
-        "description": "Professional league schedules, playoffs, standings, match details, teams with their rosters, players, and season statistics.",
+        "description": "Schedules, standings, playoffs, teams and season statistics for MPL ID, PH, MY and KH.",
+        "example": "/api/esports/id/standings",
     },
 }
 
@@ -201,11 +206,11 @@ def _to_web_path(group: str, api_path: str) -> str:
         suffix = api_path.removeprefix(f"/api/{group}")
 
     if not suffix:
-        return f"/web/{group}"
+        return f"/docs/{group}"
 
     if not suffix.startswith("/"):
         suffix = f"/{suffix}"
-    return f"/web/{group}{suffix}"
+    return f"/docs/{group}{suffix}"
 
 
 def _render_inline_markdown(text: str) -> str:

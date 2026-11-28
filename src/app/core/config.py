@@ -72,7 +72,7 @@ DEBUG: bool = env_bool("DEBUG", default=False)
 # Release version, shown in the OpenAPI schema, /api metadata, and the web UI.
 # Hardcoded on purpose: a release is a code change, so the version lives with
 # the code instead of drifting per deployment. Keep pyproject.toml in sync.
-PROJECT_VERSION: str = "1.7.7"
+PROJECT_VERSION: str = "1.8.0"
 
 # Two independent reasons the service may be restricted.
 #   IS_MAINTENANCE  - the service is being worked on; no alternative host to
@@ -102,19 +102,25 @@ ALTERNATIVE_ENDPOINT_URL: str = env_str(
 # =========================
 # Support & Donation Details
 # =========================
+# The one place the donation numbers live: the support bar, /support, /api and llms.txt all read these.
+DONATION_CURRENCY: str = env_str("DONATION_CURRENCY", default="USD")
+DONATION_MIN: int = env_int("DONATION_MIN", default=5)
+DONATION_NOW: int = env_int("DONATION_NOW", default=20)
+DONATION_TARGET: int = env_int("DONATION_TARGET", default=500)
+DONATION_PERIOD: str = env_str("DONATION_PERIOD", default="month")
+
 SUPPORT_DETAILS: dict[str, str] = {
-    "support_message": "You can support us by donating from $5 USD (target: $500 USD) to help enhance API performance and handle high request volumes.",
+    "support_message": (
+        f"You can support us by donating from ${DONATION_MIN} {DONATION_CURRENCY} "
+        f"(goal: ${DONATION_TARGET} {DONATION_CURRENCY} per {DONATION_PERIOD}) "
+        "to help enhance API performance and handle high request volumes."
+    ),
     "github_sponsors": "https://github.com/sponsors/ridwaanhall",
     "buymeacoffee": "https://www.buymeacoffee.com/ridwaanhall",
     "donation_link": "https://github.com/sponsors/ridwaanhall",
     "id_zone_ori": "original server: 688700997 (8742)",
     "id_zone_adv": "advanced server: 1149309666 (57060)",
 }
-
-DONATION_MIN: int = env_int("DONATION_MIN", default=5)
-DONATION_NOW: int = env_int("DONATION_NOW", default=12)
-DONATION_TARGET: int = env_int("DONATION_TARGET", default=500)
-DONATION_CURRENCY: str = env_str("DONATION_CURRENCY", default="USD")
 
 # =========================
 # API Status Messages

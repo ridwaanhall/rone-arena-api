@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from fastapi import APIRouter
-from fastapi.responses import PlainTextResponse, RedirectResponse
+from fastapi.responses import PlainTextResponse
 
 from app.core.config import (
     API_BASE_URL,
@@ -12,6 +12,7 @@ from app.core.config import (
     DONATION_CURRENCY,
     DONATION_MIN,
     DONATION_NOW,
+    DONATION_PERIOD,
     DONATION_TARGET,
     DOCS_BASE_URL,
     IS_AVAILABLE,
@@ -56,14 +57,6 @@ def get_available_endpoints(app, include_methods: set[str] | None = None) -> lis
             "include_in_schema": getattr(route, "include_in_schema", True),
         })
     return endpoints
-
-
-@router.get(
-    path="/docs",
-    include_in_schema=False,
-)
-def api_docs_redirect() -> RedirectResponse:
-    return RedirectResponse(url="/api/docs", status_code=307)
 
 
 @router.get(
@@ -136,6 +129,7 @@ async def api_index(request: Request) -> dict:
                 "donation_now": DONATION_NOW,
                 "donation_target": DONATION_TARGET,
                 "donation_currency": DONATION_CURRENCY,
+                "donation_period": DONATION_PERIOD,
                 "donation_links": {
                     "github_sponsors": SUPPORT_DETAILS["github_sponsors"],
                     "buymeacoffee": SUPPORT_DETAILS["buymeacoffee"],

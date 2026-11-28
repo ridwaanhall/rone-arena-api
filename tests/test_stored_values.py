@@ -31,7 +31,7 @@ def test_stored_values_are_not_repeated_in_the_repository() -> None:
     assert not [str(path) for path in paths if pattern.search(path.read_text(encoding="utf-8", errors="ignore"))]
 
 
-@pytest.mark.parametrize("url", ["/api/openapi.json", "/api", "/llms.txt", "/llms-full.txt", "/web/heroes", "/web/academy", "/web/user", "/web/addon"])
+@pytest.mark.parametrize("url", ["/api/openapi.json", "/api", "/llms.txt", "/llms-full.txt", "/docs/heroes", "/docs/academy", "/docs/user", "/docs/addon", "/guides/sign-in", "/search-index.json"])
 def test_stored_values_are_not_repeated_in_the_documentation(url: str) -> None:
     response = client.get(url)
 

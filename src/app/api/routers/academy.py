@@ -54,7 +54,7 @@ def _matchup_filters(hero_id: int, rank: str, *, camp_type: str | int) -> list[d
     path="/meta/version",
     name="api.academy.meta_version",
     response_model=AcademyCollectionResponse,
-    summary="Game Version Info",
+    summary="Game version",
     description=(
         "Fetch a list of game versions with their release dates. "
         "Supports query parameters for pagination, sorting, and localization.\n\n"
@@ -140,7 +140,7 @@ def version(
     path="/heroes/catalog",
     name="api.academy.heroes_catalog",
     response_model=AcademyCollectionResponse,
-    summary="Hero Catalog",
+    summary="Hero catalog",
     description=(
         "Supports query parameters for pagination and localization.\n\n"
         "Query parameters:\n"
@@ -364,7 +364,7 @@ def roles(
     path="/equipment",
     name="api.academy.equipment",
     response_model=AcademyCollectionResponse,
-    summary="Equipment (Items)",
+    summary="Items",
     description=(
         "List all equipment (items). Supports query parameters for pagination and localization.\n\n"
         "Query parameters:\n"
@@ -430,7 +430,7 @@ def equipment(
     path="/equipment/expanded",
     name="api.academy.equipment_expanded",
     response_model=AcademyCollectionResponse,
-    summary="Equipment Expanded",
+    summary="Items, expanded",
     description=(
         "Get detailed information about a specific equipment item. "
         "Supports query parameters for pagination and localization.\n\n"
@@ -515,7 +515,7 @@ def equipment_expanded(
     path="/spells",
     name="api.academy.spells",
     response_model=AcademyCollectionResponse,
-    summary="Battle Spells",
+    summary="Battle spells",
     description=(
         "List all battle spells with details. Supports query parameters for pagination and localization.\n\n"
         "Query parameters:\n"
@@ -678,7 +678,7 @@ def emblems(
     path="/ranks",
     name="api.academy.ranks",
     response_model=AcademyCollectionResponse,
-    summary="Ranks List",
+    summary="Ranks",
     description=(
         "Retrieve all rank information for Mobile Legends: Bang Bang. Supports query parameters for pagination and localization.\n\n"
         "Query parameters:\n"
@@ -762,7 +762,7 @@ def ranks(
     path="/ranks/{rank_id}",
     name="api.academy.ranks_details",
     response_model=AcademyCollectionResponse,
-    summary="Ranks Details",
+    summary="Rank detail",
     description=(
         "Retrieve details for a specific rank in Mobile Legends: Bang Bang by rank ID. "
         "Supports query parameter for localization.\n\n"
@@ -860,7 +860,7 @@ def ranks_details(
     path="/recommended",
     name="api.academy.recommended",
     response_model=AcademyCollectionResponse,
-    summary="Recommended Content",
+    summary="Recommended content",
     description=(
         "List recommended content for players. Supports query parameters for pagination, sorting, and localization.\n\n"
         "Query parameters:\n"
@@ -1114,7 +1114,7 @@ def recommended(
     path="/recommended/{recommended_id}",
     name="api.academy.recommended_detail",
     response_model=AcademyCollectionResponse,
-    summary="Recommended Detail",
+    summary="Recommended post",
     description=(
         "Get details for a specific recommended content item by its identifier. "
         "Supports query parameters for pagination and localization.\n\n"
@@ -1348,7 +1348,7 @@ def recommended_detail(
     path="/heroes",
     name="api.academy.heroes",
     response_model=AcademyCollectionResponse,
-    summary="Hero Filters",
+    summary="Hero filters",
     description=(
         "Retrieve a list of heroes with filtering options for role and lane. "
         "Supports query parameters for role, lane, pagination, sorting, and localization.\n\n"
@@ -1458,7 +1458,7 @@ def heroes(
     path="/heroes/{hero_identifier}/stats",
     name="api.academy.heroes_stats",
     response_model=AcademyCollectionResponse,
-    summary="Hero Statistics",
+    summary="Hero statistics",
     description=(
         "Retrieve performance statistics for a specific hero by rank. "
         "Supports query parameters for rank, pagination, and localization.\n\n"
@@ -1613,7 +1613,7 @@ def heroes_stats(
     path="/heroes/{hero_identifier}/lane",
     name="api.academy.heroes_lane",
     response_model=AcademyCollectionResponse,
-    summary="Hero Lane Distribution",
+    summary="Hero lane distribution",
     description=(
         "Retrieve lane distribution information for a specific hero. "
         "Supports query parameters for pagination and localization.\n\n"
@@ -1713,7 +1713,7 @@ def heroes_lane(
     path="/heroes/{hero_identifier}/win-rate/timeline",
     name="api.academy.heroes_time_win_rate",
     response_model=AcademyCollectionResponse,
-    summary="Hero Lane Time-based Win Rate",
+    summary="Hero win rate over match time",
     description=(
         "Retrieve time-based win rate statistics for a specific hero in a given lane. "
         "Supports query parameters for rank, pagination, and localization.\n\n"
@@ -1813,7 +1813,7 @@ def heroes_time_win_rate(
     path="/heroes/{hero_identifier}/builds",
     name="api.academy.heroes_builds",
     response_model=AcademyCollectionResponse,
-    summary="Hero Recommended Builds",
+    summary="Hero recommended builds",
     description=(
         "Path parameters:\n"
         "- **hero_identifier**: Hero identifier as numeric hero ID or hero name. Accepts values like `30`, `Yi Sun-shin`, or `yisunshin`.\n\n"
@@ -1950,7 +1950,7 @@ def heroes_builds(
     path="/heroes/{hero_identifier}/counters",
     name="api.academy.heroes_counters",
     response_model=AcademyCollectionResponse,
-    summary="Hero Counters",
+    summary="Hero counters",
     description=(
         "Retrieve counter information for a specific hero. "
         "Supports query parameters for rank, pagination, and localization.\n\n"
@@ -2037,7 +2037,7 @@ def heroes_counters(
     path="/heroes/{hero_identifier}/teammates",
     name="api.academy.heroes_teammates",
     response_model=AcademyCollectionResponse,
-    summary="Hero Teammates",
+    summary="Hero teammates",
     description=(
         "Retrieve teammate information for a specific hero. "
         "Supports query parameters for rank, pagination, and localization.\n\n"
@@ -2124,7 +2124,7 @@ def heroes_teammates(
     path="/heroes/{hero_identifier}/trends",
     name="api.academy.heroes_trends",
     response_model=AcademyCollectionResponse,
-    summary="Hero Performance Trends",
+    summary="Hero performance trends",
     description=(
         "Retrieve trend information for a specific hero over a selected time window. "
         "Supports query parameters for days, rank, pagination, and localization.\n\n"
@@ -2222,7 +2222,7 @@ def heroes_trends(
     path="/heroes/{hero_identifier}/recommended",
     name="api.academy.heroes_recommended",
     response_model=AcademyCollectionResponse,
-    summary="Hero Recommended Content",
+    summary="Hero recommended content",
     description=(
         "Retrieve recommended content for a specific hero. "
         "Supports query parameters for pagination, sorting, and localization.\n\n"
@@ -2422,7 +2422,7 @@ def heroes_recommended(
     path="/heroes/ratings",
     name="api.academy.heroes_ratings",
     response_model=AcademyRatingsResponse,
-    summary="Hero Ratings Index",
+    summary="Hero ratings index",
     description=(
         "Retrieve a list of all hero ratings and community polls. "
         "Supports query parameter for localization.\n\n"
@@ -2501,7 +2501,7 @@ def heroes_ratings(
     path="/heroes/ratings/{subject}",
     name="api.academy.heroes_ratings_subject",
     response_model=AcademyRatingsResponse,
-    summary="Hero Ratings by Subject",
+    summary="Hero ratings by subject",
     description=(
         "Retrieve hero ratings for a specific subject from the ratings index. "
         "Supports query parameter for localization.\n\n"

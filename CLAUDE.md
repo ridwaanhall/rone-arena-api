@@ -3,10 +3,12 @@
 **Rone Arena API & Web** is a REST API and web interface for **Mobile Legends: Bang Bang** game data. It is an unofficial, community-maintained project with no affiliation to or endorsement by Moonton; the game name is used descriptively only, and the brand must never incorporate the "MLBB" or "Mobile Legends" marks.
 
 Web UI conventions (design system, design language, JS layout) live in `src/app/web/CLAUDE.md`.
-Release notes for non-technical readers live in `src/app/web/patch_notes.py` (shown on `/patch-notes`). Project
+Release notes for non-technical readers live in `src/app/web/patch_notes.py`: they are shown on `/whats-new` and become the
+body of each GitHub Release. Guides live in `src/app/web/guides.py`, their marked pictures come from
+`scripts/guide_screenshots.py`. Project
 skills in `.claude/skills/`: `release` (end to end), `bump-version`, `patch-notes`, `llms-txt`, `check-web-ui`
 (browser screenshots at every tier), `brand-assets` (favicon, icons, share card) and `accept-showcase`.
-For AI agents, `/llms.txt`, `/llms-full.txt` and a `.md` twin of every web page (`/index.md`, `/web/heroes.md`, ...)
+For AI agents, `/llms.txt`, `/llms-full.txt` and a `.md` twin of every web page (`/index.md`, `/docs/heroes.md`, ...)
 are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current when pages or product facts change.
 
 ## Working with the owner
@@ -36,6 +38,9 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   `http://127.0.0.1:8000/api/` when `DEBUG=True`, otherwise `{BASE_URL}api/`, so a deployment
   automatically calls its own host and the playground avoids CORS errors locally. There is no
   request-volume host switch.
+
+- **Donations**: `DONATION_NOW`, `DONATION_TARGET` and `DONATION_PERIOD` (`core/config.py`, 20 of 500 USD a month)
+  are the only place the numbers live; the support bar, `/support`, `/api` and llms.txt read them. The bar has no close button.
 
 ## Layout & Deploy
 
@@ -127,7 +132,7 @@ LIVE_UPSTREAM=1 pytest tests/test_live_upstream.py
    then head-to-head among the tied teams, else `unresolved`. `services/esports/standings.py` reproduces all four official tables
    exactly (`tests/fixtures/esports/season_snapshots.json` holds the four real seasons). Indonesia, the Philippines and
    Malaysia play a double round robin, Cambodia a single one; the simulator always starts from the league's real schedule. The `/api/esports/{league}/standings/simulate` and `/standings/calculate` tools and the
-   `/tools/standings` page all call that one engine, so the page has no ranking logic of its own. Playoff cut defaults:
+   `/esports/simulator` page all call that one engine, so the page has no ranking logic of its own. Playoff cut defaults:
    bottom 3 for Indonesia, bottom 2 for the Philippines and Malaysia, bottom 4 for Cambodia, 3 for custom. Head-to-head among 3+ tied teams and the PH tie-breaks
    are assumptions (no such tie exists in the data yet)
 
@@ -222,5 +227,5 @@ Mobile Legends marks belong to Moonton and cannot be used as this project's bran
   are **required by the upstream service** - never rewrite them in a branding sweep.
 - Upstream CDN asset URLs (`akmweb.youngjoygame.com/.../mlbb/...`) inside OpenAPI response examples
   are real upstream paths - leave them alone.
-- Blog post slugs are pinned explicitly in `src/app/web/routers/blog.py` so rebranded titles never change
-  a published URL. Add a `"slug"` key when adding a post whose title may later change.
+- Guide slugs are pinned in `src/app/web/guides.py`; keep a slug when a title changes. Addresses that moved
+  redirect from `src/app/web/routers/redirects.py`.

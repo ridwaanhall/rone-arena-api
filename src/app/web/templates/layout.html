@@ -4,7 +4,7 @@
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	{% set page_title = title if title else "Rone Arena API" %}
-	{% set page_description = seo_description if seo_description else "Free REST API for Mobile Legends: Bang Bang game data, with an interactive playground." %}
+	{% set page_description = seo_description if seo_description else "Free REST API for Mobile Legends: Bang Bang game data, with interactive docs." %}
 	<title>{{ page_title }}</title>
 	<meta name="description" content="{{ page_description | truncate(158, False, "…", 12) }}" />
 	<meta name="keywords" content="{{ seo_keywords if seo_keywords else 'rone arena api, mobile legends data api, hero data, openapi' }}" />
@@ -28,9 +28,9 @@
 	<meta property="og:image:width" content="{{ share_image_width }}" />
 	<meta property="og:image:height" content="{{ share_image_height }}" />
 	<meta property="og:image:alt" content="{{ share_image_alt }}" />
-	{% if og_type == "article" and blog_post %}
-	<meta property="article:published_time" content="{{ blog_post['published_at'] }}" />
-	<meta property="article:section" content="{{ blog_post.get('category', 'Article') }}" />
+	{% if og_type == "article" and guide %}
+	<meta property="article:modified_time" content="{{ guide.updated }}" />
+	<meta property="article:section" content="Guides" />
 	{% endif %}
 	<meta name="twitter:card" content="summary_large_image" />
 	{% if twitter_handle %}<meta name="twitter:site" content="{{ twitter_handle }}" />{% endif %}
@@ -38,8 +38,8 @@
 	<meta name="twitter:description" content="{{ page_description | truncate(200, False, "…", 12) }}" />
 	<meta name="twitter:image" content="{{ share_image }}" />
 	<meta name="twitter:image:alt" content="{{ share_image_alt }}" />
-	{# Pages other than the home page and blog posts (which carry their own) get a breadcrumb trail. #}
-	{% if web_title and canonical_url != base_url and not blog_post %}
+	{# Every page but the home page (which carries its own) gets a breadcrumb trail. #}
+	{% if web_title and canonical_url != base_url %}
 	<script type="application/ld+json">
 	{
 	  "@context": "https://schema.org",
@@ -91,15 +91,28 @@
 	{% endif %}
 </head>
 <body>
+	<a class="skip-link" href="#content">Skip to content</a>
 	{% include "navbar.html" %}
+	{% include "partials/support_bar.html" %}
+	{% block subnav %}{% endblock %}
 
-	<main>
+	<main id="content">
 		<div class="wrap">
 			{% block content %}{% endblock %}
 		</div>
 	</main>
 
 	{% include "footer.html" %}
+
+	<dialog id="search-dialog" class="palette" aria-label="Search endpoints">
+		<div class="palette-field">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+			<label class="sr-only" for="search-input">Search endpoints</label>
+			<input id="search-input" type="search" placeholder="Search endpoints, for example counters or standings" autocomplete="off" role="combobox" aria-controls="search-results" aria-expanded="true" />
+		</div>
+		<div id="search-results" class="palette-list" role="listbox" aria-label="Matching endpoints"></div>
+		<p class="palette-foot">Up and down to move, Enter to open, Esc to close</p>
+	</dialog>
 
 	<div id="signin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="signin-title">
 		<div class="dialog">

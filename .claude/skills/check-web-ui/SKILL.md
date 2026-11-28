@@ -1,7 +1,7 @@
 ---
 name: check-web-ui
 description: Screenshot Rone Arena pages in a real browser at all five screen tiers, light and dark, and review them against the design rules. Use after changing templates, arena.css or site JavaScript, or when asked for screenshots.
-argument-hint: "[page paths, e.g. / /web/heroes]"
+argument-hint: "[page paths, e.g. / /docs/heroes]"
 allowed-tools: Bash(uv run *), Bash(curl *), Read
 ---
 
@@ -27,7 +27,7 @@ Do not fire many upstream calls in parallel: the upstream WAF blocks bursts for 
 uv run --with playwright python .claude/skills/check-web-ui/scripts/screenshots.py --out <scratch dir> $ARGUMENTS
 ```
 
-Without page arguments it covers `/`, `/web/heroes`, `/showcase`, `/tools/standings`, `/patch-notes`, `/blog`.
+Without page arguments it covers `/`, `/docs/heroes`, `/showcase`, `/esports/simulator`, `/whats-new`, `/guides`.
 Every tier (mobile 390, tablet 768, laptop 1280, monitor 1440, extra 1920) runs in light and dark.
 Narrow it with `--tiers mobile,monitor` while iterating, add `--full` for whole pages.
 The script prints console errors and failed requests per tier; treat any as a bug to explain.

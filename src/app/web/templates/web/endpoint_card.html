@@ -48,6 +48,7 @@
 		data-requires-auth="{{ 'true' if operation.requires_auth else 'false' }}"
 		novalidate
 	>
+		<div class="form-main">
 		{% if operation.parameters or operation.request_body %}
 			<div class="params">
 				{% for parameter in operation.parameters %}
@@ -155,7 +156,10 @@
 		</div>
 
 		<p class="form-error hidden" role="alert" data-form-validation-message></p>
+		</div>
 
+		<div class="form-side">
+		<p class="response-empty">Press <strong>Send request</strong> to see the answer here.</p>
 		<div class="response hidden" data-response-wrapper>
 			<div class="response-bar">
 				<div class="tabs" role="tablist" aria-label="Response views">
@@ -199,6 +203,7 @@
 				</div>
 				<pre class="code" data-language-content></pre>
 			</div>
+		</div>
 		</div>
 	</form>
 </section>

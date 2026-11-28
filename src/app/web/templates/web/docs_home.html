@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+
+{% block subnav %}{% include "web/docs_subnav.html" %}{% endblock %}
+
+{% block content %}
+<header class="page-head">
+	<h1>Docs</h1>
+	<p class="lede">{{ endpoint_total }} endpoints in {{ groups | length }} groups. Each one has a request form that sends the real call and shows the answer.</p>
+	<div class="actions">
+		<a href="/guides/use-the-docs-pages" class="button button--mark">How to use these pages</a>
+		<a href="/guides/use-swagger-ui" class="link">How to use Swagger UI</a>
+	</div>
+</header>
+
+<section class="section">
+	<div class="section-aside">
+		<h2 class="section-title">Groups</h2>
+		<p>Open a group to see its endpoints. Press <kbd>/</kbd> on any page to search them all.</p>
+	</div>
+	{% include "partials/group_list.html" %}
+</section>
+
+<section class="section">
+	<div class="section-aside">
+		<h2 class="section-title">Base URL</h2>
+		<p>Both hosts serve the same API. If one stops answering, switch to the other.</p>
+	</div>
+	<div>
+		{% set default_api_base = public_api_hosts[0][2] %}
+		<div class="base-url base-url--flush" data-base-url>
+			{% set switch_name = "docs-api-host" %}{% include "partials/api_host_switch.html" %}
+			<span class="base-url-value">
+				<code data-base-url-text>{{ default_api_base }}</code>
+				<button type="button" class="button button--bare button--small" data-copy-command="{{ default_api_base }}" data-base-url-copy><span data-label>Copy</span></button>
+			</span>
+		</div>
+		<ul class="plain-list">
+			<li><a href="/api/docs">Swagger UI <span>/api/docs</span></a></li>
+			<li><a href="/api/redoc">ReDoc <span>/api/redoc</span></a></li>
+			<li><a href="/api/openapi.json">OpenAPI schema <span>/api/openapi.json</span></a></li>
+			<li><a href="/llms.txt">For AI agents <span>/llms.txt</span></a></li>
+		</ul>
+	</div>
+</section>
+{% endblock %}

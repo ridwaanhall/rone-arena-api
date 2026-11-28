@@ -29,7 +29,7 @@
 		.then((payload) => {
 			const records = payload?.data?.records;
 			if (!Array.isArray(records) || !records.length) {
-				showMessage("No ranking data came back. Try the request in the playground.");
+				showMessage("No ranking data came back. Try the request in the docs.");
 				return;
 			}
 			const rows = records.map((record, index) => {
@@ -59,5 +59,5 @@
 			});
 			body.replaceChildren(...rows);
 		})
-		.catch(() => showMessage("Could not reach the API just now. The request below still works in the playground."));
+		.catch(() => showMessage("Could not reach the API just now. The request below still works in the docs."));
 })();

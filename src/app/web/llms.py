@@ -5,8 +5,8 @@ paragraphs, then H2 lists of `[name](url): notes` links, with an `Optional` sect
 agent may skip. Every web page has a markdown twin at the same URL plus `.md` (`/index.md`
 for the home page), linked from the HTML head with `rel="alternate" type="text/markdown"`.
 
-Everything here is built from the same data the HTML pages use (the OpenAPI schema, blog
-posts, patch notes, showcase), so new endpoints and posts appear without edits. Only the
+Everything here is built from the same data the HTML pages use (the OpenAPI schema, guides,
+patch notes, showcase), so new endpoints and guides appear without edits. Only the
 hand-written prose (`SUMMARY`, `ABOUT`, `KEY_FACTS`) needs updating when the product changes;
 the `llms-txt` skill in `.claude/skills/` walks through that.
 """
@@ -19,18 +19,18 @@ from typing import Any
 from fastapi import FastAPI
 
 from app.core.config import IS_AVAILABLE, PROJECT_VERSION, PUBLIC_API_HOSTS
+from app.web.guides import GUIDE_TOPICS, GUIDES
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
 from app.web import support
-from app.web.routers.blog import _BLOG_POSTS
-from app.web.routers.root import SITE_NAME, absolute_url, image_url, markdown_path
+from app.web.routers.root import LEAGUES, SITE_NAME, absolute_url, donation, markdown_path
 from app.web.credits import DATA_CREDITS
 from app.web.showcase import SHOWCASE, SUBMIT_URL
 
 SUMMARY = (
     "Free, unofficial REST API for Mobile Legends: Bang Bang game data: heroes, win rates, "
     "builds, counters, academy guides, player records, pro league results and team rosters, returned as JSON, "
-    "with an interactive web playground."
+    "with interactive web docs."
 )
 
 ABOUT = (
@@ -124,16 +124,8 @@ def _status_note() -> list[str]:
     return ["", "**Service notice:** the API is currently restricted (maintenance or high traffic). See " + _url("/") + "."]
 
 
-def _post_path(post: dict[str, Any]) -> str:
-    return f"/blog/{post['slug']}"
-
-
-def _post_md_url(post: dict[str, Any]) -> str:
-    return _md_url(_post_path(post))
-
-
-def _sorted_posts() -> list[dict[str, Any]]:
-    return sorted(_BLOG_POSTS, key=lambda post: str(post.get("published_at") or ""), reverse=True)
+def _guide_line(guide: dict[str, Any]) -> str:
+    return f"- [{guide['title']}]({_md_url('/guides/' + guide['slug'])}): {guide['summary']}"
 
 
 # --- llms.txt -------------------------------------------------------------------------
@@ -158,34 +150,32 @@ def llms_txt(app: FastAPI) -> str:
         f"- [Overview]({_md_url('/')}): what the API covers, how to call it, and every endpoint by group",
         f"- [OpenAPI schema]({_url('/api/openapi.json')}): the machine-readable definition of every endpoint, parameter and response",
         f"- [Swagger UI]({_url('/api/docs')}): interactive API docs",
-        f"- [Patch notes]({_md_url('/patch-notes')}): what changed in each release, in plain words",
+        f"- [Docs pages]({_md_url('/docs')}): every endpoint with a request form",
+        f"- [What's new]({_md_url('/whats-new')}): what changed in each release, in plain words",
         f"- [Showcase]({_md_url('/showcase')}): projects built on the API and the endpoints each page calls",
         f"- [Support]({_md_url('/support')}): sponsorship, donations and crypto wallets",
-        f"- [Standings simulator]({_md_url('/tools/standings')}): change match results and re-rank a pro league table, or a custom league",
+        f"- [Esports]({_md_url('/esports')}): league standings and matches",
+        f"- [Standings simulator]({_md_url('/esports/simulator')}): change match results and re-rank a pro league table, or a custom league",
     ]
+
+    lines += ["", "## Guides", "", *[_guide_line(guide) for guide in GUIDES]]
 
     for group in WEB_GROUPS:
         meta = GROUP_META[group]
-        lines += ["", f"## {meta['title']} endpoints", "", f"{meta['description']} Group page: {_md_url(f'/web/{group}')}", ""]
+        lines += ["", f"## {meta['title']} endpoints", "", f"{meta['description']} Group page: {_md_url(f'/docs/{group}')}", ""]
         lines += [_operation_line(operation) for operation in get_group_operations(app, group)]
-
-    posts = _sorted_posts()
-    recent, older = posts[:3], posts[3:]
-    lines += ["", "## Blog", ""]
-    lines += [f"- [{post['title']}]({_post_md_url(post)}): {post['excerpt']}" for post in recent]
 
     lines += ["", "## Optional", ""]
     lines += [f"- [Full text]({_url('/llms-full.txt')}): every page above in one file"]
-    lines += [f"- [Blog index]({_md_url('/blog')}): all posts, newest first"]
-    lines += [f"- [{post['title']}]({_post_md_url(post)}): {post['excerpt']}" for post in older]
+    lines += [f"- [Guides index]({_md_url('/guides')}): all guides by topic"]
     return "\n".join(lines) + "\n"
 
 
 def llms_full_txt(app: FastAPI) -> str:
     """Every markdown page in one file, for agents that want the whole site in context."""
-    parts = [home_markdown(app), standings_markdown(), patch_notes_markdown(), showcase_markdown(), support_markdown()]
+    parts = [home_markdown(app), standings_markdown(), whats_new_markdown(), showcase_markdown(), support_markdown()]
+    parts += [guide_markdown(guide) for guide in GUIDES]
     parts += [endpoint_markdown(group, operation, include_response=False) for group, operation in _all_operations(app)]
-    parts += [blog_post_markdown(post) for post in _sorted_posts()]
     return "\n\n---\n\n".join(part.strip() for part in parts) + "\n"
 
 
@@ -212,13 +202,14 @@ def home_markdown(app: FastAPI) -> str:
         "",
         "## Pages",
         "",
-        f"- Playground: {_url('/web/heroes')} (forms for every endpoint, with readable responses and code in eight languages)",
-        f"- API docs: {_url('/api/docs')}",
-        f"- Standings simulator: {_md_url('/tools/standings')}",
+        f"- Docs: {_md_url('/docs')} (forms for every endpoint, with readable answers and code in eight languages)",
+        f"- Swagger UI: {_url('/api/docs')}",
+        f"- Guides: {_md_url('/guides')}",
+        f"- Esports: {_md_url('/esports')}",
+        f"- Standings simulator: {_md_url('/esports/simulator')}",
         f"- Showcase: {_md_url('/showcase')}",
-        f"- Patch notes: {_md_url('/patch-notes')}",
+        f"- What's new: {_md_url('/whats-new')}",
         f"- Support: {_md_url('/support')}",
-        f"- Blog: {_md_url('/blog')}",
         f"- Python SDK: `pip install rone-arena`",
         "",
         f"## Endpoints ({len(operations)} in {len(WEB_GROUPS)} groups)",
@@ -331,8 +322,8 @@ def endpoint_markdown(group: str, operation: dict[str, Any], include_response: b
     lines += [
         "## Links",
         "",
-        f"- Try it in the playground: {_url(str(operation['web_path']))}",
-        f"- {group_title} endpoints: {_md_url(f'/web/{group}')}",
+        f"- Try it in the docs: {_url(str(operation['web_path']))}",
+        f"- {group_title} endpoints: {_md_url(f'/docs/{group}')}",
         f"- OpenAPI schema: {_url('/api/openapi.json')}",
     ]
     return "\n".join(lines) + "\n"
@@ -345,7 +336,7 @@ def standings_markdown() -> str:
         "> Change match results and see the table, the playoff line and the eliminations move. Start from the real "
         "Indonesian, Philippine, Malaysian or Cambodian season, or build a custom league with 2 to 20 teams.",
         "",
-        f"Interactive page: {_url('/tools/standings')}. The same calculator is an API, below.",
+        f"Interactive page: {_url('/esports/simulator')}. The same calculator is an API, below.",
         "",
         "## Rules",
         "",
@@ -368,9 +359,9 @@ def standings_markdown() -> str:
         "",
         "## API",
         "",
-        f"- [POST /api/esports/{{league}}/standings/simulate]({_md_url('/web/esports/{league}/standings/simulate')}): "
+        f"- [POST /api/esports/{{league}}/standings/simulate]({_md_url('/docs/esports/{league}/standings/simulate')}): "
         "the live Indonesia (`id`), Philippines (`ph`), Malaysia (`my`) or Cambodia (`kh`) season with any results you override",
-        f"- [POST /api/esports/standings/calculate]({_md_url('/web/esports/standings/calculate')}): "
+        f"- [POST /api/esports/standings/calculate]({_md_url('/docs/esports/standings/calculate')}): "
         "a custom league from team names (default Team A, Team B, ...) and results",
         "",
         "Override a match by sending `week`, `team1`, `team2`, `score1`, `score2` in `results` (either team order; "
@@ -421,9 +412,9 @@ def showcase_markdown() -> str:
     return "\n".join(lines) + "\n"
 
 
-def patch_notes_markdown() -> str:
+def whats_new_markdown() -> str:
     lines = [
-        "# Patch notes: what is new in Rone Arena API",
+        "# What's new in Rone Arena",
         "",
         "> What is new, improved, fixed and removed in each release, in plain words. Newest first.",
     ]
@@ -437,7 +428,9 @@ def patch_notes_markdown() -> str:
 
 
 def support_markdown() -> str:
-    lines = ["# Support Rone Arena API", "", f"> {support.INTRO}", "", "## Sponsor or donate", ""]
+    goal = donation()
+    lines = ["# Support Rone Arena API", "", f"> {support.INTRO}", ""]
+    lines += [f"Donations this {goal['period']}: {goal['now_text']} of {goal['target_text']}.", "", "## Sponsor or donate", ""]
     lines += [f"- [{name}]({href})" for name, href in support.LINKS]
     lines += ["", "## Crypto", "", "Scan a wallet's QR code on the page, or copy its address.", ""]
     lines += [f"- **{w['network']}** ({w['ticker']}): `{w['address']}`" for w in support.WALLETS]
@@ -445,38 +438,71 @@ def support_markdown() -> str:
     return "\n".join(lines) + "\n"
 
 
-def blog_list_markdown() -> str:
+def docs_markdown(app: FastAPI) -> str:
     lines = [
-        "# Blog: tutorials and release notes",
+        "# Docs",
         "",
-        "> Guides, release notes, and walkthroughs for the Rone Arena API & Web. Newest first.",
+        f"> Every endpoint of the {SITE_NAME} with a request form. Machine-readable schema: {_url('/api/openapi.json')}",
+        "",
+        f"- [Swagger UI]({_url('/api/docs')})",
+        f"- [ReDoc]({_url('/api/redoc')})",
+        "",
+        "## Groups",
         "",
     ]
     lines += [
-        f"- [{post['title']}]({_post_md_url(post)}) ({post['published_at']}, {post['category']}): {post['excerpt']}"
-        for post in _sorted_posts()
+        f"- [{GROUP_META[group]['title']}]({_md_url(f'/docs/{group}')}) ({len(get_group_operations(app, group))} endpoints): {GROUP_META[group]['description']}"
+        for group in WEB_GROUPS
     ]
     return "\n".join(lines) + "\n"
 
 
-def blog_post_markdown(post: dict[str, Any]) -> str:
+def esports_markdown() -> str:
     lines = [
-        f"# {post['title']}",
+        "# Esports",
         "",
-        f"> {post['excerpt']}",
+        "> Standings and matches of the professional leagues, read from their official sites and refreshed every five minutes.",
         "",
-        f"Published {post['published_at']} · {post['category']} · {post['read_time']} · {_url(_post_path(post))}",
-        "",
-        f"![{post['title']}]({image_url(str(post['cover_image']))})",
+        *[f"- [{name}]({_md_url(f'/esports/{code}')})" for code, name in LEAGUES.items()],
+        f"- [Standings simulator]({_md_url('/esports/simulator')})",
     ]
-    if post.get("key_points"):
-        lines += ["", "## Key points", "", *[f"- {point}" for point in post["key_points"]]]
-    for section in post.get("sections") or []:
-        lines += ["", f"## {section['heading']}", "", str(section["body"])]
-        if section.get("bullets"):
-            lines += ["", *[f"- {bullet}" for bullet in section["bullets"]]]
-        if section.get("image"):
-            lines += ["", f"![{section.get('image_note') or section['heading']}]({image_url(str(section['image']))})"]
-        if section.get("callout"):
-            lines += ["", f"> **Note:** {section['callout']}"]
+    return "\n".join(lines) + "\n"
+
+
+def league_markdown(league: str) -> str:
+    name = LEAGUES[league]
+    lines = [
+        f"# {name}",
+        "",
+        f"> Regular season standings and matches of {name}, from the league's official site.",
+        "",
+        f"- Standings as JSON: `GET {_url(f'/api/esports/{league}/standings')}`",
+        f"- Schedule as JSON: `GET {_url(f'/api/esports/{league}/schedule')}`",
+        f"- Playoffs as JSON: `GET {_url(f'/api/esports/{league}/playoffs')}`",
+        f"- Interactive page: {_url(f'/esports/{league}')}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def guides_markdown() -> str:
+    lines = ["# Guides", "", "> Task by task walkthroughs for the Rone Arena API."]
+    for topic, summary in GUIDE_TOPICS.items():
+        lines += ["", f"## {topic}", "", summary, "", *[_guide_line(guide) for guide in GUIDES if guide["topic"] == topic]]
+    return "\n".join(lines) + "\n"
+
+
+def guide_markdown(guide: dict[str, Any]) -> str:
+    lines = [f"# {guide['title']}", "", f"> {guide['summary']}", "", f"{guide['minutes']} min read · {_url('/guides/' + guide['slug'])}"]
+    for number, step in enumerate(guide["steps"], start=1):
+        lines += ["", f"## {number}. {step['heading']}"]
+        for paragraph in step["body"]:
+            lines += ["", paragraph]
+        if step["image"]:
+            lines += ["", f"![{step['alt']}]({_url('/images/guides/' + step['image'] + '.png')})"]
+        if step["marks"]:
+            lines += ["", *[f"{index}. **{name}** {text}" for index, (name, text) in enumerate(step["marks"], start=1)]]
+        if step["code"]:
+            lines += ["", _fence(step["code"])]
+        if step["note"]:
+            lines += ["", f"> **Note:** {step['note']}"]
     return "\n".join(lines) + "\n"

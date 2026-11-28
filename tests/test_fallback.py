@@ -19,7 +19,7 @@ BACKUP = "https://arena.fastapicloud.dev"
     ("url", "expected"),
     [
         ("https://arena.rone.dev/api/heroes/rank?days=7&size=1", f"{BACKUP}/api/heroes/rank?days=7&size=1"),
-        ("https://arena.rone.dev/web/esports/{league}/standings/simulate", f"{BACKUP}/web/esports/{{league}}/standings/simulate"),
+        ("https://arena.rone.dev/docs/esports/{league}/standings/simulate", f"{BACKUP}/docs/esports/{{league}}/standings/simulate"),
         ("https://arena.rone.dev/", f"{BACKUP}/"),
         ("https://arena.rone.dev/robots.txt#x", f"{BACKUP}/robots.txt"),
     ],

@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<header class="page-head">
+	<h1>Guides</h1>
+	<p class="lede">Task by task walkthroughs. Pictures carry numbered marks, and each number is explained under the picture.</p>
+</header>
+
+{% for topic, summary in topics.items() %}
+	<section class="section">
+		<div class="section-aside">
+			<h2 class="section-title">{{ topic }}</h2>
+			<p>{{ summary }}</p>
+		</div>
+		<ul class="guide-list">
+			{% for guide in guides if guide.topic == topic %}
+				<li>
+					<div>
+						<h3><a href="/guides/{{ guide.slug }}">{{ guide.title }}</a></h3>
+						<p>{{ guide.summary }}</p>
+					</div>
+					<p class="guide-meta">{{ guide.minutes }} min read<br />{{ guide.about }}</p>
+				</li>
+			{% endfor %}
+		</ul>
+	</section>
+{% endfor %}
+{% endblock %}

@@ -284,7 +284,7 @@ _MATCH_DESCRIPTION = (
     path="/id/schedule",
     name="api.esports.id_schedule",
     response_model=ScheduleResponse,
-    summary="Indonesia Regular Season Schedule",
+    summary="Indonesia regular season schedule",
     description=_SCHEDULE_DESCRIPTION.format(league="the Indonesian professional league", lang_param=_LANG_PARAM),
     responses=_example(_SCHEDULE_EXAMPLE),
 )
@@ -296,7 +296,7 @@ def id_schedule(week: Week = None, lang: LeagueLang = LeagueLanguageEnum.ENGLISH
     path="/id/playoffs",
     name="api.esports.id_playoffs",
     response_model=PlayoffsResponse,
-    summary="Indonesia Playoffs",
+    summary="Indonesia playoffs",
     description=_PLAYOFFS_DESCRIPTION.format(
         league="the Indonesian professional league",
         lang_param=_LANG_PARAM,
@@ -313,7 +313,7 @@ def id_playoffs(lang: LeagueLang = LeagueLanguageEnum.ENGLISH) -> PlayoffsRespon
     path="/id/standings",
     name="api.esports.id_standings",
     response_model=StandingsResponse,
-    summary="Indonesia Regular Season Standings",
+    summary="Indonesia regular season standings",
     description=_STANDINGS_DESCRIPTION.format(league="the Indonesian professional league", lang_param=_LANG_PARAM),
     responses=_example(_STANDINGS_EXAMPLE),
 )
@@ -325,7 +325,7 @@ def id_standings(lang: LeagueLang = LeagueLanguageEnum.ENGLISH) -> StandingsResp
     path="/id/matches/{match_id}",
     name="api.esports.id_match",
     response_model=MatchDetailResponse,
-    summary="Indonesia Match Details",
+    summary="Indonesia match details",
     description=_MATCH_DESCRIPTION.format(
         league="the Indonesian professional league",
         extra=" Each team also reports the game winner and its kills; the game has a duration.",
@@ -341,7 +341,7 @@ def id_match(
     path="/id/teams",
     name="api.esports.id_teams",
     response_model=TeamsResponse,
-    summary="Indonesia Teams",
+    summary="Indonesia teams",
     description=_TEAMS_DESCRIPTION.format(league="the Indonesian professional league", note=" **full_name** is on the team endpoint."),
     responses=_example(_TEAMS_EXAMPLE),
 )
@@ -353,7 +353,7 @@ def id_teams() -> TeamsResponse:
     path="/id/teams/{team_id}",
     name="api.esports.id_team",
     response_model=TeamDetailResponse,
-    summary="Indonesia Team Details",
+    summary="Indonesia team details",
     description=_TEAM_DESCRIPTION.format(
         league="the Indonesian professional league",
         extra_team=". The league publishes no description or achievements.",
@@ -380,7 +380,7 @@ def id_image(
     path="/ph/schedule",
     name="api.esports.ph_schedule",
     response_model=ScheduleResponse,
-    summary="Philippines Regular Season Schedule",
+    summary="Philippines regular season schedule",
     description=_SCHEDULE_DESCRIPTION.format(league="the Philippine professional league", lang_param=""),
     responses=_example(_SCHEDULE_EXAMPLE),
 )
@@ -392,7 +392,7 @@ def ph_schedule(week: Week = None) -> ScheduleResponse:
     path="/ph/playoffs",
     name="api.esports.ph_playoffs",
     response_model=PlayoffsResponse,
-    summary="Philippines Playoffs",
+    summary="Philippines playoffs",
     description=_PLAYOFFS_DESCRIPTION.format(
         league="the Philippine professional league",
         lang_param="",
@@ -409,7 +409,7 @@ def ph_playoffs() -> PlayoffsResponse:
     path="/ph/standings",
     name="api.esports.ph_standings",
     response_model=StandingsResponse,
-    summary="Philippines Regular Season Standings",
+    summary="Philippines regular season standings",
     description=_STANDINGS_DESCRIPTION.format(league="the Philippine professional league", lang_param=""),
     responses=_example(_STANDINGS_EXAMPLE),
 )
@@ -421,7 +421,7 @@ def ph_standings() -> StandingsResponse:
     path="/ph/matches/{match_slug}",
     name="api.esports.ph_match",
     response_model=MatchDetailResponse,
-    summary="Philippines Match Details",
+    summary="Philippines match details",
     description=_MATCH_DESCRIPTION.format(
         league="the Philippine professional league",
         extra=(
@@ -451,7 +451,7 @@ def ph_match(
     path="/ph/teams",
     name="api.esports.ph_teams",
     response_model=TeamsResponse,
-    summary="Philippines Teams",
+    summary="Philippines teams",
     description=_TEAMS_DESCRIPTION.format(league="the Philippine professional league", note=""),
     responses=_example(_TEAMS_EXAMPLE),
 )
@@ -463,7 +463,7 @@ def ph_teams() -> TeamsResponse:
     path="/ph/teams/{team_id}",
     name="api.esports.ph_team",
     response_model=TeamDetailResponse,
-    summary="Philippines Team Details",
+    summary="Philippines team details",
     description=_TEAM_DESCRIPTION.format(
         league="the Philippine professional league",
         extra_team=", the league's **description** of the team and its **achievements** (`title` and `placement`, as the league writes them).",
@@ -480,7 +480,7 @@ def ph_team(team_id: PhTeamId) -> TeamDetailResponse:
     path="/my/schedule",
     name="api.esports.my_schedule",
     response_model=ScheduleResponse,
-    summary="Malaysia Regular Season Schedule",
+    summary="Malaysia regular season schedule",
     description=_SCHEDULE_DESCRIPTION.format(league="the Malaysian professional league", lang_param=""),
     responses=_example(_SCHEDULE_EXAMPLE),
 )
@@ -492,7 +492,7 @@ def my_schedule(week: Week = None) -> ScheduleResponse:
     path="/my/playoffs",
     name="api.esports.my_playoffs",
     response_model=PlayoffsResponse,
-    summary="Malaysia Playoffs",
+    summary="Malaysia playoffs",
     description=_PLAYOFFS_DESCRIPTION.format(
         league="the Malaysian professional league",
         lang_param="",
@@ -512,7 +512,7 @@ def my_playoffs() -> PlayoffsResponse:
     path="/my/standings",
     name="api.esports.my_standings",
     response_model=StandingsResponse,
-    summary="Malaysia Regular Season Standings",
+    summary="Malaysia regular season standings",
     description=_STANDINGS_DESCRIPTION.format(league="the Malaysian professional league", lang_param=""),
     responses=_example(_STANDINGS_EXAMPLE),
 )
@@ -524,7 +524,7 @@ def my_standings() -> StandingsResponse:
     path="/my/matches/{match_id}",
     name="api.esports.my_match",
     response_model=MatchDetailResponse,
-    summary="Malaysia Match Details",
+    summary="Malaysia match details",
     description=_MATCH_DESCRIPTION.format(
         league="the Malaysian professional league",
         extra=(
@@ -543,7 +543,7 @@ def my_match(
     path="/my/teams",
     name="api.esports.my_teams",
     response_model=TeamsResponse,
-    summary="Malaysia Teams",
+    summary="Malaysia teams",
     description=_TEAMS_DESCRIPTION.format(league="the Malaysian professional league", note=""),
     responses=_example(_TEAMS_EXAMPLE),
 )
@@ -555,7 +555,7 @@ def my_teams() -> TeamsResponse:
     path="/my/teams/{team_id}",
     name="api.esports.my_team",
     response_model=TeamDetailResponse,
-    summary="Malaysia Team Details",
+    summary="Malaysia team details",
     description=_TEAM_DESCRIPTION.format(
         league="the Malaysian professional league",
         extra_team=", **tagline**, **description**, **team_photo**, the **gallery** and **entrance_music** (a signed link that expires within hours).",
@@ -576,7 +576,7 @@ def my_team(team_id: MyTeamId) -> TeamDetailResponse:
     path="/kh/schedule",
     name="api.esports.kh_schedule",
     response_model=ScheduleResponse,
-    summary="Cambodia Regular Season Schedule",
+    summary="Cambodia regular season schedule",
     description=_SCHEDULE_DESCRIPTION.format(league="the Cambodian professional league", lang_param="")
     + " The Cambodian season is a single round robin (every pair meets once), and the league publishes no match details, "
     "so **match_id** is always null. A match on today's card shows no time while it is live or about to start.",
@@ -590,7 +590,7 @@ def kh_schedule(week: Week = None) -> ScheduleResponse:
     path="/kh/playoffs",
     name="api.esports.kh_playoffs",
     response_model=PlayoffsResponse,
-    summary="Cambodia Playoffs",
+    summary="Cambodia playoffs",
     description=_PLAYOFFS_DESCRIPTION.format(
         league="the Cambodian professional league",
         lang_param="",
@@ -607,7 +607,7 @@ def kh_playoffs() -> PlayoffsResponse:
     path="/kh/standings",
     name="api.esports.kh_standings",
     response_model=StandingsResponse,
-    summary="Cambodia Regular Season Standings",
+    summary="Cambodia regular season standings",
     description=_STANDINGS_DESCRIPTION.format(league="the Cambodian professional league", lang_param=""),
     responses=_example(_STANDINGS_EXAMPLE),
 )
@@ -646,7 +646,7 @@ _KH_PLAYER_EXAMPLE = {
     path="/kh/teams",
     name="api.esports.kh_teams",
     response_model=TeamsResponse,
-    summary="Cambodia Teams",
+    summary="Cambodia teams",
     description=_TEAMS_DESCRIPTION.format(league="the Cambodian professional league", note=""),
     responses=_example(_TEAMS_EXAMPLE),
 )
@@ -658,7 +658,7 @@ def kh_teams() -> TeamsResponse:
     path="/kh/teams/{team_id}",
     name="api.esports.kh_team",
     response_model=TeamDetailResponse,
-    summary="Cambodia Team Details",
+    summary="Cambodia team details",
     description=_TEAM_DESCRIPTION.format(
         league="the Cambodian professional league",
         extra_team=(
@@ -679,7 +679,7 @@ def kh_team(team_id: KhTeamId) -> TeamDetailResponse:
     path="/kh/players/{player_id}",
     name="api.esports.kh_player",
     response_model=PlayerDetailResponse,
-    summary="Cambodia Player Details",
+    summary="Cambodia player details",
     description=(
         "One player of the Cambodian professional league: **name**, **role**, **photo**, current **team**, **profile** "
         "(`full_name`, `based`...), **team_history** (team and period) and **stats**, the season and career totals "
@@ -773,7 +773,7 @@ def _statistics_routes(league: str) -> None:
         service.get_team_statistics,
         name=f"api.esports.{league}_team_statistics",
         response_model=TeamStatisticsResponse,
-        summary=f"{country} Team Statistics",
+        summary=f"{country} team statistics",
         description=(
             f"Season totals of every team of {name}: kills, deaths, assists, gold, damage, lords, turtles (**tortoise**) and "
             "towers destroyed." + _STATS_NOTE
@@ -785,7 +785,7 @@ def _statistics_routes(league: str) -> None:
         service.get_player_statistics,
         name=f"api.esports.{league}_player_statistics",
         response_model=PlayerStatisticsResponse,
-        summary=f"{country} Player Statistics",
+        summary=f"{country} player statistics",
         description=(
             f"Season statistics of every player of {name}: games, total and average kills, deaths and assists, KDA and kill "
             "participation (percent), with the player's team, and the league's **leaderboards** (each entry's **value** is the figure "
@@ -800,7 +800,7 @@ def _statistics_routes(league: str) -> None:
         service.get_hero_statistics,
         name=f"api.esports.{league}_hero_statistics",
         response_model=HeroStatisticsResponse,
-        summary=f"{country} Hero Statistics",
+        summary=f"{country} hero statistics",
         description=f"Picks, bans, wins and win rate (percent) of every hero in {name} this season." + _HERO_STATS_NOTES[league] + _STATS_NOTE,
         responses=_example(_HERO_STATS_EXAMPLE),
     )
@@ -841,7 +841,7 @@ def _pool_routes(league: str) -> None:
         service.get_hero_pools,
         name=f"api.esports.{league}_hero_pools",
         response_model=HeroPoolsResponse,
-        summary=f"{country} Hero Pools",
+        summary=f"{country} hero pools",
         description=(
             f"Every hero each player of {name} has played this season: the player, team and **role**, **total** different heroes, "
             "and per hero the **picks** and **win_rate** (percent)." + _STATS_NOTE
@@ -853,7 +853,7 @@ def _pool_routes(league: str) -> None:
         service.get_player_pools,
         name=f"api.esports.{league}_player_pools",
         response_model=PlayerPoolsResponse,
-        summary=f"{country} Player Pools",
+        summary=f"{country} player pools",
         description=(
             f"For every hero, the players of {name} who have played it this season: **total** different players, and per player "
             "the team, **photo** (served through this API), **picks** and **win_rate** (percent)." + _STATS_NOTE
@@ -865,7 +865,7 @@ def _pool_routes(league: str) -> None:
         service.get_mvp_standings,
         name=f"api.esports.{league}_mvp_standings",
         response_model=MvpStandingsResponse,
-        summary=f"{country} MVP Standings",
+        summary=f"{country} MVP standings",
         description=f"The MVP race of {name}: rank, player, team, **photo** and **points**." + _STATS_NOTE,
         responses=_example(_MVP_EXAMPLE),
     )
@@ -879,7 +879,7 @@ for _league in ("id", "kh"):
     path="/my/statistics/savage-maniac",
     name="api.esports.my_savage_maniac",
     response_model=SavageManiacResponse,
-    summary="Malaysia Savage and Maniac",
+    summary="Malaysia savage and maniac",
     description="How many savages and maniacs each player of the Malaysian professional league has this season, with the team." + _STATS_NOTE,
     responses=_example({"players": [{"name": "Innocent", "team": _STAT_TEAM, "savage": 1, "maniac": 1}]}),
 )
@@ -998,7 +998,7 @@ _CALCULATE_BODIES: dict[str, Example] = {
     path="/{league}/standings/simulate",
     name="api.esports.simulate_standings",
     response_model=StandingsSimulationResponse,
-    summary="Simulate League Standings",
+    summary="Simulate league standings",
     description=_SIMULATE_DESCRIPTION,
     responses=_example(_SIMULATION_EXAMPLE),
 )
@@ -1013,7 +1013,7 @@ def simulate_standings(
     path="/standings/calculate",
     name="api.esports.calculate_standings",
     response_model=StandingsSimulationResponse,
-    summary="Calculate Custom League Standings",
+    summary="Calculate custom league standings",
     description=_CALCULATE_DESCRIPTION,
     responses=_example(_SIMULATION_EXAMPLE),
 )

@@ -1,0 +1,56 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<header class="page-head">
+	<h1>What's new</h1>
+	<p class="lede">Every release of Rone Arena in plain words, synced from GitHub Releases so it matches the version tags.</p>
+	<p class="page-meta">
+		{% if releases %}<span>Latest <strong class="mono">{{ releases[0].version }}</strong>, {{ releases[0].date | long_date }}</span>{% endif %}
+		<a class="link" href="{{ repository_url }}/releases" target="_blank" rel="noreferrer noopener">All releases on GitHub</a>
+		<a class="link" href="{{ feed_url }}" target="_blank" rel="noreferrer noopener">Follow by feed</a>
+	</p>
+	<div class="filters" role="group" aria-label="Show changes of one type">
+		<button type="button" data-filter="all" aria-pressed="true">All</button>
+		{% for key, heading in sections %}<button type="button" data-filter="{{ key }}" aria-pressed="false">{{ heading }}</button>{% endfor %}
+	</div>
+</header>
+
+{% set labels = dict(sections) %}
+{% set ns = namespace(month="") %}
+<div data-releases>
+	{% for release in releases %}
+		{% set month = release.date | month_name %}
+		{% if month != ns.month %}
+			<h2 class="release-month" data-month>{{ month }}</h2>
+			{% set ns.month = month %}
+		{% endif %}
+		<article class="release" id="v{{ release.version | replace('.', '-') }}" data-release>
+			<div class="release-side">
+				<h3>Version {{ release.version }}{% if loop.first %} <span class="release-latest">Latest</span>{% endif %}</h3>
+				<p><time datetime="{{ release.date }}">{{ release.date | long_date }}</time></p>
+				{% if release.url %}<a class="link" href="{{ release.url }}" target="_blank" rel="noreferrer noopener">Release on GitHub</a>{% endif %}
+			</div>
+			<div class="release-body">
+				<p class="release-summary">{{ release.summary }}</p>
+				<ul class="release-items">
+					{% for key, point in release["items"] %}
+						<li data-kind="{{ key }}"><span class="release-kind">{{ labels[key] }}</span><span>{{ point }}</span></li>
+					{% endfor %}
+				</ul>
+				{% if release.developers %}
+					<details class="release-dev">
+						<summary>For developers</summary>
+						<ul>
+							{% for item in release.developers %}
+								<li>{% if item.url.startswith("https://github.com/") %}<a class="link" href="{{ item.url }}" target="_blank" rel="noreferrer noopener">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}</li>
+							{% endfor %}
+							{% if release.compare.startswith("https://github.com/") %}<li><a class="link" href="{{ release.compare }}" target="_blank" rel="noreferrer noopener">Full changes</a></li>{% endif %}
+						</ul>
+					</details>
+				{% endif %}
+			</div>
+		</article>
+	{% endfor %}
+	<p class="release-empty hidden" data-release-empty>No release has a change of this type.</p>
+</div>
+{% endblock %}

@@ -1,11 +1,12 @@
 ---
 name: patch-notes
-description: Write the plain-language patch notes entry for a Rone Arena release (the /patch-notes page). Use when releasing, after bumping the version, or when the user asks to add or update patch notes.
+description: Write the plain-language patch notes entry for a Rone Arena release (the /whats-new page and the GitHub Release body). Use when releasing, after bumping the version, or when the user asks to add or update patch notes.
 ---
 
 # Write patch notes
 
-Patch notes live in `src/app/web/patch_notes.py` (`PATCH_NOTES`, newest first) and are shown on `/patch-notes`.
+Patch notes live in `src/app/web/patch_notes.py` (`PATCH_NOTES`, newest first). They are shown on `/whats-new` and the
+release workflow publishes them as the GitHub Release body (`.github/scripts/release_notes.py`).
 `test_latest_patch_notes_match_the_project_version` fails if the newest entry is not the current `PROJECT_VERSION`.
 
 ## Steps
@@ -17,7 +18,7 @@ Patch notes live in `src/app/web/patch_notes.py` (`PATCH_NOTES`, newest first) a
    - `date`: release date, `YYYY-MM-DD`
    - `summary`: one short sentence for the whole release
    - `new`, `improved`, `fixed`, `removed`: lists of short points. Leave a section out when it has no points.
-3. Run `uv run pytest tests/test_web_interface.py -q -k patch_notes`, then look at `/patch-notes`.
+3. Run `uv run pytest tests/test_web_interface.py -q -k patch_notes`, then look at `/whats-new`.
 
 ## How to write the points
 

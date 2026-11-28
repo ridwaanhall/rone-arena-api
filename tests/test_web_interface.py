@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 from urllib.parse import quote
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import PROJECT_VERSION
@@ -33,10 +34,10 @@ def test_landing_page_has_docs_and_demo_options() -> None:
     response = client.get("/")
 
     assert response.status_code == 200
-    assert "Read the API docs" in response.text
-    assert "Open the playground" in response.text
+    assert "Try it in the docs" in response.text
+    assert "Browse esports data" in response.text
     assert "/api/docs" in response.text
-    assert "/web/user" in response.text
+    assert 'href="/docs"' in response.text
     assert "family=Archivo:wdth,wght" in response.text
     assert "IBM+Plex+Mono" in response.text
     assert '<link rel="icon" href="/favicon.ico" sizes="48x48" />' in response.text
@@ -50,16 +51,7 @@ def test_landing_page_has_docs_and_demo_options() -> None:
     assert "data-live-rank" in response.text
     assert "Not Signed In" in response.text
     assert "Sign In" in response.text
-    assert "API version" in response.text
-
-
-def test_landing_page_indexes_every_endpoint() -> None:
-    response = client.get("/")
-    operations = [op for group in ("user", "heroes", "academy", "addon", "esports") for op in get_group_operations(app, group)]
-
-    assert f"{len(operations)} endpoints in 5 groups" in response.text
-    for operation in operations:
-        assert f'href="{operation["web_path"]}"' in response.text
+    assert f"Version {PROJECT_VERSION}" in response.text
 
 
 def test_showcase_links_sister_sites_to_real_endpoints() -> None:
@@ -146,12 +138,12 @@ def test_ui_avoids_generic_ai_template_tells() -> None:
     # Guard rails from the design research: no stock fonts, no decorative glow,
     # no gradient text, no em dashes in interface copy.
     css = client.get("/static/css/arena.css").text
-    pages = [client.get(path).text for path in ("/", "/showcase", "/patch-notes", "/web/heroes", "/blog")]
+    pages = [client.get(path).text for path in ("/", "/showcase", "/whats-new", "/docs/heroes", "/guides", "/esports", "/docs")]
 
     for banned in ("Inter", "Geist", "Space Grotesk", "backdrop-filter", "radial-gradient", "background-clip: text"):
         assert banned not in css
     for page in pages:
-        assert "—" not in page.split("<main>")[1].split("</main>")[0]
+        assert "—" not in page.split('<main id="content">')[1].split("</main>")[0]
 
 
 def test_site_script_manages_session_and_theme() -> None:
@@ -168,7 +160,7 @@ def test_site_script_manages_session_and_theme() -> None:
 def test_static_assets_are_versioned_by_content_hash() -> None:
     from app.web.routers.root import ASSET_VERSION
 
-    response = client.get("/web/heroes")
+    response = client.get("/docs/heroes")
 
     assert f"/static/css/arena.css?v={ASSET_VERSION}" in response.text
     assert f"/static/js/playground.js?v={ASSET_VERSION}" in response.text
@@ -176,7 +168,7 @@ def test_static_assets_are_versioned_by_content_hash() -> None:
 
 
 def test_navbar_shows_api_version_badge() -> None:
-    response = client.get("/web/user")
+    response = client.get("/docs/user")
 
     assert response.status_code == 200
     assert "Rone Arena" in response.text
@@ -188,18 +180,10 @@ def test_navbar_shows_api_version_badge() -> None:
 
 def test_web_group_pages_are_available() -> None:
     for group in WEB_GROUPS:
-        response = client.get(f"/web/{group}")
+        response = client.get(f"/docs/{group}")
 
         assert response.status_code == 200
-        assert f"/web/{group}" in response.text
-
-
-def test_mobile_endpoint_jump_strip_is_present_on_group_pages() -> None:
-    response = client.get("/web/academy")
-
-    assert response.status_code == 200
-    assert "data-mobile-endpoint-strip" in response.text
-    assert "Jump to endpoint" in response.text
+        assert f"/docs/{group}" in response.text
 
 
 def test_web_pages_cover_all_documented_group_operations() -> None:
@@ -222,7 +206,7 @@ def test_web_pages_cover_all_documented_group_operations() -> None:
                 grouped_operation_ids[group].append(operation_id)
 
     for group, operation_ids in grouped_operation_ids.items():
-        response = client.get(f"/web/{group}")
+        response = client.get(f"/docs/{group}")
         assert response.status_code == 200
 
         for operation_id in operation_ids:
@@ -230,7 +214,7 @@ def test_web_pages_cover_all_documented_group_operations() -> None:
 
 
 def test_user_login_page_has_jwt_cache_script() -> None:
-    response = client.get("/web/user/auth/login")
+    response = client.get("/docs/user/auth/login")
     playground_js = client.get("/static/js/playground.js").text
 
     assert response.status_code == 200
@@ -242,7 +226,7 @@ def test_user_login_page_has_jwt_cache_script() -> None:
 
 
 def test_user_privacy_page_renders_get_and_post_forms() -> None:
-    response = client.get("/web/user/privacy/settings")
+    response = client.get("/docs/user/privacy/settings")
 
     assert response.status_code == 200
     assert 'data-api-path="/api/user/privacy/settings"' in response.text
@@ -252,7 +236,7 @@ def test_user_privacy_page_renders_get_and_post_forms() -> None:
 
 
 def test_role_and_lane_array_params_render_checkbox_cards() -> None:
-    response = client.get("/web/academy/heroes")
+    response = client.get("/docs/academy/heroes")
 
     assert response.status_code == 200
     assert 'data-param-kind="checkbox-group"' in response.text
@@ -265,7 +249,7 @@ def test_role_and_lane_array_params_render_checkbox_cards() -> None:
 
 
 def test_user_privacy_post_without_body_does_not_render_body_editor() -> None:
-    response = client.get("/web/user/privacy/settings")
+    response = client.get("/docs/user/privacy/settings")
 
     assert response.status_code == 200
     assert "<textarea" not in response.text
@@ -292,20 +276,20 @@ def test_web_operations_keep_openapi_router_order() -> None:
 
 
 def test_login_description_renders_markdown_tokens_as_readable_html() -> None:
-    response = client.get("/web/user/auth/login")
+    response = client.get("/docs/user/auth/login")
 
     assert response.status_code == 200
     assert "**role_id**" not in response.text
     assert "<strong>role_id</strong>" in response.text
     assert "&lt;strong" not in response.text
 
-    privacy_response = client.get("/web/user/privacy/settings")
+    privacy_response = client.get("/docs/user/privacy/settings")
     assert privacy_response.status_code == 200
     assert "<code" in privacy_response.text
 
 
 def test_parameter_description_renders_inline_code_and_constraints() -> None:
-    response = client.get("/web/academy/equipment")
+    response = client.get("/docs/academy/equipment")
 
     assert response.status_code == 200
     assert "<code>en</code>" in response.text
@@ -313,7 +297,7 @@ def test_parameter_description_renders_inline_code_and_constraints() -> None:
 
 
 def test_equipment_description_preserves_nested_list_indentation() -> None:
-    response = client.get("/web/academy/equipment")
+    response = client.get("/docs/academy/equipment")
 
     assert response.status_code == 200
     assert "<li><strong>records</strong>: Array of equipment entries, each containing:<ul>" in response.text
@@ -321,7 +305,7 @@ def test_equipment_description_preserves_nested_list_indentation() -> None:
 
 
 def test_response_panel_has_readable_and_raw_views() -> None:
-    response = client.get("/web/addon/win-rate-calculator")
+    response = client.get("/docs/addon/win-rate-calculator")
 
     assert response.status_code == 200
     assert "Languages" in response.text
@@ -347,14 +331,14 @@ def test_response_panel_has_readable_and_raw_views() -> None:
 
 
 def test_request_body_editor_uses_six_rows() -> None:
-    response = client.get("/web/user/auth/login")
+    response = client.get("/docs/user/auth/login")
 
     assert response.status_code == 200
     assert 'rows="5"' in response.text
 
 
 def test_login_request_body_example_follows_schema_order() -> None:
-    response = client.get("/web/user/auth/login")
+    response = client.get("/docs/user/auth/login")
 
     assert response.status_code == 200
     expected = "{\n  &#34;role_id&#34;: 1234567890,\n  &#34;zone_id&#34;: 1234,\n  &#34;vc&#34;: 1234\n}"
@@ -376,24 +360,24 @@ def test_web_script_contains_readable_table_and_image_render_helpers() -> None:
 
 
 def test_footer_contains_repository_link() -> None:
-    response = client.get("/web/user")
+    response = client.get("/docs/user")
 
     assert response.status_code == 200
     assert "https://github.com/ridwaanhall/rone-arena-api" in response.text
 
 
 def test_method_badges_are_colorized() -> None:
-    response = client.get("/web/user/auth/login")
+    response = client.get("/docs/user/auth/login")
 
     assert response.status_code == 200
     assert 'class="method method--post"' in response.text
 
-    heroes = client.get("/web/heroes")
+    heroes = client.get("/docs/heroes")
     assert 'class="method method--get"' in heroes.text
 
 
 def test_description_expand_markers_present() -> None:
-    response = client.get("/web/user/auth/login")
+    response = client.get("/docs/user/auth/login")
 
     assert response.status_code == 200
     assert "data-desc-toggle" in response.text
@@ -401,138 +385,35 @@ def test_description_expand_markers_present() -> None:
 
 
 def test_sign_out_requires_confirmation_prompt() -> None:
-    response = client.get("/web/user")
+    response = client.get("/docs/user")
 
     assert response.status_code == 200
     assert "Are you sure you want to sign out?" in response.text
     assert "/api/user/auth/logout" in response.text
 
 
-def test_blog_list_page_renders_tutorial_cards() -> None:
-    response = client.get("/blog")
-
-    assert response.status_code == 200
-    assert "<h1>Blog</h1>" in response.text
-    assert "Rone Arena Web v3.2.2 Changelog" in response.text
-    assert "How to Use the Rone Arena API Web Project" in response.text
-    assert "/blog/how-to-use-mlbb-public-data-api-web-project" in response.text
-    assert "Read Featured Post" in response.text
-    assert "High-priority reading" in response.text
-
-
-def test_blog_changelog_page_renders_release_scope() -> None:
-    response = client.get("/blog/mlbb-api-web-v3-2-2-changelog-v3-2-1-v3-2-2")
-
-    assert response.status_code == 200
-    assert "21 files changed, 1305 insertions, 338 deletions" in response.text
-    assert "Migration Notes for Integrators" in response.text
-
-
-def test_blog_detail_page_uses_slug_url_and_shows_steps() -> None:
-    response = client.get("/blog/how-to-use-mlbb-public-data-api-web-project")
-
-    assert response.status_code == 200
-    assert "Step 1: Open the Website" in response.text
-    assert "Mandatory for User Endpoints" in response.text
-    assert wsrv("https://arena.rone.dev/images/blog/tutorial-step-2-signin-send-vc.webp") in response.text
-
-
-def test_navbar_links_the_blog() -> None:
-    response = client.get("/web/user")
-
-    assert response.status_code == 200
-    assert ">Blog</a>" in response.text
-    assert ">Tutorials</a>" not in response.text
-    assert "href=\"/blog\"" in response.text
-
-
 def test_endpoint_page_title_uses_operation_summary() -> None:
-    response = client.get("/web/heroes/heroes/{hero_identifier}/wallpapers")
+    response = client.get("/docs/heroes/heroes/{hero_identifier}/wallpapers")
 
     assert response.status_code == 200
-    assert "<title>Hero Wallpapers / Rone Arena API</title>" in response.text
+    assert "<title>Hero wallpapers · Docs · Rone Arena</title>" in response.text
     assert "Heroe Endpoint" not in response.text
 
 
 def test_sidebar_breaks_paths_only_after_slashes() -> None:
-    response = client.get("/web/heroes")
+    response = client.get("/docs/heroes")
 
     assert "/<wbr>{hero_identifier}/<wbr>wallpapers" in response.text
     assert "&lt;wbr&gt;" not in response.text
 
 
-
-
-
-
-
-def test_blog_list_includes_v4_0_4_release_notes() -> None:
-    response = client.get("/blog")
-
-    assert response.status_code == 200
-    assert "Rone Arena Web v4.0.7 Release Notes (4.0.6 to 4.0.8)" in response.text
-    assert "Rone Arena Web v4.0.4 Release Notes (3.2.3 -&gt; 4.0.4)" in response.text or "Rone Arena Web v4.0.4 Release Notes (3.2.3 -> 4.0.4)" in response.text
-
-
-def test_blog_detail_v4_0_7_release_notes_includes_typescript_alternative() -> None:
-    response = client.get("/blog/mlbb-api-web-v4-0-7-release-notes-4-0-6-to-4-0-8")
-
-    assert response.status_code == 200
-    assert "Version move: 4.0.6 -&gt; 4.0.8" in response.text or "Version move: 4.0.6 -> 4.0.8" in response.text
-
-
-def test_blog_detail_v4_0_4_release_notes_no_commit_hash() -> None:
-    response = client.get("/blog/mlbb-api-web-v4-0-4-release-notes-3-2-3-4-0-4")
-
-    assert response.status_code == 200
-    assert "Version move: 3.2.3 -&gt; 4.0.4" in response.text or "Version move: 3.2.3 -> 4.0.4" in response.text
-    assert "OpenMLBB SDK documentation" in response.text
-    assert "799250329d76cefce207c7ed425f2606c5d57a62" not in response.text
-
-
-
-
-
-def test_release_1_1_0_post_leads_the_blog() -> None:
-    response = client.get("/blog")
-    lead_start = response.text.index('class="lead-post"')
-
-    assert "Rone Arena 1.1.0: Hero Wallpapers, a Faster API, and a New Website" in response.text[lead_start:lead_start + 2000]
-
-    detail = client.get("/blog/rone-arena-1-1-0-release-notes")
-    assert detail.status_code == 200
-    assert "GET /api/heroes/{hero_identifier}/wallpapers" in detail.text
-
-
-def test_every_blog_image_exists_on_disk() -> None:
-    from pathlib import Path
-
-    from app.web.routers.blog import _BLOG_POSTS
-
-    root = Path(__file__).resolve().parents[1]
-    for post in _BLOG_POSTS:
-        images = [post["cover_image"]] + [s["image"] for s in post["sections"] if s.get("image")]
-        for image in images:
-            assert (root / "public" / str(image).lstrip("/")).is_file(), image
-
-
-def test_blog_post_has_a_table_of_contents_linked_to_its_sections() -> None:
-    response = client.get("/blog/how-to-use-mlbb-public-data-api-web-project")
-
-    assert response.status_code == 200
-    assert "On this page" in response.text
-    assert 'href="#step-1-open-the-website"' in response.text
-    assert 'id="step-1-open-the-website"' in response.text
-    assert '"@type": "BreadcrumbList"' in response.text
-
-
 def test_pages_point_search_engines_at_production() -> None:
     # The test client's host is not the production host, so pages are noindex
     # and their canonical/og:url use BASE_URL, never the requested host or query.
-    response = client.get("/blog?utm_source=x")
+    response = client.get("/guides?utm_source=x")
 
-    assert '<link rel="canonical" href="https://arena.rone.dev/blog" />' in response.text
-    assert '<meta property="og:url" content="https://arena.rone.dev/blog" />' in response.text
+    assert '<link rel="canonical" href="https://arena.rone.dev/guides" />' in response.text
+    assert '<meta property="og:url" content="https://arena.rone.dev/guides" />' in response.text
     assert 'content="noindex, follow"' in response.text
     assert "utm_source" not in response.text
 
@@ -541,17 +422,6 @@ def test_production_host_is_indexable() -> None:
     response = client.get("/showcase", headers={"host": "arena.rone.dev"})
 
     assert 'content="index, follow, max-image-preview:large"' in response.text
-
-
-def test_blog_post_shares_as_an_article_with_its_cover() -> None:
-    response = client.get("/blog/rone-arena-1-1-0-release-notes")
-
-    assert '<meta property="og:type" content="article" />' in response.text
-    # The share image is the cover itself; the cover shown on the page goes through the proxy.
-    assert 'og:image" content="https://arena.rone.dev/images/blog/release-v1.1.0-home.webp"' in response.text
-    assert 'twitter:image" content="https://arena.rone.dev/images/blog/release-v1.1.0-home.webp"' in response.text
-    assert f'src="{wsrv("https://arena.rone.dev/images/blog/release-v1.1.0-home.webp")}"' in response.text
-    assert '<meta property="article:published_time" content="2026-09-25" />' in response.text
 
 
 def test_sitemap_lists_pages_posts_and_every_endpoint() -> None:
@@ -565,8 +435,8 @@ def test_sitemap_lists_pages_posts_and_every_endpoint() -> None:
     locs = [loc.text for loc in ElementTree.fromstring(response.text).findall("s:url/s:loc", ns)]
     assert {
         "https://arena.rone.dev/",
-        "https://arena.rone.dev/blog/rone-arena-1-1-0-release-notes",
-        "https://arena.rone.dev/web/heroes/heroes/wallpapers",
+        "https://arena.rone.dev/guides/use-swagger-ui",
+        "https://arena.rone.dev/docs/heroes/heroes/wallpapers",
     } <= set(locs)
     assert len(locs) == len(set(locs))
     assert all((loc or "").startswith("https://arena.rone.dev/") for loc in locs)
@@ -581,32 +451,11 @@ def test_robots_txt_points_at_the_sitemap() -> None:
     assert "Allow: /api/openapi.json" in body
 
 
-def test_patch_notes_page_lists_every_release_newest_first() -> None:
-    from app.web.patch_notes import PATCH_NOTES, SECTIONS
-
-    response = client.get("/patch-notes")
-
-    assert response.status_code == 200
-    positions = [response.text.index(f"Version {release['version']}") for release in PATCH_NOTES]
-    assert positions == sorted(positions)
-    for release in PATCH_NOTES:
-        for key, heading in SECTIONS:
-            for point in release.get(key, []):
-                assert escape(point) in response.text
-            if not release.get(key):
-                assert f"<h3>{heading}</h3>" not in response.text.split(f"Version {release['version']}")[1].split("<section")[0]
-
-
 def test_latest_patch_notes_match_the_project_version() -> None:
     from app.web.patch_notes import PATCH_NOTES
 
     # Bumping the version without writing its patch notes fails here.
     assert PATCH_NOTES[0]["version"] == PROJECT_VERSION
-
-
-def test_patch_notes_are_linked_from_the_site_and_sitemap() -> None:
-    assert 'href="/patch-notes"' in client.get("/").text
-    assert "/patch-notes</loc>" in client.get("/sitemap.xml").text
 
 
 def test_pages_share_a_sized_link_preview_card() -> None:
@@ -622,7 +471,7 @@ def test_pages_share_a_sized_link_preview_card() -> None:
 
 
 def test_page_titles_and_descriptions_stay_within_search_result_limits() -> None:
-    paths = ["/", "/showcase", "/patch-notes", "/blog", "/blog/rone-arena-1-1-0-release-notes", "/web/heroes"]
+    paths = ["/", "/showcase", "/whats-new", "/guides", "/guides/first-request", "/docs/heroes", "/docs", "/esports"]
     paths += [str(op["web_path"]) for group in WEB_GROUPS for op in get_group_operations(app, group)]
     descriptions: dict[str, str] = {}
     for path in paths:
@@ -631,7 +480,7 @@ def test_page_titles_and_descriptions_stay_within_search_result_limits() -> None
         description = _found(re.search(r'name="description" content="(.*?)"', page, re.S))
         assert len(title) <= 70, (path, title)
         assert len(description) <= 160, (path, description)
-        if path.startswith("/web/") and path.count("/") > 2:
+        if path.startswith("/docs/") and path.count("/") > 2:
             descriptions.setdefault(description, path)
             assert descriptions[description] == path, f"{path} repeats the description of {descriptions[description]}"
 
@@ -647,19 +496,10 @@ def test_inner_pages_have_breadcrumbs_and_home_describes_the_api() -> None:
     types = {item["@type"] for item in graph("/")}
     assert {"WebSite", "Organization", "WebAPI"} <= types
 
-    crumbs = next(item for item in graph("/web/esports/id/schedule") if item["@type"] == "BreadcrumbList")
-    assert [entry["name"] for entry in crumbs["itemListElement"]] == ["Home", "Esports Endpoints", "Indonesia Regular Season Schedule"]
-    assert [entry["position"] for entry in crumbs["itemListElement"]] == [1, 2, 3]
-    assert any(item["@type"] == "BreadcrumbList" for item in graph("/patch-notes"))
-
-
-def test_sitemap_dates_home_and_patch_notes_by_the_latest_release() -> None:
-    from app.web.patch_notes import PATCH_NOTES
-
-    sitemap = client.get("/sitemap.xml").text
-    latest = PATCH_NOTES[0]["date"]
-
-    assert f"/patch-notes</loc><lastmod>{latest}</lastmod>" in sitemap
+    crumbs = next(item for item in graph("/docs/esports/id/schedule") if item["@type"] == "BreadcrumbList")
+    assert [entry["name"] for entry in crumbs["itemListElement"]] == ["Home", "Docs", "Esports endpoints", "Indonesia regular season schedule"]
+    assert [entry["position"] for entry in crumbs["itemListElement"]] == [1, 2, 3, 4]
+    assert any(item["@type"] == "BreadcrumbList" for item in graph("/whats-new"))
 
 
 def test_pages_load_the_api_client_with_both_hosts(monkeypatch) -> None:
@@ -692,7 +532,7 @@ def test_playground_offers_the_host_switch(monkeypatch) -> None:
     from app.web.routers import root
 
     monkeypatch.setattr(root, "DEBUG", False)
-    page = client.get("/web/heroes").text
+    page = client.get("/docs/heroes").text
 
     assert '<code id="api-base-active" data-base-url-text>https://arena.fastapicloud.dev/api</code>' in page
     assert 'id="bench-api-host-primary" value="https://arena.fastapicloud.dev/api" data-host-key="primary" checked' in page
@@ -723,7 +563,7 @@ def test_home_base_url_switch_defaults_to_the_primary() -> None:
 def test_share_images_are_never_proxied() -> None:
     import re
 
-    pages = ["/", "/showcase", "/patch-notes", "/blog", "/web/heroes", "/blog/rone-arena-1-1-0-release-notes"]
+    pages = ["/", "/showcase", "/whats-new", "/guides", "/docs/heroes", "/guides/first-request"]
     for path in pages:
         html = client.get(path).text
         shares = re.findall(r'(?:og:image|twitter:image)" content="([^"]+)"', html)
@@ -732,13 +572,13 @@ def test_share_images_are_never_proxied() -> None:
 
 
 def test_pages_answer_markdown_when_asked_and_link_their_twin() -> None:
-    page = client.get("/web/heroes")
+    page = client.get("/docs/heroes")
     assert page.headers["content-type"].startswith("text/html")
-    assert '</web/heroes.md>; rel="alternate"; type="text/markdown"' in page.headers["link"]
+    assert '</docs/heroes.md>; rel="alternate"; type="text/markdown"' in page.headers["link"]
     assert '</llms.txt>; rel="describedby"' in page.headers["link"]
     assert "Accept" in page.headers["vary"]
 
-    for path, twin in [("/", "/index.md"), ("/showcase", "/showcase.md"), ("/blog/rone-arena-1-1-0-release-notes", "/blog/rone-arena-1-1-0-release-notes.md")]:
+    for path, twin in [("/", "/index.md"), ("/showcase", "/showcase.md"), ("/guides/first-request", "/guides/first-request.md")]:
         answer = client.get(path, headers={"accept": "text/markdown, text/html;q=0.9"})
         assert answer.headers["content-type"].startswith("text/markdown"), path
         assert answer.text == client.get(twin).text
@@ -757,14 +597,14 @@ def test_markdown_preference_parsing() -> None:
     assert not prefers_markdown("text/html, text/markdown;q=0.5")
     assert not prefers_markdown("*/*")
     assert not prefers_markdown("")
-    assert is_page("/") and is_page("/web/heroes/heroes/rank") and is_page("/blog")
-    assert not is_page("/index.md") and not is_page("/api/heroes") and not is_page("/llms.txt")
+    assert is_page("/") and is_page("/docs/heroes/heroes/rank") and is_page("/guides") and is_page("/esports/ph")
+    assert not is_page("/index.md") and not is_page("/api/docs") and not is_page("/api/heroes") and not is_page("/llms.txt")
 
 
 def test_public_pages_never_name_the_hosting_providers() -> None:
     import re
 
-    paths = ["/", "/web/heroes", "/patch-notes", "/llms.txt", "/llms-full.txt", "/index.md", "/static/js/api.js"]
+    paths = ["/", "/docs/heroes", "/whats-new", "/guides/choose-a-host", "/llms.txt", "/llms-full.txt", "/index.md", "/static/js/api.js"]
     for path in paths:
         # Host names in URLs are unavoidable; provider names as words are not.
         text = re.sub(r"https?://\S+", "", client.get(path).text)
@@ -790,3 +630,189 @@ def test_support_page_lists_every_wallet_with_its_qr_code() -> None:
     twin = client.get("/support.md").text
     assert all(wallet["address"] in twin for wallet in WALLETS)
     assert "/support</loc>" in client.get("/sitemap.xml").text
+
+
+def test_docs_pages_offer_an_endpoint_picker_for_narrow_screens() -> None:
+    response = client.get("/docs/academy")
+
+    assert response.status_code == 200
+    assert "data-endpoint-picker" in response.text
+    for operation in get_group_operations(app, "academy"):
+        assert f'value="{operation["web_path"]}"' in response.text
+
+
+def test_docs_overview_and_home_name_every_group() -> None:
+    for path in ("/", "/docs"):
+        page = client.get(path).text
+        for group in WEB_GROUPS:
+            assert f"{len(get_group_operations(app, group))}</span>" in page, (path, group)
+
+
+def test_search_index_lists_every_endpoint() -> None:
+    from app.web.openapi_catalog import WEB_GROUPS as ordered_groups
+
+    entries = client.get("/search-index.json").json()
+    operations = [op for group in ordered_groups for op in get_group_operations(app, group)]
+
+    assert [entry["url"] for entry in entries] == [str(op["web_path"]) for op in operations]
+    assert all(entry["name"] and entry["method"] and entry["path"].startswith("/api/") for entry in entries)
+
+
+def test_support_bar_and_status_are_on_every_page() -> None:
+    from app.core.config import DONATION_NOW, DONATION_PERIOD, DONATION_TARGET
+
+    for path in ("/", "/docs/heroes", "/esports", "/guides", "/whats-new", "/support", "/showcase"):
+        page = client.get(path).text
+        bar = page[page.index('class="support-bar"'): page.index("</aside>", page.index('class="support-bar"'))]
+        assert f"${DONATION_NOW}</span> of <span" in bar and f"${DONATION_TARGET}</span> this {DONATION_PERIOD}" in bar, path
+        assert "button" not in bar, path  # no way to close it
+        assert 'data-state="available">All endpoints working</a>' in page, path
+        # The bar sits under the top bar and above the section tabs.
+        if 'class="subnav"' in page:
+            assert page.index("</header>") < page.index('class="support-bar"') < page.index('class="subnav"'), path
+
+
+def test_donation_numbers_have_one_source() -> None:
+    from app.core.config import DONATION_NOW, DONATION_PERIOD, DONATION_TARGET, SUPPORT_DETAILS
+
+    support = client.get("/api").json()["meta"]["support"]
+    assert (support["donation_now"], support["donation_target"], support["donation_period"]) == (DONATION_NOW, DONATION_TARGET, DONATION_PERIOD)
+    assert f"${DONATION_TARGET} USD per {DONATION_PERIOD}" in SUPPORT_DETAILS["support_message"]
+    assert f"${DONATION_NOW} of ${DONATION_TARGET}" in client.get("/support.md").text
+
+
+def test_footer_credits_the_data_sources() -> None:
+    from app.web.credits import ESPORTS_SOURCES
+
+    page = client.get("/").text
+    footer = page[page.index('class="footer"'):]
+    assert "Where the data comes from" in footer
+    assert all(name in footer for name in ESPORTS_SOURCES)
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("/web", "/docs"),
+        ("/web/heroes", "/docs/heroes"),
+        ("/web/heroes.md", "/docs/heroes.md"),
+        ("/web/esports/id/standings", "/docs/esports/id/standings"),
+        ("/tools/standings", "/esports/simulator"),
+        ("/patch-notes", "/whats-new"),
+        ("/blog", "/guides"),
+        ("/blog/migrating-to-rone-arena", "/guides"),
+        ("/blog/rone-arena-1-1-0-release-notes", "/whats-new"),
+    ],
+)
+def test_old_website_addresses_redirect_permanently(old: str, new: str) -> None:
+    response = client.get(old, follow_redirects=False)
+
+    assert response.status_code == 301
+    assert response.headers["location"] == new
+    assert client.get(new).status_code == 200
+
+
+def test_esports_pages_cover_every_league() -> None:
+    for league, name in (("id", "MPL Indonesia"), ("ph", "MPL Philippines"), ("my", "MPL Malaysia"), ("kh", "MPL Cambodia")):
+        page = client.get(f"/esports/{league}").text
+        assert f"<h1>{name}</h1>" in page
+        assert f'data-league="{league}"' in page and "/static/js/esports.js" in page
+        assert f"<loc>https://arena.rone.dev/esports/{league}</loc>" in client.get("/sitemap.xml").text
+    assert client.get("/esports/sg").status_code == 404
+
+
+def test_whats_new_shows_every_bundled_release_when_github_is_unavailable(monkeypatch) -> None:
+    from app.web import releases
+    from app.web.patch_notes import PATCH_NOTES
+
+    def broken():
+        raise OSError("offline")
+
+    monkeypatch.setattr(releases, "fetch_github", broken)
+    releases.clear_cache()
+    response = client.get("/whats-new")
+
+    assert response.status_code == 200
+    positions = [response.text.index(f"Version {release['version']}") for release in PATCH_NOTES]
+    assert positions == sorted(positions)
+    for point in PATCH_NOTES[0]["new"]:
+        assert str(escape(point)) in response.text
+
+
+def test_whats_new_reads_github_releases(monkeypatch) -> None:
+    from app.web import releases
+
+    body = (
+        "Faster answers.\n\n### New\n- A <b>brand</b> new thing.\n\n### Fixed\n- A broken thing.\n\n"
+        "## What's Changed\n* Make it faster by @someone in https://github.com/ridwaanhall/rone-arena-api/pull/9\n\n"
+        "**Full Changelog**: https://github.com/ridwaanhall/rone-arena-api/compare/9.9.8...9.9.9"
+    )
+    monkeypatch.setattr(releases, "fetch_github", lambda: [
+        {"tag_name": "9.9.9", "body": body, "published_at": "2027-01-02T03:04:05Z", "html_url": "https://github.com/ridwaanhall/rone-arena-api/releases/tag/9.9.9"},
+        {"tag_name": "9.9.7", "body": "## What's Changed\n* Old style", "published_at": "2026-12-01T00:00:00Z"},
+        {"tag_name": "4.0.0-beta", "body": body},
+    ])
+    releases.clear_cache()
+    page = client.get("/whats-new").text
+
+    assert "Version 9.9.9" in page and "Jan 2, 2027" in page and "January 2027" in page
+    assert "Faster answers." in page and "A broken thing." in page
+    # Release text is data: markup in it is shown, never run.
+    assert "<b>brand</b>" not in page and "&lt;b&gt;brand&lt;/b&gt;" in page
+    assert "pull/9" in page and "Make it faster</a>" in page
+    # Releases without the headings, and tags that are not versions, are left out.
+    assert "Version 9.9.7" not in page and "beta" not in page
+
+
+def test_release_notes_script_writes_what_the_page_can_read() -> None:
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from app.web.patch_notes import PATCH_NOTES
+    from app.web.releases import parse_body
+
+    script = Path(__file__).resolve().parents[1] / ".github" / "scripts" / "release_notes.py"
+    entry = PATCH_NOTES[0]
+    done = subprocess.run([sys.executable, str(script), entry["version"]], capture_output=True, text=True, check=True, encoding="utf-8")
+    parsed = parse_body(done.stdout)
+
+    assert parsed["summary"] == entry["summary"]
+    assert [text for kind, text in parsed["items"] if kind == "new"] == entry.get("new", [])
+    assert subprocess.run([sys.executable, str(script), "0.0.0"], capture_output=True).returncode == 1
+
+
+def test_latest_patch_notes_are_the_newest_release_on_the_page() -> None:
+    page = client.get("/whats-new").text
+    assert f'Version {PROJECT_VERSION} <span class="release-latest">Latest</span>' in page
+
+
+def test_every_guide_renders_with_its_pictures_and_numbered_marks() -> None:
+    import importlib.util
+    from pathlib import Path
+
+    from app.web.guides import GUIDE_TOPICS, GUIDES
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("guide_screenshots", root / "scripts" / "guide_screenshots.py")
+    shots = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(shots)
+
+    used = set()
+    index = client.get("/guides").text
+    for guide in GUIDES:
+        assert guide["topic"] in GUIDE_TOPICS
+        assert f'href="/guides/{guide["slug"]}"' in index
+        page = client.get(f"/guides/{guide['slug']}").text
+        for step in guide["steps"]:
+            assert str(escape(step["heading"])) in page
+            if not step["image"]:
+                assert not step["marks"]
+                continue
+            used.add(step["image"])
+            assert step["alt"]
+            assert (root / "public" / "images" / "guides" / f"{step['image']}.png").is_file(), step["image"]
+            # One explanation for every number drawn on the picture.
+            assert len(shots.SHOTS[step["image"]]["marks"]) == len(step["marks"]), step["image"]
+    assert used == set(shots.SHOTS)
+    assert client.get("/guides/nope").status_code == 404

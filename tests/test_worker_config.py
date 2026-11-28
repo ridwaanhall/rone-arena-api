@@ -17,7 +17,7 @@ def test_worker_entry_point_and_assets_exist() -> None:
     assert (_ROOT / config["main"]).is_file()
     assets = _ROOT / config["assets"]["directory"]
     assert (assets / "static" / "css" / "arena.css").is_file()
-    assert (assets / "images" / "blog").is_dir()
+    assert (assets / "images" / "guides").is_dir()
 
 
 def test_worker_requires_the_secrets_the_app_reads() -> None:

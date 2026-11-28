@@ -25,7 +25,7 @@ from app.api.routers.user import router as user_router
 from app.web.routers.llms import router as llms_router
 from app.web.routers.root import router as web_router
 from app.web.negotiation import MarkdownNegotiation
-from app.web.routers.blog import router as blog_router
+from app.web.routers.redirects import router as redirects_router
 
 from app.core.errors import AppError, app_error_handler, safe_error_payload, unhandled_error_handler
 
@@ -268,13 +268,13 @@ app.openapi = custom_openapi
 
 
 class ServiceStatusGuard:
-    """While the service is restricted, keep only the status page, blog and assets up.
+    """While the service is restricted, keep only the status page, guides, release notes and assets up.
 
     A plain ASGI middleware rather than @app.middleware("http"), which wraps every
     request in a task group; this one only runs when the service is restricted.
     """
 
-    _ALLOWED_PREFIXES = ("/blog", "/images", "/favicon.ico", "/static", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/index.md")
+    _ALLOWED_PREFIXES = ("/guides", "/whats-new", "/blog", "/patch-notes", "/images", "/favicon.ico", "/static", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/index.md")
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -303,12 +303,13 @@ app.include_router(user_router)
 app.include_router(addon_router)
 app.include_router(esports_router)
 
-# web routes; the markdown twins (`/x.md`) go first so `/web/{group}/{path}` does not catch them
+# web routes; old addresses redirect first, then the markdown twins (`/x.md`), so that
+# `/docs/{group}/{path}` does not catch them
+app.include_router(redirects_router)
 app.include_router(llms_router)
 app.include_router(web_router)
-app.include_router(blog_router)
 
-# static assets: blog images and the web UI stylesheet and scripts, which stay
+# static assets: site images and the web UI stylesheet and scripts, which stay
 # reachable during maintenance so the status page renders styled. On Cloudflare
 # Workers `public/` is served as Static Assets before the app, so PUBLIC_DIR is None.
 if PUBLIC_DIR is not None:

@@ -36,11 +36,13 @@ def test_docs_auth_script_route_removed() -> None:
     assert response.status_code == 404
 
 
-def test_api_docs_redirects_to_swagger() -> None:
+def test_docs_is_the_overview_and_swagger_keeps_its_address() -> None:
     response = client.get("/docs", follow_redirects=False)
 
-    assert response.status_code == 307
-    assert response.headers["location"] == "/api/docs"
+    assert response.status_code == 200
+    assert 'href="/api/docs"' in response.text
+    assert client.get("/api/docs").status_code == 200
+
 
 
 def test_api_index_exposes_only_hero_and_academy_services() -> None:

@@ -8,14 +8,19 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
+from markupsafe import escape
 
 from app.core.config import (
     ALTERNATIVE_ENDPOINT_URL,
     ANALYTICS_HOST,
     API_STATUS_MESSAGES,
     DEBUG,
+    DONATION_CURRENCY,
+    DONATION_NOW,
+    DONATION_PERIOD,
+    DONATION_TARGET,
     IS_AVAILABLE,
     IS_HIGH_TRAFFIC,
     IS_MAINTENANCE,
@@ -27,12 +32,16 @@ from app.core.config import (
     PUBLIC_API_HOSTS,
     TWITTER_HANDLE,
 )
+from app.core.enums import LanguageEnum, LeagueEnum
 from app.core.images import wsrv_url
 from app.core.paths import PUBLIC_DIR
-from app.web.credits import DATA_CREDITS
+from app.services.esports.simulation import DEFAULT_ELIMINATED
+from app.web.credits import ESPORTS_DATA_SOURCE, GAME_DATA_SOURCE
+from app.web.guides import GUIDE_TOPICS, GUIDES, find_guide
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.page_cache import page_cached
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
+from app.web.releases import FEED_URL, releases
 from app.web import support
 from app.web.showcase import ENTRY_KEYS, SHOWCASE, SUBMIT_URL, format_entry, llm_prompt, with_playground_links
 
@@ -82,7 +91,7 @@ def markdown_path(path: str) -> str:
 
 
 def image_url(path: str) -> str:
-    """Absolute, proxied URL of a site image shown on a page (blog art)."""
+    """Absolute, proxied URL of a site image shown on a page."""
     return wsrv_url(absolute_url(path))
 
 
@@ -111,6 +120,46 @@ def _asset_version_for(request: Request) -> str:
     return str(version_id)[:10] if version_id else ASSET_VERSION
 
 
+# The leagues of the Esports pages, in the order they were added.
+LEAGUES: dict[str, str] = {
+    "id": "MPL Indonesia",
+    "ph": "MPL Philippines",
+    "my": "MPL Malaysia",
+    "kh": "MPL Cambodia",
+}
+
+_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+
+def money(amount: int) -> str:
+    return f"${amount:,}" if DONATION_CURRENCY == "USD" else f"{amount:,} {DONATION_CURRENCY}"
+
+
+def donation() -> dict[str, object]:
+    return {"now": DONATION_NOW, "target": DONATION_TARGET, "period": DONATION_PERIOD, "now_text": money(DONATION_NOW), "target_text": money(DONATION_TARGET)}
+
+
+def long_date(value: str) -> str:
+    """`2026-11-28` as `Nov 28, 2026`; anything else is returned unchanged."""
+    try:
+        day = datetime.strptime(value, "%Y-%m-%d")
+    except ValueError:
+        return value
+    return f"{_MONTHS[day.month - 1][:3]} {day.day}, {day.year}"
+
+
+def month_name(value: str) -> str:
+    try:
+        day = datetime.strptime(value, "%Y-%m-%d")
+    except ValueError:
+        return "Earlier"
+    return f"{_MONTHS[day.month - 1]} {day.year}"
+
+
+templates.env.filters["long_date"] = long_date
+templates.env.filters["month_name"] = month_name
+
+
 def _shared_context(request: Request, current_group: str | None = None) -> dict[str, Any]:
     return {
         "request": request,
@@ -119,7 +168,12 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "current_group": current_group,
         "group_counts": {group: len(get_group_operations(request.app, group)) for group in WEB_GROUPS},
         "current_year": datetime.now(UTC).year,
-        "data_credits": DATA_CREDITS,
+        "game_data_source": GAME_DATA_SOURCE,
+        "esports_data_source": ESPORTS_DATA_SOURCE,
+        "service_status": SERVICE_STATUS_KEY,
+        "donation": donation(),
+        "leagues": LEAGUES,
+        "endpoint_total": sum(len(get_group_operations(request.app, group)) for group in WEB_GROUPS),
         "api_version": PROJECT_VERSION,
         "asset_version": _asset_version_for(request),
         "is_available": IS_AVAILABLE,
@@ -186,153 +240,249 @@ def favicon() -> FileResponse:
     return FileResponse(PUBLIC_DIR / "favicon.ico", media_type="image/x-icon", headers={"Cache-Control": "public, max-age=604800"})
 
 
+def _page(
+    request: Request,
+    template: str,
+    *,
+    title: str,
+    web_title: str,
+    description: str,
+    keywords: str,
+    current_group: str | None = None,
+    status_code: int = 200,
+    **extra: object,
+) -> HTMLResponse:
+    context = _shared_context(request, current_group=current_group)
+    context.update({"title": title, "web_title": web_title, "seo_description": description, "seo_keywords": keywords, **extra})
+    return templates.TemplateResponse(request, template, context, status_code=status_code)
+
+
 @router.get(path="/", include_in_schema=False, response_class=HTMLResponse)
 @page_cached
 def landing_page(request: Request) -> HTMLResponse:
-    context = _shared_context(request)
     if IS_AVAILABLE:
-        operations_by_group = _operations_by_group(request.app)
-        context.update(
-            {
-                "operations_by_group": operations_by_group,
-                "endpoint_total": sum(len(operations) for operations in operations_by_group.values()),
-                "products": _showcase_products(operations_by_group),
-                "title": "Rone Arena API: Mobile Legends: Bang Bang game data as JSON",
-                "web_title": "Home",
-                "seo_description": "Free REST API for Mobile Legends: Bang Bang game data: heroes, win rates, builds, counters, academy guides, and player records, with an interactive playground.",
-                "seo_keywords": "rone arena, mobile legends data, api docs, web playground, analytics api",
-            }
+        return _page(
+            request,
+            "root/landing_page.html",
+            title="Rone Arena API: Mobile Legends: Bang Bang game data as JSON",
+            web_title="Home",
+            description="Free REST API for Mobile Legends: Bang Bang game data: heroes, win rates, builds, counters, academy guides, MPL leagues and player records.",
+            keywords="rone arena, mobile legends data, api docs, esports standings, analytics api",
+            products=_showcase_products(_operations_by_group(request.app)),
+            language_total=len(LanguageEnum),
         )
-        return templates.TemplateResponse(request, "root/landing_page.html", context)
-
     if IS_MAINTENANCE:
-        context.update(
-            {
-                "title": "Under Maintenance / Rone Arena API",
-                "web_title": "Under Maintenance",
-                "seo_description": "Rone Arena API is temporarily unavailable while under maintenance.",
-                "seo_keywords": "rone arena api status, maintenance, service unavailable",
-            }
+        return _page(
+            request,
+            "root/landing_page.html",
+            title="Under maintenance · Rone Arena",
+            web_title="Under maintenance",
+            description="Rone Arena API is temporarily unavailable while under maintenance.",
+            keywords="rone arena api status, maintenance, service unavailable",
+            status_code=503,
         )
-    else:
-        context.update(
-            {
-                "title": "503 Service Unavailable / Rone Arena API",
-                "web_title": "Service Unavailable",
-                "seo_description": "Rone Arena API is temporarily unavailable due to high traffic.",
-                "seo_keywords": "rone arena api status, service unavailable, high traffic",
-            }
-        )
-    return templates.TemplateResponse(request, "root/landing_page.html", context, status_code=503)
+    return _page(
+        request,
+        "root/landing_page.html",
+        title="Service unavailable · Rone Arena",
+        web_title="Service unavailable",
+        description="Rone Arena API is temporarily unavailable due to high traffic.",
+        keywords="rone arena api status, service unavailable, high traffic",
+        status_code=503,
+    )
 
 
 @router.get(path="/showcase", include_in_schema=False, response_class=HTMLResponse, name="web.showcase")
 @page_cached
 def showcase_page(request: Request) -> HTMLResponse:
-    context = _shared_context(request)
-    context.update(
-        {
-            "title": "Showcase: projects built on the Rone Arena API",
-            "web_title": "Showcase",
-            "seo_description": "Projects the community built on the Rone Arena API, with the endpoints behind each page. Add your own project with one issue.",
-            "seo_keywords": "rone arena api examples, arena academy, arena card, api integration example, showcase",
-            "products": _showcase_products(_operations_by_group(request.app)),
-            "submit_url": SUBMIT_URL,
-            "entry_keys": ENTRY_KEYS,
-            "entry_example": format_entry(SHOWCASE[0]),
-            "llm_prompt": llm_prompt(context["base_url"]),
-        }
+    return _page(
+        request,
+        "root/showcase_page.html",
+        title="Showcase · Rone Arena",
+        web_title="Showcase",
+        description="Projects the community built on the Rone Arena API, with the endpoints behind each page. Add your own project with one issue.",
+        keywords="rone arena api examples, arena academy, arena card, api integration example, showcase",
+        products=_showcase_products(_operations_by_group(request.app)),
+        submit_url=SUBMIT_URL,
+        entry_keys=ENTRY_KEYS,
+        entry_example=format_entry(SHOWCASE[0]),
+        llm_prompt=llm_prompt(BASE_URL),
     )
-    return templates.TemplateResponse(request, "root/showcase_page.html", context)
 
 
-@router.get(path="/tools/standings", include_in_schema=False, response_class=HTMLResponse, name="web.standings")
+@router.get(path="/esports", include_in_schema=False, response_class=HTMLResponse, name="web.esports")
+@page_cached
+def esports_page(request: Request) -> HTMLResponse:
+    return _league_page(request, "id")
+
+
+@router.get(path="/esports/simulator", include_in_schema=False, response_class=HTMLResponse, name="web.standings")
 @page_cached
 def standings_page(request: Request) -> HTMLResponse:
-    context = _shared_context(request)
-    context.update(
-        {
-            "title": "Standings simulator: try different results in a pro league table",
-            "web_title": "Standings simulator",
-            "seo_description": "Change match results and watch the Indonesian, Philippine, Malaysian or Cambodian league table, playoff line and eliminations move. Or build a custom league with any number of teams.",
-            "seo_keywords": "standings simulator, league standings calculator, mpl standings, playoff race, tiebreaker, rone arena api",
-        }
+    return _page(
+        request,
+        "root/standings_page.html",
+        title="Standings simulator · Esports · Rone Arena",
+        web_title="Standings simulator",
+        description="Change match results and watch the Indonesian, Philippine, Malaysian or Cambodian table, playoff line and eliminations move.",
+        keywords="standings simulator, league standings calculator, mpl standings, playoff race, tiebreaker, rone arena api",
+        crumbs=[("Esports", "/esports")],
+        league=None,
     )
-    return templates.TemplateResponse(request, "root/standings_page.html", context)
 
 
-@router.get(path="/patch-notes", include_in_schema=False, response_class=HTMLResponse, name="web.patch_notes")
+@router.get(path="/esports/{league}", include_in_schema=False, response_class=HTMLResponse, name="web.esports.league")
 @page_cached
-def patch_notes_page(request: Request) -> HTMLResponse:
-    context = _shared_context(request)
-    context.update(
-        {
-            "title": "Patch notes: what is new in Rone Arena API",
-            "web_title": "Patch notes",
-            "seo_description": "What is new, improved, fixed and removed in each Rone Arena API release, in plain words.",
-            "seo_keywords": "rone arena api patch notes, changelog, release notes, what is new",
-            "releases": PATCH_NOTES,
-            "sections": SECTIONS,
-        }
+def esports_league_page(request: Request, league: str) -> HTMLResponse:
+    if league not in LEAGUES:
+        raise HTTPException(status_code=404, detail="League not found")
+    return _league_page(request, league)
+
+
+def _league_page(request: Request, league: str) -> HTMLResponse:
+    name = LEAGUES[league]
+    return _page(
+        request,
+        "root/esports_page.html",
+        title=f"{name} · Esports · Rone Arena",
+        web_title=name,
+        description=f"{name} regular season standings and this week's matches, read from the league's official site.",
+        keywords=f"{name.lower()} standings, {name.lower()} schedule, rone arena api esports",
+        crumbs=[("Esports", "/esports")] if request.url.path != "/esports" else [],
+        league=league,
+        league_name=name,
+        playoff_cut=DEFAULT_ELIMINATED[LeagueEnum(league)],
     )
-    return templates.TemplateResponse(request, "root/patch_notes_page.html", context)
+
+
+@router.get(path="/whats-new", include_in_schema=False, response_class=HTMLResponse, name="web.whats_new")
+def whats_new_page(request: Request) -> HTMLResponse:
+    # Not page_cached: releases() keeps its own hourly copy, and a cached page would never refresh.
+    return _page(
+        request,
+        "root/whats_new_page.html",
+        title="What's new · Rone Arena",
+        web_title="What's new",
+        description="What is new, improved, fixed and removed in each Rone Arena release, in plain words, synced with GitHub Releases.",
+        keywords="rone arena api changelog, release notes, what is new",
+        releases=releases(),
+        sections=SECTIONS,
+        feed_url=FEED_URL,
+    )
+
+
+@router.get(path="/guides", include_in_schema=False, response_class=HTMLResponse, name="web.guides")
+@page_cached
+def guides_page(request: Request) -> HTMLResponse:
+    return _page(
+        request,
+        "root/guides_page.html",
+        title="Guides · Rone Arena",
+        web_title="Guides",
+        description="Step by step guides with marked pictures: the docs pages, Swagger, hosts, heroes, esports, signing in and AI agents.",
+        keywords="rone arena api guide, tutorial, swagger, how to use, mobile legends data api",
+        topics=GUIDE_TOPICS,
+        guides=GUIDES,
+    )
+
+
+@router.get(path="/guides/{slug}", include_in_schema=False, response_class=HTMLResponse, name="web.guide")
+@page_cached
+def guide_page(request: Request, slug: str) -> HTMLResponse:
+    guide = find_guide(slug)
+    if guide is None:
+        raise HTTPException(status_code=404, detail="Guide not found")
+    position = GUIDES.index(guide)
+    return _page(
+        request,
+        "root/guide_page.html",
+        title=f"{guide['title']} · Guides · Rone Arena",
+        web_title=guide["title"],
+        description=guide["summary"],
+        keywords="rone arena api guide, tutorial, how to",
+        crumbs=[("Guides", "/guides")],
+        guide=guide,
+        next_guide=GUIDES[(position + 1) % len(GUIDES)],
+        og_type="article",
+    )
 
 
 @router.get(path="/support", include_in_schema=False, response_class=HTMLResponse, name="web.support")
 @page_cached
 def support_page(request: Request) -> HTMLResponse:
-    context = _shared_context(request)
-    context.update(
-        {
-            "title": "Support Rone Arena API",
-            "web_title": "Support",
-            "seo_description": "Ways to support Rone Arena API: sponsorship, one-off donations, and crypto wallets with QR codes.",
-            "seo_keywords": "support rone arena api, donate, sponsor, crypto, bitcoin, ethereum, solana",
-            "intro": support.INTRO,
-            "links": support.LINKS,
-            "wallets": support.WALLETS,
-            "crypto_note": support.CRYPTO_NOTE,
-        }
+    return _page(
+        request,
+        "root/support_page.html",
+        title="Support · Rone Arena",
+        web_title="Support",
+        description="Ways to support Rone Arena API: sponsorship, one-off donations, and crypto wallets with QR codes.",
+        keywords="support rone arena api, donate, sponsor, crypto, bitcoin, ethereum, solana",
+        intro=support.INTRO,
+        links=support.LINKS,
+        wallets=support.WALLETS,
+        crypto_note=support.CRYPTO_NOTE,
     )
-    return templates.TemplateResponse(request, "root/support_page.html", context)
 
 
-@router.get(path="/web", include_in_schema=False)
-def web_home() -> RedirectResponse:
-    return RedirectResponse(url="/web/user", status_code=307)
+@router.get(path="/docs", include_in_schema=False, response_class=HTMLResponse, name="web.docs")
+@page_cached
+def docs_home_page(request: Request) -> HTMLResponse:
+    return _page(
+        request,
+        "web/docs_home.html",
+        title="Docs · Rone Arena",
+        web_title="Docs",
+        description="Every Rone Arena endpoint with a working request form, plus Swagger UI, ReDoc and the OpenAPI schema.",
+        keywords="rone arena api docs, endpoints, swagger, openapi",
+    )
 
 
-@router.get(path="/web/{group}", include_in_schema=False, response_class=HTMLResponse)
+@router.get(path="/search-index.json", include_in_schema=False, name="web.search_index")
+@page_cached
+def search_index(request: Request) -> JSONResponse:
+    """What the search box looks through: loaded the first time it opens."""
+    return JSONResponse(
+        [
+            {"method": op["method"], "path": op["api_path"], "name": op["summary"], "group": GROUP_META[group]["title"], "url": op["web_path"]}
+            for group, operations in _operations_by_group(request.app).items()
+            for op in operations
+        ],
+        headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
+@router.get(path="/docs/{group}", include_in_schema=False, response_class=HTMLResponse)
 @page_cached
 def web_group_page(request: Request, group: str) -> HTMLResponse:
     if group not in WEB_GROUPS:
         raise HTTPException(status_code=404, detail="Web group not found")
 
     operations = get_group_operations(request.app, group)
-    context = _shared_context(request, current_group=group)
-    context.update(
-        {
-            "title": f"{GROUP_META[group]['title']} Endpoints / Rone Arena API & Web",
-            "web_title": f"{GROUP_META[group]['title']} Endpoints",
-            "subtitle": GROUP_META[group]["description"],
-            "seo_description": f"Browse and execute {GROUP_META[group]['title']} endpoints from the Rone Arena API & Web interface.",
-            "seo_keywords": f"rone arena api, {group} endpoints, openapi web ui",
-            "operations": operations,
-            "sidebar_operations": operations,
-            "selected_web_path": None,
-        }
+    title = str(GROUP_META[group]["title"])
+    return _page(
+        request,
+        "web/group_page.html",
+        current_group=group,
+        title=f"{title} · Docs · Rone Arena",
+        web_title=f"{title} endpoints",
+        description=f"Browse and send {title} requests to the Rone Arena API, with readable answers and copyable code.",
+        keywords=f"rone arena api, {group} endpoints, openapi web ui",
+        crumbs=[("Docs", "/docs")],
+        subtitle=GROUP_META[group]["description"],
+        operations=operations,
+        sidebar_operations=operations,
+        selected_web_path=None,
     )
-    return templates.TemplateResponse(request, "web/group_page.html", context)
 
 
-@router.get(path="/web/{group}/{endpoint_path:path}", include_in_schema=False, response_class=HTMLResponse)
+@router.get(path="/docs/{group}/{endpoint_path:path}", include_in_schema=False, response_class=HTMLResponse)
 @page_cached
 def web_endpoint_page(request: Request, group: str, endpoint_path: str) -> HTMLResponse:
     if group not in WEB_GROUPS:
         raise HTTPException(status_code=404, detail="Web group not found")
 
     all_operations = get_group_operations(request.app, group)
-    normalized_path = _normalize_path(f"/web/{group}/{endpoint_path}")
+    normalized_path = _normalize_path(f"/docs/{group}/{endpoint_path}")
     matched_operations = [
         operation
         for operation in all_operations
@@ -342,22 +492,56 @@ def web_endpoint_page(request: Request, group: str, endpoint_path: str) -> HTMLR
     if not matched_operations:
         raise HTTPException(status_code=404, detail="Web endpoint not found")
 
-    context = _shared_context(request, current_group=group)
     operation_summary = str(matched_operations[0].get("summary") or "Endpoint").strip()
     group_title = str(GROUP_META[group]["title"]).strip()
-    context.update(
-        {
-            "title": f"{operation_summary} / Rone Arena API",
-            "web_title": operation_summary,
-            "subtitle": f"{group_title} endpoint. Fill in the form, execute it, and inspect the response.",
-            # Each endpoint's own description is the only text that is unique to its page.
-            "seo_description": _first_sentence(str(matched_operations[0].get("description") or ""))
-            or f"Execute and inspect a {group_title} endpoint from the Rone Arena API web interface.",
-            "crumbs": [(f"{group_title} Endpoints", f"/web/{group}")],
-            "seo_keywords": f"rone arena api endpoint, {group}, curl, readable response",
-            "operations": matched_operations,
-            "sidebar_operations": all_operations,
-            "selected_web_path": normalized_path,
-        }
+    title = f"{operation_summary} · Docs · Rone Arena"
+    return _page(
+        request,
+        "web/group_page.html",
+        current_group=group,
+        title=title,
+        web_title=operation_summary,
+        # Each endpoint's own description is the only text that is unique to its page.
+        description=_first_sentence(str(matched_operations[0].get("description") or ""))
+        or f"Send and inspect a {group_title} request from the Rone Arena API docs.",
+        keywords=f"rone arena api endpoint, {group}, curl, readable response",
+        crumbs=[("Docs", "/docs"), (f"{group_title} endpoints", f"/docs/{group}")],
+        subtitle=f"{group_title} endpoint. Fill in the form, send it, and read the answer.",
+        operations=matched_operations,
+        sidebar_operations=all_operations,
+        selected_web_path=normalized_path,
     )
-    return templates.TemplateResponse(request, "web/group_page.html", context)
+
+
+@router.get(path="/sitemap.xml", include_in_schema=False, name="web.sitemap")
+def sitemap(request: Request) -> Response:
+    """Every indexable page."""
+    latest_release = str(PATCH_NOTES[0]["date"])
+    urls: list[tuple[str, str | None]] = [
+        ("/", latest_release),
+        ("/docs", None),
+        ("/esports", None),
+        *[(f"/esports/{league}", None) for league in LEAGUES],
+        ("/esports/simulator", None),
+        ("/guides", None),
+        *[(f"/guides/{guide['slug']}", str(guide["updated"])) for guide in GUIDES],
+        ("/showcase", None),
+        ("/whats-new", latest_release),
+        ("/support", None),
+    ]
+    for group in WEB_GROUPS:
+        urls.append((f"/docs/{group}", None))
+        urls += [(str(operation["web_path"]), None) for operation in get_group_operations(request.app, group)]
+
+    seen: set[str] = set()
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for path, lastmod in urls:
+        if path in seen:
+            continue
+        seen.add(path)
+        entry = f"<url><loc>{escape(absolute_url(path))}</loc>"
+        if lastmod:
+            entry += f"<lastmod>{escape(lastmod)}</lastmod>"
+        lines.append(entry + "</url>")
+    lines.append("</urlset>")
+    return Response("\n".join(lines), media_type="application/xml")
