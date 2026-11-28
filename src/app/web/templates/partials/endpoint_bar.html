@@ -1,0 +1,12 @@
+{# The endpoint picker of a docs page, stuck under the section tabs on screens that have no side list (below 1024px). #}
+<div class="cbar cbar--picker">
+	<div class="wrap picker">
+		<label class="field-label" for="endpoint-picker">Endpoint</label>
+		<select id="endpoint-picker" class="select" data-endpoint-picker>
+			<option value="/docs/{{ current_group }}"{% if not selected_web_path %} selected{% endif %}>All {{ group_meta[current_group]["title"] }} endpoints</option>
+			{% for operation in sidebar_operations %}
+				<option value="{{ operation.web_path }}"{% if selected_web_path and operation.web_path.rstrip('/') == selected_web_path.rstrip('/') %} selected{% endif %}>{{ operation.method }} {{ operation.summary }}</option>
+			{% endfor %}
+		</select>
+	</div>
+</div>

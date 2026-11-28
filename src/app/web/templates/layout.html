@@ -67,6 +67,7 @@
 	{# Apply a saved theme before first paint. Without one, the system setting decides. #}
 	<script>
 		(() => {
+			document.documentElement.classList.add("js");
 			try {
 				const theme = localStorage.getItem("arena_theme");
 				if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;

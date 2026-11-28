@@ -44,6 +44,8 @@
 	--nav-h: 56px;
 	--subnav-h: 44px;
 	--bar-h: 29px; /* the support bar; arena.js writes its measured height */
+	--bar-shown: 0px; /* the support bar's height while it is on screen, so side columns stick below it */
+	--head-h: 101px; /* the header block below the support bar (top bar, tabs, contents bar); arena.js writes it */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -95,7 +97,7 @@
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--nav-h) + var(--subnav-h) + 16px); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--head-h) + 16px); }
 
 body {
 	margin: 0;
@@ -473,6 +475,34 @@ meter::-moz-meter-bar { background: currentColor; }
 .subnav-tabs a:hover { background: var(--paper-2); color: var(--ink); }
 .subnav-tabs a:focus-visible { outline-offset: -2px; }
 .subnav-tabs a[aria-current="page"] { background: var(--mark); color: var(--mark-ink); }
+
+/* Contents bar: a long page's sections as one row stuck under the header (inside .chrome), with the name of the section being read,
+   a progress line, and a list that drops down on tap. Below 1024px on guides; at every width where a page has no side column. */
+.cbar { display: none; position: relative; background: var(--paper-2); border-bottom: 1px solid var(--rule); }
+.js .cbar { display: block; }
+@media (min-width: 1024px) { .js .cbar:not(.cbar--always) { display: none; } }
+.cbar-btn { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.cbar-n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-3); white-space: nowrap; }
+.cbar-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 0.9375rem; }
+.cbar-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; transition: transform 0.2s; }
+.cbar-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.cbar-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none; }
+.cbar-prog i { display: block; width: 100%; height: 100%; background: var(--ink); transform-origin: 0 50%; transform: scaleX(0); }
+.cbar-sheet { position: absolute; left: 0; right: 0; top: 100%; max-height: min(62vh, 400px); overflow-y: auto; background: var(--paper-2); border-bottom: 1.5px solid var(--ink); padding-block: 4px 12px; overscroll-behavior: contain; }
+.cbar-sheet[hidden] { display: none; }
+.cbar-sheet a { display: grid; grid-template-columns: 2em minmax(0, 1fr); gap: 4px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--rule); color: var(--ink-2); text-decoration: none; font-size: 0.9375rem; }
+.cbar-sheet a:first-child { border-top: 0; }
+.cbar-sheet a .k { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-3); }
+.cbar-sheet a:hover { color: var(--ink); }
+.cbar-sheet a[aria-current="true"] { color: var(--ink); font-weight: 700; }
+.cbar-sheet a[aria-current="true"] span:not(.k) { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 3px; text-underline-offset: 5px; }
+/* The endpoint picker of a docs page keeps the same bar, as a native menu, and goes away where the side list shows. */
+.cbar--picker { display: block; }
+@media (min-width: 1024px) { .cbar--picker { display: none; } }
+.picker { display: flex; align-items: center; gap: 12px; min-height: 48px; padding-block: 6px; }
+.picker .select { flex: 1 1 auto; min-width: 0; min-height: 36px; }
+/* A row of tabs that scrolls sideways fades at the edge that has more behind it. */
+.subnav-tabs[data-more] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 .subnav .count { margin-left: 3px; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 400; opacity: 0.75; }
 .subnav-row > .button, .subnav-note { margin-left: auto; flex: none; }
 .subnav-note { display: none; font-size: 0.8125rem; color: var(--ink-3); }
@@ -702,9 +732,10 @@ main { flex: 1 0 auto; }
 .index {
 	display: none;
 	position: sticky;
-	top: calc(var(--nav-h) + var(--subnav-h) + 2.5px);
+	top: calc(var(--nav-h) + var(--subnav-h) + 2.5px + var(--bar-shown));
+	transition: top 0.28s;
 	align-self: start;
-	max-height: calc(100vh - var(--nav-h) - var(--subnav-h) - 4px);
+	max-height: calc(100vh - var(--nav-h) - var(--subnav-h) - 4px - var(--bar-shown));
 	overflow-y: auto;
 	/* Room on both sides, so a focus outline is never cut off by the scroll box. */
 	padding: 20px 14px 28px 4px;
@@ -727,8 +758,6 @@ main { flex: 1 0 auto; }
 .index-list a.is-deprecated .name { color: var(--ink-3); text-decoration: line-through; }
 
 .bench { min-width: 0; }
-.picker { display: grid; gap: 4px; padding-top: 16px; }
-@media (min-width: 1024px) { .picker { display: none; } }
 .bench-head { padding-block: 24px 16px; }
 .bench-head h1 { font-size: clamp(2.25rem, 3vw + 1.25rem, 3.5rem); margin-bottom: 10px; }
 .bench-head .lede { font-size: 1.125rem; margin-bottom: 14px; }
@@ -736,7 +765,7 @@ main { flex: 1 0 auto; }
 .bench-base code { color: var(--ink); overflow-wrap: anywhere; }
 
 /* One endpoint = one ruled section. */
-.endpoint { padding-block: 34px 40px; border-top: 1.5px solid var(--ink); scroll-margin-top: calc(var(--nav-h) + var(--subnav-h) + 8px); min-width: 0; }
+.endpoint { padding-block: 34px 40px; border-top: 1.5px solid var(--ink); min-width: 0; }
 .endpoint-route { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-family: var(--font-mono); font-size: 0.9375rem; }
 .endpoint-route .method { font-size: 0.9375rem; }
 .endpoint-route code { font-size: 0.9375rem; overflow-wrap: anywhere; }
@@ -792,7 +821,7 @@ details.example .code { margin-top: 8px; max-height: 320px; }
 .response { margin-top: 28px; min-width: 0; }
 @media (min-width: 1440px) {
 	.api-operation-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
-	.form-side { position: sticky; top: calc(var(--nav-h) + var(--subnav-h) + 16px); margin-top: 26px; }
+	.form-side { position: sticky; top: calc(var(--nav-h) + var(--subnav-h) + 16px + var(--bar-shown)); margin-top: 26px; transition: top 0.28s; }
 	.response { margin-top: 0; }
 	.response-empty { display: block; padding: 14px 16px; border-left: 3px solid var(--rule); background: var(--paper-2); color: var(--ink-3); font-size: 0.9375rem; }
 	.form-side:has(.response:not(.hidden)) .response-empty { display: none; }
@@ -916,6 +945,7 @@ details.example .code { margin-top: 8px; max-height: 320px; }
 .guide h1 { margin-top: 12px; font-size: clamp(2.25rem, 3vw + 1.25rem, 3.5rem); }
 .guide .lede { margin-top: 14px; }
 .guide .meta { margin-top: 12px; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--ink-3); }
+.js .contents { display: none; }
 .contents { grid-area: side; min-width: 0; margin-top: 24px; padding: 14px 18px; border-left: 3px solid var(--ink); background: var(--paper-2); }
 .contents h2 { font-size: 1.125rem; }
 .contents ol { margin-top: 6px; padding-left: 20px; }
@@ -925,9 +955,10 @@ details.example .code { margin-top: 8px; max-height: 320px; }
 .contents a[aria-current="true"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 3px; text-underline-offset: 5px; }
 @media (min-width: 1024px) {
 	.guide { grid-template-columns: minmax(0, 860px) 260px; grid-template-areas: "head side" "body side"; grid-template-rows: auto 1fr; justify-content: space-between; column-gap: 48px; }
-	.contents { align-self: start; position: sticky; top: calc(var(--nav-h) + 20px); max-height: calc(100vh - var(--nav-h) - 40px); overflow-y: auto; margin-top: 28px; }
+	.js .contents { display: block; }
+	.contents { align-self: start; position: sticky; top: calc(var(--nav-h) + 20px + var(--bar-shown)); max-height: calc(100vh - var(--nav-h) - 40px - var(--bar-shown)); overflow-y: auto; margin-top: 28px; transition: top 0.28s; }
 }
-.guide-step { margin-top: 40px; padding-top: 20px; border-top: 1.5px solid var(--ink); scroll-margin-top: calc(var(--nav-h) + 12px); }
+.guide-step { margin-top: 40px; padding-top: 20px; border-top: 1.5px solid var(--ink);}
 .guide-step h2 { display: flex; gap: 12px; align-items: baseline; font-size: 1.75rem; }
 .step-number { font-family: var(--font-mono); font-size: 1rem; font-weight: 600; font-variation-settings: normal; color: var(--ink-3); }
 .guide-step > p { max-width: 70ch; margin-top: 12px; font-size: 1.0625rem; color: var(--ink-2); }

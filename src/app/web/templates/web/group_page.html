@@ -1,22 +1,12 @@
 {% extends "layout.html" %}
 
-{% block subnav %}{% include "web/docs_subnav.html" %}{% endblock %}
+{% block subnav %}{% include "web/docs_subnav.html" %}{% include "partials/endpoint_bar.html" %}{% endblock %}
 
 {% block content %}
 <div class="workbench">
 	{% include "sidebar.html" %}
 
 	<div class="bench">
-		<div class="picker">
-			<label class="field-label" for="endpoint-picker">Endpoint</label>
-			<select id="endpoint-picker" class="select" data-endpoint-picker>
-				<option value="/docs/{{ current_group }}"{% if not selected_web_path %} selected{% endif %}>All {{ group_meta[current_group]["title"] }} endpoints</option>
-				{% for operation in sidebar_operations %}
-					<option value="{{ operation.web_path }}"{% if selected_web_path and operation.web_path.rstrip('/') == selected_web_path.rstrip('/') %} selected{% endif %}>{{ operation.method }} {{ operation.summary }}</option>
-				{% endfor %}
-			</select>
-		</div>
-
 		<header class="bench-head">
 			{# A single-endpoint page uses the endpoint's own title as its h1 instead of repeating it. #}
 			{% if not selected_web_path %}
