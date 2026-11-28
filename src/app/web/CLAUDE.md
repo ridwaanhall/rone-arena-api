@@ -29,7 +29,10 @@
 - **What's new** (`web/releases.py`): GitHub Releases, cached an hour, with `patch_notes.py` as the fallback.
 - **Moved addresses** redirect permanently from `web/routers/redirects.py`; `/api/...` never moves.
 - **Icons & share card**: the "R" on a `--mark` tile in `public/favicon.ico` and `public/images/icons/`; the
-  1200x630 card is `public/images/og/rone-arena-card.png`. Rebuild or change them with the `brand-assets` skill.
+  1200x630 link-preview cards are `public/images/og/`, one per kind of page, drawn from `CARDS` in `web/seo.py`.
+  Rebuild or change them with the `brand-assets` skill.
+- **Page metadata** (`web/seo.py`): a route picks its card and schema.org type through `_page(card=..., schema=...)`.
+  Titles are unique across pages; `/esports` points its canonical address at `/esports/id`.
 - **Base URL switch**: `templates/partials/api_host_switch.html` (on the home page and the docs pages) offers
   `PUBLIC_API_HOSTS` (`core/config.py`): "Primary" (FastAPI Cloud, checked by default) and "Mirror" (Cloudflare).
   Never name a hosting provider in visible text, labels, keys or served JS comments; a test checks it. `arena.js` keeps every switch,

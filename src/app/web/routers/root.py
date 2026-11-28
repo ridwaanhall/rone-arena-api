@@ -37,7 +37,8 @@ from app.core.images import wsrv_url
 from app.core.paths import PUBLIC_DIR
 from app.services.esports.simulation import DEFAULT_ELIMINATED
 from app.web.credits import ESPORTS_DATA_SOURCE, GAME_DATA_SOURCE
-from app.web.guides import GUIDE_TOPICS, GUIDES, find_guide
+from app.web import seo
+from app.web.guides import GUIDE_TOPICS, GUIDES, IMAGE_SIZES, find_guide
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.page_cache import page_cached
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
@@ -74,11 +75,6 @@ ASSET_VERSION = _asset_version()
 SITE_ORIGIN = BASE_URL.rstrip("/")
 CANONICAL_HOST = (urlsplit(BASE_URL).hostname or "").lower()
 SITE_NAME = "Rone Arena API"
-# A designed 1200x630 link-preview card, used when a page has no image of its own (served
-# unproxied, see `share_image_url`). Rename the file when the card changes, since share
-# platforms cache by URL.
-DEFAULT_SHARE_IMAGE = "/images/og/rone-arena-card.png"
-DEFAULT_SHARE_SIZE = (1200, 630)
 
 
 def absolute_url(path: str) -> str:
@@ -196,11 +192,13 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "markdown_url": markdown_path(request.url.path),
         "is_indexable": (request.url.hostname or "").lower() == CANONICAL_HOST,
         "og_type": "website",
-        "share_image": share_image_url(DEFAULT_SHARE_IMAGE),
+        # Link-preview cards are served unproxied (see `share_image_url`); pages pick theirs by key (`seo.CARDS`).
+        "share_image": share_image_url(seo.card_path("home")),
         "share_image_type": "image/png",
-        "share_image_alt": "Rone Arena API: free game data for Mobile Legends: Bang Bang as JSON",
-        "share_image_width": DEFAULT_SHARE_SIZE[0],
-        "share_image_height": DEFAULT_SHARE_SIZE[1],
+        "share_image_alt": seo.card_alt("home"),
+        "share_image_width": seo.CARD_SIZE[0],
+        "share_image_height": seo.CARD_SIZE[1],
+        "structured_data": None,
         "twitter_handle": TWITTER_HANDLE,
         "crumbs": [],
         "repository_url": support.REPOSITORY_URL,
@@ -250,10 +248,26 @@ def _page(
     keywords: str,
     current_group: str | None = None,
     status_code: int = 200,
+    card: str = "home",
+    schema: str = "",
     **extra: object,
 ) -> HTMLResponse:
     context = _shared_context(request, current_group=current_group)
-    context.update({"title": title, "web_title": web_title, "seo_description": description, "seo_keywords": keywords, **extra})
+    context.update(
+        {
+            "title": title,
+            "web_title": web_title,
+            "seo_description": description,
+            "seo_keywords": keywords,
+            "share_image": share_image_url(seo.card_path(card)),
+            "share_image_alt": seo.card_alt(card),
+            **extra,
+        }
+    )
+    if schema:
+        context["structured_data"] = seo.web_page(
+            schema, base_url=BASE_URL, url=context["canonical_url"], name=web_title, description=description, **context.pop("schema_extra", {})
+        )
     return templates.TemplateResponse(request, template, context, status_code=status_code)
 
 
@@ -302,6 +316,9 @@ def showcase_page(request: Request) -> HTMLResponse:
         web_title="Showcase",
         description="Projects the community built on the Rone Arena API, with the endpoints behind each page. Add your own project with one issue.",
         keywords="rone arena api examples, arena academy, arena card, api integration example, showcase",
+        card="showcase",
+        schema="CollectionPage",
+        schema_extra={"mainEntity": seo.item_list([(str(product["name"]), str(product["url"])) for product in SHOWCASE])},
         products=_showcase_products(_operations_by_group(request.app)),
         submit_url=SUBMIT_URL,
         entry_keys=ENTRY_KEYS,
@@ -313,7 +330,8 @@ def showcase_page(request: Request) -> HTMLResponse:
 @router.get(path="/esports", include_in_schema=False, response_class=HTMLResponse, name="web.esports")
 @page_cached
 def esports_page(request: Request) -> HTMLResponse:
-    return _league_page(request, "id")
+    # The same content as /esports/id, which is the address search engines should keep.
+    return _league_page(request, "id", card="esports", canonical_url=absolute_url("/esports/id"))
 
 
 @router.get(path="/esports/simulator", include_in_schema=False, response_class=HTMLResponse, name="web.standings")
@@ -326,6 +344,8 @@ def standings_page(request: Request) -> HTMLResponse:
         web_title="Standings simulator",
         description="Change match results and watch the Indonesian, Philippine, Malaysian or Cambodian table, playoff line and eliminations move.",
         keywords="standings simulator, league standings calculator, mpl standings, playoff race, tiebreaker, rone arena api",
+        card="simulator",
+        schema="WebPage",
         crumbs=[("Esports", "/esports")],
         league=None,
     )
@@ -339,12 +359,12 @@ def esports_league_page(request: Request, league: str) -> HTMLResponse:
     return _league_page(request, league)
 
 
-def _league_page(request: Request, league: str) -> HTMLResponse:
+def _league_page(request: Request, league: str, card: str = "", **extra: object) -> HTMLResponse:
     name = LEAGUES[league]
     return _page(
         request,
         "root/esports_page.html",
-        title=f"{name} · Esports · Rone Arena",
+        title=f"{name} standings and matches · Rone Arena",
         web_title=name,
         description=f"{name} regular season standings and this week's matches, read from the league's official site.",
         keywords=f"{name.lower()} standings, {name.lower()} schedule, rone arena api esports",
@@ -352,6 +372,9 @@ def _league_page(request: Request, league: str) -> HTMLResponse:
         league=league,
         league_name=name,
         playoff_cut=DEFAULT_ELIMINATED[LeagueEnum(league)],
+        card=card or f"esports-{league}",
+        schema="WebPage",
+        **extra,
     )
 
 
@@ -365,6 +388,8 @@ def whats_new_page(request: Request) -> HTMLResponse:
         web_title="What's new",
         description="What is new, improved, fixed and removed in each Rone Arena release, in plain words, synced with GitHub Releases.",
         keywords="rone arena api changelog, release notes, what is new",
+        card="whats-new",
+        schema="CollectionPage",
         releases=releases(),
         sections=SECTIONS,
         feed_url=FEED_URL,
@@ -381,6 +406,9 @@ def guides_page(request: Request) -> HTMLResponse:
         web_title="Guides",
         description="Step by step guides with marked pictures: the docs pages, Swagger, hosts, heroes, esports, signing in and AI agents.",
         keywords="rone arena api guide, tutorial, swagger, how to use, mobile legends data api",
+        card="guides",
+        schema="CollectionPage",
+        schema_extra={"mainEntity": seo.item_list([(guide["title"], absolute_url(f"/guides/{guide['slug']}")) for guide in GUIDES])},
         topics=GUIDE_TOPICS,
         guides=GUIDES,
     )
@@ -400,6 +428,17 @@ def guide_page(request: Request, slug: str) -> HTMLResponse:
         web_title=guide["title"],
         description=guide["summary"],
         keywords="rone arena api guide, tutorial, how to",
+        card=f"guide-{slug}",
+        image_sizes=IMAGE_SIZES,
+        structured_data=seo.article(
+            base_url=BASE_URL,
+            url=absolute_url(f"/guides/{slug}"),
+            headline=guide["title"],
+            description=guide["summary"],
+            modified=guide["updated"],
+            images=[share_image_url(seo.card_path(f"guide-{slug}"))]
+            + [share_image_url(f"/images/guides/{step['image']}.png") for step in guide["steps"] if step["image"]],
+        ),
         crumbs=[("Guides", "/guides")],
         guide=guide,
         next_guide=GUIDES[(position + 1) % len(GUIDES)],
@@ -417,6 +456,8 @@ def support_page(request: Request) -> HTMLResponse:
         web_title="Support",
         description="Ways to support Rone Arena API: sponsorship, one-off donations, and crypto wallets with QR codes.",
         keywords="support rone arena api, donate, sponsor, crypto, bitcoin, ethereum, solana",
+        card="support",
+        schema="WebPage",
         intro=support.INTRO,
         links=support.LINKS,
         wallets=support.WALLETS,
@@ -434,6 +475,9 @@ def docs_home_page(request: Request) -> HTMLResponse:
         web_title="Docs",
         description="Every Rone Arena endpoint with a working request form, plus Swagger UI, ReDoc and the OpenAPI schema.",
         keywords="rone arena api docs, endpoints, swagger, openapi",
+        card="docs",
+        schema="CollectionPage",
+        schema_extra={"mainEntity": seo.item_list([(str(GROUP_META[group]["title"]), absolute_url(f"/docs/{group}")) for group in WEB_GROUPS])},
     )
 
 
@@ -467,6 +511,9 @@ def web_group_page(request: Request, group: str) -> HTMLResponse:
         web_title=f"{title} endpoints",
         description=f"Browse and send {title} requests to the Rone Arena API, with readable answers and copyable code.",
         keywords=f"rone arena api, {group} endpoints, openapi web ui",
+        card=f"docs-{group}",
+        schema="CollectionPage",
+        schema_extra={"mainEntity": seo.item_list([(str(op["summary"]), absolute_url(str(op["web_path"]))) for op in operations])},
         crumbs=[("Docs", "/docs")],
         subtitle=GROUP_META[group]["description"],
         operations=operations,
@@ -494,7 +541,8 @@ def web_endpoint_page(request: Request, group: str, endpoint_path: str) -> HTMLR
 
     operation_summary = str(matched_operations[0].get("summary") or "Endpoint").strip()
     group_title = str(GROUP_META[group]["title"]).strip()
-    title = f"{operation_summary} · Docs · Rone Arena"
+    # The group is part of the title: several names ("Hero counters") exist in two groups.
+    title = f"{operation_summary} · {group_title} API · Rone Arena"
     return _page(
         request,
         "web/group_page.html",
@@ -505,6 +553,8 @@ def web_endpoint_page(request: Request, group: str, endpoint_path: str) -> HTMLR
         description=_first_sentence(str(matched_operations[0].get("description") or ""))
         or f"Send and inspect a {group_title} request from the Rone Arena API docs.",
         keywords=f"rone arena api endpoint, {group}, curl, readable response",
+        card=f"docs-{group}",
+        schema="APIReference",
         crumbs=[("Docs", "/docs"), (f"{group_title} endpoints", f"/docs/{group}")],
         subtitle=f"{group_title} endpoint. Fill in the form, send it, and read the answer.",
         operations=matched_operations,
@@ -520,7 +570,6 @@ def sitemap(request: Request) -> Response:
     urls: list[tuple[str, str | None]] = [
         ("/", latest_release),
         ("/docs", None),
-        ("/esports", None),
         *[(f"/esports/{league}", None) for league in LEAGUES],
         ("/esports/simulator", None),
         ("/guides", None),
@@ -534,14 +583,19 @@ def sitemap(request: Request) -> Response:
         urls += [(str(operation["web_path"]), None) for operation in get_group_operations(request.app, group)]
 
     seen: set[str] = set()
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    pictures = {f"/guides/{guide['slug']}": [step["image"] for step in guide["steps"] if step["image"]] for guide in GUIDES}
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    ]
     for path, lastmod in urls:
         if path in seen:
             continue
         seen.add(path)
         entry = f"<url><loc>{escape(absolute_url(path))}</loc>"
-        if lastmod:
-            entry += f"<lastmod>{escape(lastmod)}</lastmod>"
+        entry += f"<lastmod>{escape(lastmod or latest_release)}</lastmod>"
+        for image in pictures.get(path, []):
+            entry += f"<image:image><image:loc>{escape(absolute_url(f'/images/guides/{image}.png'))}</image:loc></image:image>"
         lines.append(entry + "</url>")
     lines.append("</urlset>")
     return Response("\n".join(lines), media_type="application/xml")

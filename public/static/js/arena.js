@@ -290,6 +290,34 @@
 		});
 	});
 
+	// Guides: mark the step being read in the list beside the text.
+	const stepLinks = [...document.querySelectorAll("[data-step-link]")];
+	if (stepLinks.length) {
+		const steps = stepLinks.map((link) => document.getElementById(link.hash.slice(1))).filter(Boolean);
+		let waiting = false;
+		const markStep = () => {
+			waiting = false;
+			// The last step whose top has passed the upper third of the screen; the last one at the page end.
+			const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+			let current = steps[0];
+			steps.forEach((step) => {
+				if (step.getBoundingClientRect().top <= window.innerHeight / 3) current = step;
+			});
+			if (atEnd) current = steps[steps.length - 1];
+			stepLinks.forEach((link) => {
+				if (link.hash === `#${current.id}`) link.setAttribute("aria-current", "true");
+				else link.removeAttribute("aria-current");
+			});
+		};
+		window.addEventListener("scroll", () => {
+			if (!waiting) {
+				waiting = true;
+				requestAnimationFrame(markStep);
+			}
+		}, { passive: true });
+		markStep();
+	}
+
 	// On narrow screens the section tabs scroll sideways; keep the current one in view.
 	const currentTab = document.querySelector(".subnav-tabs [aria-current='page']");
 	if (currentTab) {

@@ -396,7 +396,7 @@ def test_endpoint_page_title_uses_operation_summary() -> None:
     response = client.get("/docs/heroes/heroes/{hero_identifier}/wallpapers")
 
     assert response.status_code == 200
-    assert "<title>Hero wallpapers · Docs · Rone Arena</title>" in response.text
+    assert "<title>Hero wallpapers · Heroes API · Rone Arena</title>" in response.text
     assert "Heroe Endpoint" not in response.text
 
 
@@ -462,9 +462,9 @@ def test_pages_share_a_sized_link_preview_card() -> None:
     home = client.get("/").text
 
     # Served straight from the site so every link-preview crawler can fetch it.
-    assert 'og:image" content="https://arena.rone.dev/images/og/rone-arena-card.png"' in home
+    assert 'og:image" content="https://arena.rone.dev/images/og/home-2.png"' in home
     assert 'og:image:type" content="image/png"' in home
-    assert client.get("/images/og/rone-arena-card.png").headers["content-type"] == "image/png"
+    assert client.get("/images/og/home-2.png").headers["content-type"] == "image/png"
     assert 'og:image:width" content="1200"' in home and 'og:image:height" content="630"' in home
     assert 'twitter:card" content="summary_large_image"' in home
     assert 'twitter:site" content="@ridwaanhall"' in home
@@ -816,3 +816,113 @@ def test_every_guide_renders_with_its_pictures_and_numbered_marks() -> None:
             assert len(shots.SHOTS[step["image"]]["marks"]) == len(step["marks"]), step["image"]
     assert used == set(shots.SHOTS)
     assert client.get("/guides/nope").status_code == 404
+
+
+def _png_size(path) -> tuple[int, int]:
+    import struct
+
+    return struct.unpack(">II", path.read_bytes()[16:24])
+
+
+def test_every_share_card_exists_at_the_declared_size() -> None:
+    from pathlib import Path
+
+    from app.web import seo
+
+    public = Path(__file__).resolve().parents[1] / "public"
+    for key in seo.CARDS:
+        path = public / seo.card_path(key).lstrip("/")
+        assert path.is_file(), f"{key}: run the brand-assets skill (build.py --only card)"
+        assert _png_size(path) == seo.CARD_SIZE, key
+        assert path.stat().st_size < 120_000, key
+    assert {file.name for file in (public / "images" / "og").glob("*.png")} == {seo.card_path(key).rsplit("/", 1)[1] for key in seo.CARDS}
+
+
+def _head(path: str) -> dict[str, object]:
+    import html
+    import json
+
+    page = client.get(path).text
+    blocks = [json.loads(block) for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+    return {
+        "title": html.unescape(_found(re.search(r"<title>(.*?)</title>", page, re.S))),
+        "canonical": _found(re.search(r'rel="canonical" href="([^"]+)"', page)),
+        "image": _found(re.search(r'property="og:image" content="([^"]+)"', page)),
+        "alt": _found(re.search(r'property="og:image:alt" content="([^"]+)"', page)),
+        "types": {item["@type"] for block in blocks for item in (block.get("@graph") or [block])},
+    }
+
+
+@pytest.mark.parametrize(
+    ("path", "card", "schema"),
+    [
+        ("/", "home", "WebAPI"),
+        ("/docs", "docs", "CollectionPage"),
+        ("/docs/heroes", "docs-heroes", "CollectionPage"),
+        ("/docs/heroes/heroes/rank", "docs-heroes", "APIReference"),
+        ("/docs/user/info", "docs-user", "APIReference"),
+        ("/esports", "esports", "WebPage"),
+        ("/esports/ph", "esports-ph", "WebPage"),
+        ("/esports/simulator", "simulator", "WebPage"),
+        ("/guides", "guides", "CollectionPage"),
+        ("/guides/use-swagger-ui", "guide-use-swagger-ui", "TechArticle"),
+        ("/showcase", "showcase", "CollectionPage"),
+        ("/whats-new", "whats-new", "CollectionPage"),
+        ("/support", "support", "WebPage"),
+    ],
+)
+def test_each_kind_of_page_has_its_card_and_structured_data(path: str, card: str, schema: str) -> None:
+    head = _head(path)
+
+    assert head["image"] == f"https://arena.rone.dev/images/og/{card}-2.png"
+    assert head["alt"]
+    assert schema in head["types"]
+    if path != "/":
+        assert "BreadcrumbList" in head["types"]
+
+
+def test_page_titles_are_unique_and_canonical_pages_are_in_the_sitemap() -> None:
+    from xml.etree import ElementTree
+
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    entries = ElementTree.fromstring(client.get("/sitemap.xml").text).findall("s:url", ns)
+    titles: dict[str, str] = {}
+    for entry in entries:
+        location = str(entry.findtext("s:loc", namespaces=ns))
+        assert entry.findtext("s:lastmod", namespaces=ns), location
+        path = location.removeprefix("https://arena.rone.dev") or "/"
+        head = _head(path)
+        assert head["canonical"] == location, path
+        assert head["title"] not in titles, f"{path} and {titles.get(head['title'])} share a title"
+        titles[str(head["title"])] = path
+    assert _head("/esports")["canonical"] == "https://arena.rone.dev/esports/id"
+
+
+def test_sitemap_lists_the_guide_pictures() -> None:
+    sitemap = client.get("/sitemap.xml").text
+
+    assert "<image:loc>https://arena.rone.dev/images/guides/swagger-overview.png</image:loc>" in sitemap
+
+
+def test_guides_keep_their_steps_beside_the_text_and_reserve_picture_space() -> None:
+    from pathlib import Path
+
+    from app.web.guides import IMAGE_SIZES
+
+    folder = Path(__file__).resolve().parents[1] / "public" / "images" / "guides"
+    assert set(IMAGE_SIZES) == {file.stem for file in folder.glob("*.png")}
+    for name, size in IMAGE_SIZES.items():
+        assert _png_size(folder / f"{name}.png") == size, name
+
+    page = client.get("/guides/use-the-docs-pages").text
+    assert 'class="contents"' in page and "data-step-link" in page
+    width, height = IMAGE_SIZES["docs-tour"]
+    assert f'width="{width}" height="{height}"' in page
+
+
+def test_support_bar_has_its_icon_and_green_surfaces_select_in_dark() -> None:
+    assert 'class="support-heart"' in client.get("/").text
+    css = client.get("/static/css/arena.css").text
+    assert ".support-bar::selection, .support-bar ::selection," in css
+    assert ".hl::selection { background: var(--mark-ink); color: var(--mark); }" in css
+

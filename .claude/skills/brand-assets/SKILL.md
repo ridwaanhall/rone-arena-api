@@ -15,7 +15,7 @@ allowed-tools: Bash(uv run *), Read, Edit
 | `public/images/icons/favicon.svg` | Modern browsers (`<link rel="icon" type="image/svg+xml">`) |
 | `public/images/icons/apple-touch-icon.png` | 180 px, square corners (iOS rounds it) |
 | `public/images/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Listed in `public/images/icons/site.webmanifest` |
-| `public/images/og/rone-arena-card.png` | Default `og:image` / `twitter:image` (`DEFAULT_SHARE_IMAGE` in `root.py`) |
+| `public/images/og/<page>-<revision>.png` | `og:image` / `twitter:image` of each kind of page, from `CARDS` in `src/app/web/seo.py` |
 
 The mark is the capital R of Archivo Condensed Black on a `--mark` (`#d4f53c`) tile in `--mark-ink` (`#121212`),
 drawn as an SVG path so the favicon needs no font. The card follows the field-manual design language in
@@ -29,13 +29,13 @@ From the repo root (needs network for the Google Fonts files; the font is cached
 uv run --with pillow --with fonttools --with playwright python .claude/skills/brand-assets/scripts/build.py $ARGUMENTS
 ```
 
-`--only icons` or `--only card` limits the run. Edit the card's text and layout in
-[scripts/og-card.html](scripts/og-card.html); `{{MARK}}` is replaced with the R tile.
+`--only icons` or `--only card` limits the run; `--channel msedge` uses an installed browser. Edit the cards' text in
+`src/app/web/seo.py` and their layout in [scripts/og-card.html](scripts/og-card.html); `{{MARK}}` is replaced with the R tile.
+Adding a guide adds its card: run `--only card` again.
 
 ## Rules
 
-- **Rename the card file when its look changes** (for example `rone-arena-card-2.png`) and update
-  `DEFAULT_SHARE_IMAGE` and the test in `tests/test_web_interface.py`. Share platforms cache by URL.
+- **Raise `CARD_REVISION`** (`seo.py`) when the look of the cards changes: share platforms cache by URL.
 - **Never proxy share images.** `og:image` and `twitter:image` use `share_image_url` (a plain same-site URL), not
   wsrv. Images shown on pages keep the `| image` filter. `test_share_images_are_never_proxied` enforces it.
 - **Keep text off the card that goes stale**: no version numbers or endpoint counts.

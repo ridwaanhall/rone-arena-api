@@ -15,6 +15,23 @@ _PRIMARY = PUBLIC_API_HOSTS[0][2]
 _MIRROR = PUBLIC_API_HOSTS[1][2]
 _UPDATED = "2026-11-28"
 
+# Pixel size of each picture, so the page keeps its space while it loads (a test compares them with the files).
+IMAGE_SIZES: dict[str, tuple[int, int]] = {
+    "docs-answer": (1440, 900),
+    "docs-code": (1440, 900),
+    "docs-form": (1030, 1008),
+    "docs-search": (720, 301),
+    "docs-tour": (1440, 900),
+    "esports-page": (1440, 900),
+    "home-base-url": (1440, 900),
+    "sign-in": (560, 630),
+    "simulator": (1042, 1074),
+    "swagger-authorize": (730, 347),
+    "swagger-overview": (1440, 900),
+    "swagger-response": (1431, 793),
+    "swagger-try": (1431, 651),
+}
+
 GUIDE_TOPICS: dict[str, str] = {
     "Start here": "Find your way around, then get your first answer.",
     "Heroes and builds": "Draft help and hero pages.",
