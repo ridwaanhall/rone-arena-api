@@ -667,9 +667,8 @@ def test_support_bar_and_status_are_on_every_page() -> None:
         assert f"${DONATION_NOW}</span> of <span" in bar and f"${DONATION_TARGET}</span> this {DONATION_PERIOD}" in bar, path
         assert "button" not in bar, path  # no way to close it
         assert 'data-state="available">All endpoints working</a>' in page, path
-        # The bar sits under the top bar and above the section tabs.
-        if 'class="subnav"' in page:
-            assert page.index("</header>") < page.index('class="support-bar"') < page.index('class="subnav"'), path
+        # The bar sits above the top bar.
+        assert page.index('class="support-bar"') < page.index("<header"), path
 
 
 def test_donation_numbers_have_one_source() -> None:

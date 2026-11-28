@@ -367,7 +367,7 @@ ul, ol { margin: 0; padding: 0; }
 /* ---------- Header ---------- */
 .skip-link { position: absolute; left: -9999px; top: 0; z-index: 120; padding: 10px 14px; background: var(--ink); color: var(--paper); }
 .skip-link:focus { left: 8px; top: 8px; }
-/* The top bar stays; the support bar under it scrolls away; section tabs then stick below the top bar. */
+/* The support bar above scrolls away; the top bar then stays, with the section tabs sticking below it. */
 .masthead { border-bottom: 1.5px solid var(--ink); background: var(--paper); position: sticky; top: 0; z-index: 40; }
 .masthead-row { display: flex; align-items: center; gap: 12px; min-height: var(--nav-h); }
 .wordmark {
@@ -458,7 +458,7 @@ meter::-moz-meter-bar { background: currentColor; }
 	.support-bar meter { display: block; }
 }
 
-/* Section tabs (docs groups, leagues): under the support bar, sticking below the top bar. */
+/* Section tabs (docs groups, leagues): under the top bar, sticking below it. */
 .subnav { position: sticky; top: calc(var(--nav-h) + 1.5px); z-index: 30; background: var(--paper); border-bottom: 1px solid var(--rule); }
 .subnav-row { display: flex; align-items: center; gap: 10px; min-height: var(--subnav-h); }
 .subnav-tabs { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-block: 3px; }

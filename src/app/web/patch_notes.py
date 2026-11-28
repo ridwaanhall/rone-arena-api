@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.8.3",
+        "date": "2026-11-29",
+        "summary": "The donation bar moved to the top of the page.",
+        "improved": [
+            "The monthly donation goal now shows at the very top of every page, above the menu.",
+        ],
+    },
+    {
         "version": "1.8.2",
         "date": "2026-11-29",
         "summary": "Site updates are now safer.",

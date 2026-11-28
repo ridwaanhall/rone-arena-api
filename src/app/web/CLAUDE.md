@@ -20,7 +20,7 @@
   `/sitemap.xml` (in `routers/root.py`) lists home, docs, esports, guides, showcase, what's new,
   support and every endpoint page; `robots.txt` points at it and keeps crawlers off `/api/`
   (each hit costs an upstream call).
-- **Page chrome**: top bar (sticky), then the support bar (scrolls away, no close button), then the
+- **Page chrome**: the support bar at the very top (scrolls away, no close button), then the top bar (sticky), then the
   section tabs (`{% block subnav %}`, sticky under the top bar), then content. Search (`/`, Ctrl K)
   reads `/search-index.json`. The footer status follows `SERVICE_STATUS_KEY`.
 - **Guides** (`web/guides.py`): each step may show `public/images/guides/<image>.png` with numbered marks
