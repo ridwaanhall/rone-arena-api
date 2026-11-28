@@ -55,8 +55,14 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
 - **Workers Builds** deploys on every push to `main` (`uv run pywrangler deploy`); other branches
   upload preview versions. pywrangler vendors `[project].dependencies` for Pyodide into
   `python_modules/`, so anything the app imports must be pure Python or Pyodide-built; keep
-  server/CLI extras behind `sys_platform != 'emscripten'`. pywrangler resolves from `pyproject.toml`, not `uv.lock`, so each deploy takes the newest
-  version a range allows. `httpx` is pinned to 0.28.1, the only one with a Workers build (`_transports/jsfetch.py`): 1.8.0
+  server/CLI extras behind `sys_platform != 'emscripten'`.
+- **Worker versions are locked in `pylock.toml`** (committed; written by pywrangler, never edited by hand). pywrangler
+  resolves from `pyproject.toml`, ignoring `uv.lock`, but keeps every version `pylock.toml` already pins, so a deploy
+  ships what was committed instead of the newest releases. Without it each deploy took the newest version a range
+  allows. After changing `[project].dependencies`, run `uv run pywrangler sync --force` and commit the new lock. To
+  upgrade, run `uv run pywrangler sync --force --upgrade`, check `python_modules/httpx/_transports/jsfetch.py` exists,
+  call `/api/heroes` on `uv run pywrangler dev`, then commit. The tests fail when a dependency is missing from the lock
+  or outside its range. `.fastapicloudignore` keeps the lock off FastAPI Cloud. `httpx` is also pinned to 0.28.1, the only one with a Workers build (`_transports/jsfetch.py`): 1.8.0
   shipped the then-new 0.29.0 from PyPI and every upstream call died with error 1102 importing `httpcore`. Check a pin
   change with `uv run pywrangler sync` and look for that file under `python_modules/httpx/`.
 - Non-secret vars live in `wrangler.jsonc` (`vars`); the three secrets (`SECRET_KEY`,
