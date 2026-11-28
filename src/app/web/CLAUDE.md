@@ -17,13 +17,23 @@
   and drop to 15px only with a fine pointer.
 - **SEO**: `_shared_context` sets `canonical_url` from `BASE_URL` + path (never the request host
   or query) and `is_indexable` only on the production host; other hosts render `noindex`.
-  Blog posts share as `og:type` article with their cover. `/sitemap.xml` (in `routers/blog.py`)
-  lists home, showcase, blog, every post and every playground page; `robots.txt` points at it
-  and keeps crawlers off `/api/` (each hit costs an upstream call). Blog posts get an
-  "On this page" contents list built from their section headings (`table_of_contents`).
+  `/sitemap.xml` (in `routers/root.py`) lists home, docs, esports, guides, showcase, what's new,
+  support and every endpoint page; `robots.txt` points at it and keeps crawlers off `/api/`
+  (each hit costs an upstream call).
+- **Page chrome**: top bar (sticky), then the support bar (scrolls away, no close button), then the
+  section tabs (`{% block subnav %}`, sticky under the top bar), then content. Search (`/`, Ctrl K)
+  reads `/search-index.json`. The footer status follows `SERVICE_STATUS_KEY`.
+- **Guides** (`web/guides.py`): each step may show `public/images/guides/<image>.png` with numbered marks
+  explained below it. `scripts/guide_screenshots.py` takes the pictures; after changing a pictured page,
+  run it again. Pictures are served from the site, not the image proxy, so their text stays sharp.
+- **What's new** (`web/releases.py`): GitHub Releases, cached an hour, with `patch_notes.py` as the fallback.
+- **Moved addresses** redirect permanently from `web/routers/redirects.py`; `/api/...` never moves.
 - **Icons & share card**: the "R" on a `--mark` tile in `public/favicon.ico` and `public/images/icons/`; the
-  1200x630 card is `public/images/og/rone-arena-card.png`. Rebuild or change them with the `brand-assets` skill.
-- **Base URL switch**: `templates/partials/api_host_switch.html` (on the home page and the playground) offers
+  1200x630 link-preview cards are `public/images/og/`, one per kind of page, drawn from `CARDS` in `web/seo.py`.
+  Rebuild or change them with the `brand-assets` skill.
+- **Page metadata** (`web/seo.py`): a route picks its card and schema.org type through `_page(card=..., schema=...)`.
+  Titles are unique across pages; `/esports` points its canonical address at `/esports/id`.
+- **Base URL switch**: `templates/partials/api_host_switch.html` (on the home page and the docs pages) offers
   `PUBLIC_API_HOSTS` (`core/config.py`): "Primary" (FastAPI Cloud, checked by default) and "Mirror" (Cloudflare).
   Never name a hosting provider in visible text, labels, keys or served JS comments; a test checks it. `arena.js` keeps every switch,
   `[data-base-url-text]` and `[data-base-url-copy]` in step and calls `ArenaApi.setHost`, so the requests follow too.

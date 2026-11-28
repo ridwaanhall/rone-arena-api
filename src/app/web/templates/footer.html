@@ -1,50 +1,69 @@
+{% set status_text = {"available": "All endpoints working", "maintenance": "Under maintenance", "limited": "Busy, use the Primary host"} %}
 <footer class="footer">
 	<div class="wrap">
-		<div class="footer-cols">
-			<div class="about">
+		<div class="footer-top">
+			<div class="footer-about">
 				<a href="/" class="wordmark">Rone Arena <span>API</span></a>
-				<p>A free, community-maintained REST API for Mobile Legends: Bang Bang game data, with an interactive playground for every endpoint.</p>
+				<p>A free, community-run API for Mobile Legends: Bang Bang game and esports data, with a working request form for every endpoint.</p>
+				<div class="footer-actions">
+					<a href="/docs" class="button button--small">Open the docs</a>
+					<a href="/support" class="button button--bare button--small">Support the project</a>
+				</div>
 			</div>
-			<div>
-				<h2>Playground</h2>
-				<ul>
-					{% for group in groups %}
-						<li><a href="/web/{{ group }}">{{ group_meta[group]["title"] }}</a></li>
-					{% endfor %}
-				</ul>
-			</div>
-			<div>
-				<h2>Reference</h2>
-				<ul>
-					<li><a href="/api/docs">Swagger UI</a></li>
-					<li><a href="/api/redoc">ReDoc</a></li>
-					<li><a href="/api/openapi.json">OpenAPI JSON</a></li>
-					<li><a href="/api">API status</a></li>
-				</ul>
-			</div>
-			<div>
-				<h2>Built on it</h2>
-				<ul>
-					<li><a href="https://arena-academy.rone.dev/" target="_blank" rel="noreferrer noopener">Arena Academy</a></li>
-					<li><a href="https://arena-card.rone.dev/" target="_blank" rel="noreferrer noopener">Arena Card</a></li>
-					<li><a href="/showcase">How they use the API</a></li>
-				</ul>
-			</div>
-			<div>
-				<h2>Project</h2>
-				<ul>
-					<li><a href="/patch-notes">Patch notes</a></li>
-					<li><a href="/blog">Blog</a></li>
-					<li><a href="https://github.com/ridwaanhall/rone-arena-api" target="_blank" rel="noreferrer noopener">GitHub</a></li>
-					<li><a href="https://github.com/ridwaanhall/rone-arena-api/blob/main/HOSTED_API_TERMS.md" target="_blank" rel="noreferrer noopener">Hosted API terms</a></li>
-					<li><a href="https://github.com/ridwaanhall/rone-arena-api/blob/main/LICENSE" target="_blank" rel="noreferrer noopener">BSD 3-Clause license</a></li>
-				</ul>
+			<div class="footer-cols">
+				<nav aria-label="Product">
+					<h2>Product</h2>
+					<ul>
+						<li><a href="/docs">Docs</a></li>
+						<li><a href="/esports">Esports</a></li>
+						<li><a href="/esports/simulator">Standings simulator</a></li>
+						<li><a href="/showcase">Showcase</a></li>
+					</ul>
+				</nav>
+				<nav aria-label="Reference">
+					<h2>Reference</h2>
+					<ul>
+						<li><a href="/api/docs">Swagger UI</a></li>
+						<li><a href="/api/redoc">ReDoc</a></li>
+						<li><a href="/api/openapi.json">OpenAPI JSON</a></li>
+						<li><a href="/llms.txt">llms.txt</a></li>
+					</ul>
+				</nav>
+				<nav aria-label="Project">
+					<h2>Project</h2>
+					<ul>
+						<li><a href="/guides">Guides</a></li>
+						<li><a href="/whats-new">What's new</a></li>
+						<li><a href="{{ repository_url }}" target="_blank" rel="noreferrer noopener">GitHub</a></li>
+						<li><a href="/support">Support</a></li>
+					</ul>
+				</nav>
+				<nav aria-label="Legal">
+					<h2>Legal</h2>
+					<ul>
+						<li><a href="{{ repository_url }}/blob/main/HOSTED_API_TERMS.md" target="_blank" rel="noreferrer noopener">Hosted API terms</a></li>
+						<li><a href="{{ repository_url }}/blob/main/LICENSE" target="_blank" rel="noreferrer noopener">BSD 3-Clause license</a></li>
+						<li><a href="{{ repository_url }}/blob/main/SECURITY.md" target="_blank" rel="noreferrer noopener">Security policy</a></li>
+					</ul>
+				</nav>
 			</div>
 		</div>
+
+		<div class="footer-sources">
+			<h2>Where the data comes from</h2>
+			<dl>
+				<div><dt>Game data</dt><dd>{{ game_data_source }}</dd></div>
+				<div><dt>Esports data</dt><dd>{{ esports_data_source }}</dd></div>
+			</dl>
+		</div>
+
 		<div class="footer-base">
-			<p>&copy; 2024&ndash;{{ current_year }} ridwaanhall, RoneAI. Version {{ api_version }}.</p>
-			<p>{{ data_credits }}</p>
-			<p>Unofficial project, not affiliated with or endorsed by Moonton. "Mobile Legends: Bang Bang" and all related marks and assets belong to their respective owners.</p>
+			<p class="footer-line">
+				<span>&copy; 2024&ndash;{{ current_year }} RoneAI. Made by <a href="https://github.com/ridwaanhall" target="_blank" rel="noreferrer noopener">ridwaanhall</a>.</span>
+				<a href="/api" class="service-status" data-service-status data-state="{{ service_status }}">{{ status_text[service_status] }}</a>
+			</p>
+			<p class="footer-line"><a href="/whats-new" class="mono">Version {{ api_version }}</a></p>
+			<p class="footer-disclaimer">Unofficial project, not affiliated with or endorsed by Moonton. "Mobile Legends: Bang Bang" and all related marks and assets belong to their respective owners.</p>
 		</div>
 	</div>
 </footer>

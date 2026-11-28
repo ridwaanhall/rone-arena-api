@@ -465,22 +465,18 @@
 			});
 			empty?.classList.toggle("hidden", visible > 0);
 		});
-		// "/" jumps to the filter from anywhere outside a field; Escape clears it.
-		document.addEventListener("keydown", (event) => {
-			if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
-			const target = event.target;
-			if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
-			if (input.offsetParent === null) return;
-			event.preventDefault();
-			input.focus();
-			input.select();
-		});
+		// Escape clears the filter ("/" opens the site-wide search, see arena.js).
 		input.addEventListener("keydown", (event) => {
 			if (event.key !== "Escape" || !input.value) return;
 			input.value = "";
 			input.dispatchEvent(new Event("input"));
 		});
 	}
+
+	// The endpoint dropdown stands in for the sidebar on narrow screens.
+	document.querySelector("[data-endpoint-picker]")?.addEventListener("change", (event) => {
+		window.location.href = event.target.value;
+	});
 
 	// ----------------------------------------------------------------- submit
 

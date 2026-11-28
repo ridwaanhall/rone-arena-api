@@ -1,0 +1,48 @@
+{% extends "layout.html" %}
+
+{% block subnav %}{% include "partials/esports_subnav.html" %}{% endblock %}
+
+{% block content %}
+<header class="page-head">
+	<h1>{{ league_name }}</h1>
+	<p class="lede">Standings and matches from the league's official site, refreshed every five minutes.</p>
+</header>
+
+<div class="league-grid" id="league" data-league="{{ league }}" data-api-base="{{ api_url }}" data-eliminated="{{ playoff_cut }}">
+	<div class="table-scroll">
+		<table class="ruled standings-table">
+			<caption>
+				<strong>Regular season standings</strong>
+				<span>The heavy line marks the playoff cut: the bottom {{ playoff_cut }} miss out.</span>
+			</caption>
+			<thead>
+				<tr>
+					<th scope="col" class="num">#</th>
+					<th scope="col">Team</th>
+					<th scope="col" class="num" title="Matches won and lost">Match</th>
+					<th scope="col" class="num" title="Games won minus games lost">Net</th>
+					<th scope="col" class="num" title="Match points: one per match won">Pts</th>
+				</tr>
+			</thead>
+			<tbody data-league-table>
+				<tr><td colspan="5" class="faint">Loading the table&hellip;</td></tr>
+			</tbody>
+		</table>
+		<p class="request-line">As JSON: <a class="link" href="/docs/esports/{{ league }}/standings">GET /api/esports/{{ league }}/standings</a></p>
+	</div>
+	<div>
+		<h2 class="league-heading" data-league-week>Matches</h2>
+		<ul class="fixtures" data-league-fixtures>
+			<li class="fixtures-message">Loading the matches&hellip;</li>
+		</ul>
+		<p class="request-line">As JSON: <a class="link" href="/docs/esports/{{ league }}/schedule">GET /api/esports/{{ league }}/schedule</a></p>
+		<div class="actions">
+			<a href="/esports/simulator" class="button">Simulate the rest of the season</a>
+		</div>
+	</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/esports.js?v={{ asset_version }}"></script>
+{% endblock %}

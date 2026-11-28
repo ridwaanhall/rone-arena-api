@@ -30,10 +30,10 @@ Workers Builds uploads a preview version for the branch; check it starts before 
 - `.github/workflows/release-tag.yml` runs on pushes to `main` that change `pyproject.toml`.
   `.github/scripts/release_tag.py` tags the merge commit `X.Y.Z` (no `v`) only when the version went **up**
   compared with the commit before the push and no tag of that name exists, then publishes a GitHub Release
-  with generated notes (merged PRs since the previous release), marked latest.
+  whose body is that version's patch notes followed by generated notes (merged PRs since the previous
+  release), marked latest. `/whats-new` reads these releases.
 - Same or lower version, an existing tag, or any other branch: nothing happens. The old `4.x` tags predate
   the rename and are never compared.
-- Optional: edit the release on GitHub to add hand-written highlights.
 - FastAPI Cloud (`arena.fastapicloud.dev`, the "Primary" host) is connected to the GitHub repo and deploys `main`
   on the same push; nothing to run by hand. Check `/api/openapi.json` there reports the new version.
 

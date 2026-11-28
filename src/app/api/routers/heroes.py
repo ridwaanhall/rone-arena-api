@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from app.api.dependencies import require_api_available
 from app.api.params import HeroIdentifier, Lang, PageIndex, PageSize, Rank, StatsDays
 from app.core.enums import LanguageEnum, RankEnum, SortOrderEnum, HeroRoleEnum, HeroLaneEnum, WallpaperDeviceEnum
+from app.core.security import UpstreamProvider
 from app.schemas.heroes import HeroCollectionResponse
 from app.services.heroes import (
     HERO_LIST,
@@ -14,6 +15,8 @@ from app.services.heroes import (
     HERO_STATS_BY_DAYS,
     HERO_TRENDS_BY_DAYS,
     HERO_WALLPAPERS,
+    SKILL_COMBOS_OBJECT,
+    WALLPAPER_CHANNEL,
     fetch_hero_post,
     hero_stats_filters,
     require_hero_id,
@@ -31,7 +34,6 @@ RANK_SORT_FIELDS = {
     "win_rate": "main_hero_win_rate",
 }
 
-WALLPAPER_CHANNEL_ID = 3255313
 WALLPAPER_RESOLUTIONS = {
     WallpaperDeviceEnum.DESKTOP: "1920x1080",
     WallpaperDeviceEnum.MOBILE: "1080x1920",
@@ -47,7 +49,7 @@ def _matchup_filters(hero_id: int, rank: str, *, match_type: str) -> list[dict[s
     path="/heroes",
     name="api.heroes.hero_list",
     response_model=HeroCollectionResponse,
-    summary="List Heroes",
+    summary="List heroes",
     description=(
         "Retrieve a paginated list of all heroes with basic information. "
         "Supports query parameters for pagination (`size`, `index`), sorting (`order`), and localization (`lang`).\n\n"
@@ -144,7 +146,7 @@ def hero_list(
     path="/heroes/rank",
     name="api.heroes.hero_rank",
     response_model=HeroCollectionResponse,
-    summary="Hero Rank Statistics",
+    summary="Hero rank statistics",
     description=(
         "Fetch rank statistics for heroes over a specified time window. "
         "Supports query parameters for filtering by past days, rank tier, sorting, pagination, and localization.\n\n"
@@ -278,7 +280,7 @@ def hero_rank(
     path="/heroes/positions",
     name="api.heroes.hero_position",
     response_model=HeroCollectionResponse,
-    summary="Hero Position Filters",
+    summary="Heroes by role and lane",
     description=(
         "Filter heroes by their position on the map using role and lane criteria. "
         "Supports multiple query parameters for roles and lanes, along with pagination, sorting, and localization.\n\n"
@@ -357,18 +359,18 @@ def hero_rank(
                                                     {
                                                         "_id": "66854202aa8e7f6ec4703d8f",
                                                         "caption": "辅助",
-                                                        "configId": 144237,
+                                                        "configId": 1000035,
                                                         "createdAt": 1720009218480,
                                                         "createdUser": "nickjin",
                                                         "data": {
-                                                            "_object": 2732073,
+                                                            "_object": 1000036,
                                                             "road_sort_icon": "https://akmweb.youngjoygame.com/web/gms/image/a3dbb075b4d8186c29f02f7d47da236a.svg",
                                                             "road_sort_id": "3",
                                                             "road_sort_title": "Roam"
                                                         },
                                                         "dynamic": None,
-                                                        "id": 2732083,
-                                                        "linkId": [2732073],
+                                                        "id": 1000037,
+                                                        "linkId": [1000036],
                                                         "sort": 0,
                                                         "updatedAt": 1723022949109,
                                                         "updatedUser": "nickjin"
@@ -380,18 +382,18 @@ def hero_rank(
                                                     {
                                                         "_id": "6698c06a613093b976b4a97c",
                                                         "caption": "6辅助",
-                                                        "configId": 144237,
+                                                        "configId": 1000035,
                                                         "createdAt": 1721286762785,
                                                         "createdUser": "nickjin",
                                                         "data": {
-                                                            "_object": 2740651,
+                                                            "_object": 1000040,
                                                             "sort_icon": "https://akmweb.youngjoygame.com/web/gms/image/1e4609b25a4cd63ee5a13015d4058159.png",
                                                             "sort_id": "6",
                                                             "sort_title": "support"
                                                         },
                                                         "dynamic": None,
                                                         "id": 2740666,
-                                                        "linkId": [2740651],
+                                                        "linkId": [1000040],
                                                         "sort": 0,
                                                         "updatedAt": 1723023113317,
                                                         "updatedUser": "nickjin"
@@ -479,7 +481,7 @@ def hero_position(
     path="/heroes/wallpapers",
     name="api.heroes.wallpapers",
     response_model=HeroCollectionResponse,
-    summary="Wallpaper Gallery",
+    summary="Wallpaper gallery",
     description=(
         "Browse the full official wallpaper gallery across all heroes, newest first, for desktop or mobile screens. "
         "Supports query parameters for device, pagination, and localization. "
@@ -520,16 +522,16 @@ def hero_position(
                                 {
                                     "_id": "6aa8c56cc5792903680baff5",
                                     "caption": "062_kaja_skin00_壁纸3",
-                                    "configId": 144237,
+                                    "configId": 1000035,
                                     "createdAt": 1789445484579,
                                     "createdUser": "keiralin",
                                     "data": {
-                                        "_object": 3254983,
+                                        "_object": 1000038,
                                         "channel": [
                                             {
-                                                "_object": 2677469,
-                                                "id": 3255313,
-                                                "parent": {"_object": 2677469, "id": 3255311},
+                                                "_object": 1000042,
+                                                "id": 1000024,
+                                                "parent": {"_object": 1000042, "id": 3255311},
                                                 "sort": 1,
                                                 "title": "Wallpaper"
                                             }
@@ -557,7 +559,7 @@ def hero_position(
                                     },
                                     "dynamic": None,
                                     "id": 3503336,
-                                    "linkId": [3254983, 3255313],
+                                    "linkId": [1000038, 1000024],
                                     "sort": 0,
                                     "updatedAt": 1789445923840,
                                     "updatedUser": "keiralin"
@@ -587,7 +589,7 @@ def wallpapers(
         size,
         index,
         filters=[
-            has_any_of("channel", [WALLPAPER_CHANNEL_ID]),
+            has_any_of("channel", [UpstreamProvider.get_int(WALLPAPER_CHANNEL)]),
             where("pictures.resolution", "contain", WALLPAPER_RESOLUTIONS[device]),
         ],
         sorts=[],
@@ -600,7 +602,7 @@ def wallpapers(
     path="/heroes/{hero_identifier}",
     name="api.heroes.hero_detail",
     response_model=HeroCollectionResponse,
-    summary="Hero Detail",
+    summary="Hero detail",
     description=(
         "Get detailed information for a specific hero by ID or name. "
         "Supports query parameters for pagination and localization.\n\n"
@@ -686,11 +688,11 @@ def wallpapers(
                                 {
                                     "_id": "65f2e280fd1bb8e47d25e07b",
                                     "caption": "096珞翊",
-                                    "configId": 144237,
+                                    "configId": 1000035,
                                     "createdAt": 1710416512439,
                                     "createdUser": "nickjin",
                                     "data": {
-                                        "_object": 2667538,
+                                        "_object": 1000019,
                                         "head": "https://akmweb.youngjoygame.com/web/svnres/img/mlbb/community/100_9dc55ccd4a972b721dfb8fadfb22fa34.png",
                                         "head_big": "https://akmweb.youngjoygame.com/web/svnres/file/mlbb/homepage/100_52c14752b29b6f9039da26a50e860c5c.jpg",
                                         "hero": {
@@ -739,18 +741,18 @@ def wallpapers(
                                                     {
                                                         "_id": "66854225aa8e7f6ec4703d93",
                                                         "caption": "中路",
-                                                        "configId": 144237,
+                                                        "configId": 1000035,
                                                         "createdAt": 1720009253985,
                                                         "createdUser": "nickjin",
                                                         "data": {
-                                                            "_object": 2732073,
+                                                            "_object": 1000036,
                                                             "road_sort_icon": "https://akmweb.youngjoygame.com/web/gms/image/facab1eacb218d767b5acb80304bfafd.svg",
                                                             "road_sort_id": "2",
                                                             "road_sort_title": "Mid Lane"
                                                         },
                                                         "dynamic": None,
                                                         "id": 2732084,
-                                                        "linkId": [2732073],
+                                                        "linkId": [1000036],
                                                         "sort": 0,
                                                         "updatedAt": 1723022943932,
                                                         "updatedUser": "nickjin"
@@ -767,18 +769,18 @@ def wallpapers(
                                                     {
                                                         "_id": "6698c015613093b976b4a974",
                                                         "caption": "4法师",
-                                                        "configId": 144237,
+                                                        "configId": 1000035,
                                                         "createdAt": 1721286677393,
                                                         "createdUser": "nickjin",
                                                         "data": {
-                                                            "_object": 2740651,
+                                                            "_object": 1000040,
                                                             "sort_icon": "https://akmweb.youngjoygame.com/web/gms/image/1c6985dd0caec2028ccb6d1b8ca95e0f.png",
                                                             "sort_id": "4",
                                                             "sort_title": "mage"
                                                         },
                                                         "dynamic": None,
                                                         "id": 2740663,
-                                                        "linkId": [2740651],
+                                                        "linkId": [1000040],
                                                         "sort": 0,
                                                         "updatedAt": 1723023128824,
                                                         "updatedUser": "nickjin"
@@ -793,7 +795,7 @@ def wallpapers(
                                                 "tale": ""
                                             },
                                             "id": 100465,
-                                            "sourceId": 2756563
+                                            "sourceId": 1000043
                                         },
                                         "hero_id": 96,
                                         "relation": {
@@ -835,7 +837,7 @@ def wallpapers(
                                     },
                                     "dynamic": None,
                                     "id": 2678832,
-                                    "linkId": [2667538],
+                                    "linkId": [1000019],
                                     "sort": 0,
                                     "updatedAt": 1726805352355,
                                     "updatedUser": "nickjin"
@@ -864,7 +866,7 @@ def hero_detail(
     path="/heroes/{hero_identifier}/stats",
     name="api.heroes.hero_detail_stats",
     response_model=HeroCollectionResponse,
-    summary="Hero Detail Statistics",
+    summary="Hero statistics",
     description=(
         "Get detailed statistics for a specific hero by ID or name. "
         "Supports query parameters for rank tier, pagination, and localization.\n\n"
@@ -999,7 +1001,7 @@ def hero_detail(
                                         ]
                                     },
                                     "id": 103638,
-                                    "sourceId": 2756567
+                                    "sourceId": 1000025
                                 }
                             ],
                             "total": 1
@@ -1026,7 +1028,7 @@ def hero_detail_stats(
     path="/heroes/{hero_identifier}/skill-combos",
     name="api.heroes.hero_skill_combo",
     response_model=HeroCollectionResponse,
-    summary="Hero Skill Combos",
+    summary="Hero skill combos",
     description=(
         "Get the most effective skill combos for a specific hero by ID or name. "
         "Supports query parameters for pagination and localization.\n\n"
@@ -1072,11 +1074,11 @@ def hero_detail_stats(
                                 {
                                     "_id": "661fffbc17071f48448b1f76",
                                     "caption": "弥亚",
-                                    "configId": 144237,
+                                    "configId": 1000035,
                                     "createdAt": 1713373116184,
                                     "createdUser": "rubickguo",
                                     "data": {
-                                        "_object": 2684183,
+                                        "_object": 1000022,
                                         "desc": "In teamfights, use Miya's Ultimate first to conceal herself, then find an ideal position to attack the enemy and quickly stack her Passive. Utilize her 2nd Skill to immobilize the enemy and activate her 1st Skill to enhance her Basic Attacks to hit multiple targets at once.",
                                         "hero_id": 1,
                                         "skill_id": [
@@ -1089,14 +1091,14 @@ def hero_detail_stats(
                                                     "skillid": 130
                                                 },
                                                 "id": 109690,
-                                                "sourceId": 2674712
+                                                "sourceId": 1000045
                                             }
                                         ],
                                         "title": "TEAMFIGHT COMBOS"
                                     },
                                     "dynamic": None,
                                     "id": 2694856,
-                                    "linkId": [2684183],
+                                    "linkId": [1000022],
                                     "sort": 0,
                                     "updatedAt": 1713373219943,
                                     "updatedUser": "rubickguo"
@@ -1117,7 +1119,7 @@ def hero_skill_combo(
     lang: Lang = LanguageEnum.ENGLISH
 ) -> object:
     hero_id = require_hero_id(hero_identifier, lang)
-    payload = build_query(size, index, filters=[eq("hero_id", hero_id)], sorts=[], object=[2684183])
+    payload = build_query(size, index, filters=[eq("hero_id", hero_id)], sorts=[], object=[UpstreamProvider.get_int(SKILL_COMBOS_OBJECT)])
     return fetch_hero_post(HERO_SKILL_COMBOS, payload, lang)
 
 
@@ -1125,7 +1127,7 @@ def hero_skill_combo(
     path="/heroes/{hero_identifier}/wallpapers",
     name="api.heroes.hero_wallpapers",
     response_model=HeroCollectionResponse,
-    summary="Hero Wallpapers",
+    summary="Hero wallpapers",
     description=(
         "Get official wallpapers for a specific hero by ID or name, for desktop or mobile screens. "
         "Supports query parameters for device, pagination, and localization.\n\n"
@@ -1171,16 +1173,16 @@ def hero_skill_combo(
                                 {
                                     "_id": "6a916bf0ccf5de989be67a72",
                                     "caption": "133_hirara_壁纸1",
-                                    "configId": 144237,
+                                    "configId": 1000035,
                                     "createdAt": 1787915248833,
                                     "createdUser": "v_zhoujie",
                                     "data": {
-                                        "_object": 3254983,
+                                        "_object": 1000038,
                                         "channel": [
                                             {
-                                                "_object": 2677469,
-                                                "id": 3255313,
-                                                "parent": {"_object": 2677469, "id": 3255311},
+                                                "_object": 1000042,
+                                                "id": 1000024,
+                                                "parent": {"_object": 1000042, "id": 3255311},
                                                 "sort": 1,
                                                 "title": "Wallpaper"
                                             }
@@ -1203,7 +1205,7 @@ def hero_skill_combo(
                                     },
                                     "dynamic": None,
                                     "id": 3497973,
-                                    "linkId": [3254983, 3255313],
+                                    "linkId": [1000038, 1000024],
                                     "sort": 0,
                                     "updatedAt": 1787915248833,
                                     "updatedUser": "v_zhoujie"
@@ -1236,7 +1238,7 @@ def hero_wallpapers(
         index,
         filters=[
             has_any_of("heroid", [str(hero_id)]),
-            has_any_of("channel", [WALLPAPER_CHANNEL_ID]),
+            has_any_of("channel", [UpstreamProvider.get_int(WALLPAPER_CHANNEL)]),
             where("pictures.resolution", "contain", WALLPAPER_RESOLUTIONS[device]),
         ],
         sorts=[],
@@ -1249,7 +1251,7 @@ def hero_wallpapers(
     path="/heroes/{hero_identifier}/trends",
     name="api.heroes.hero_rate",
     response_model=HeroCollectionResponse,
-    summary="Hero Performance Trends",
+    summary="Hero performance trends",
     description=(
         "Get rate trends for a specific hero by ID or name over a specified time window. "
         "Supports query parameters for rank tier, past days window, pagination, and localization.\n\n"
@@ -1310,7 +1312,7 @@ def hero_wallpapers(
                                         ]
                                     },
                                     "id": 158321,
-                                    "sourceId": 2674709
+                                    "sourceId": 1000030
                                 }
                             ],
                             "total": 1
@@ -1345,7 +1347,7 @@ def hero_rate(
     path="/heroes/{hero_identifier}/relations",
     name="api.heroes.hero_relation",
     response_model=HeroCollectionResponse,
-    summary="Hero Relations",
+    summary="Hero relations",
     description=(
         "Get information about the relations of a specific hero by ID or name. "
         "Supports query parameters for pagination and localization.\n\n"
@@ -1430,7 +1432,7 @@ def hero_relation(
     path="/heroes/{hero_identifier}/counters",
     name="api.heroes.hero_counter",
     response_model=HeroCollectionResponse,
-    summary="Hero Counters",
+    summary="Hero counters",
     description=(
         "Get information about heroes that counter a specific hero by ID or name. "
         "Supports query parameters for rank tier, pagination, and localization.\n\n"
@@ -1565,7 +1567,7 @@ def hero_relation(
                                         ]
                                     },
                                     "id": 103076,
-                                    "sourceId": 2756569
+                                    "sourceId": 1000027
                                 }
                             ],
                             "total": 1
@@ -1593,7 +1595,7 @@ def hero_counter(
     path="/heroes/{hero_identifier}/compatibility",
     name="api.heroes.hero_compatibility",
     response_model=HeroCollectionResponse,
-    summary="Hero Compatibility",
+    summary="Hero compatibility",
     description=(
         "Get compatibility information for a specific hero by ID or name. "
         "Supports query parameters for rank tier, pagination, and localization.\n\n"
@@ -1729,7 +1731,7 @@ def hero_counter(
                                         ]
                                     },
                                     "id": 102938,
-                                    "sourceId": 2756569
+                                    "sourceId": 1000027
                                 }
                             ],
                             "total": 1

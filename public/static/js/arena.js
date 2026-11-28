@@ -1,7 +1,8 @@
 /*
  * Rone Arena: site-wide behaviour shared by every page.
  *   - theme toggle (system / light / dark, remembered per browser)
- *   - mobile navigation drawer
+ *   - mobile navigation drawer and the endpoint search box ("/" or Ctrl K)
+ *   - home page code samples, release filters, footer service status
  *   - player session: JWT cache, navbar state, sign-in / sign-out modals
  *   - copy-to-clipboard buttons, the QR modal on /support, and the GitHub star count
  * Exposes window.ArenaWebAuth for page scripts (the playground).
@@ -108,14 +109,23 @@
 		return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 	}
 
-	// The masthead switch (tablet and up) and the drawer entry (phones).
+	// The masthead icon button (laptop and up) and the drawer entry (below that).
+	function nameThemeButtons() {
+		const label = currentTheme() === "dark" ? "Switch to light theme" : "Switch to dark theme";
+		document.querySelectorAll(".theme-button").forEach((button) => {
+			button.setAttribute("aria-label", label);
+			button.title = label;
+		});
+	}
 	document.querySelectorAll("[data-theme-toggle]").forEach((toggle) => {
 		toggle.addEventListener("click", () => {
 			const next = currentTheme() === "dark" ? "light" : "dark";
 			document.documentElement.dataset.theme = next;
 			storage.set(THEME_KEY, next);
+			nameThemeButtons();
 		});
 	});
+	nameThemeButtons();
 
 	// ------------------------------------------------------------ nav drawer
 
@@ -127,35 +137,204 @@
 		navToggle.textContent = open ? "Close" : "Menu";
 	});
 
-	// ------------------------------------------------------- article contents
+	// ----------------------------------------------------------------- search
 
-	// Marks the section being read in every contents list, and folds the
-	// inline list again after a jump so the text is not pushed down.
-	const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
-	if (tocLinks.length && "IntersectionObserver" in window) {
-		const sections = [...new Set(tocLinks.map((link) => link.hash.slice(1)))]
-			.map((id) => document.getElementById(id))
-			.filter(Boolean);
-		const mark = (id) => {
-			tocLinks.forEach((link) => {
-				if (link.hash === `#${id}`) link.setAttribute("aria-current", "true");
+	// The endpoint list is fetched the first time the box opens, never on page load.
+	const searchDialog = $("search-dialog");
+	const searchInput = $("search-input");
+	const searchResults = $("search-results");
+	let searchIndex = null;
+	let searchShown = [];
+	let searchActive = 0;
+
+	function searchMessage(text) {
+		const line = document.createElement("p");
+		line.className = "palette-message";
+		line.textContent = text;
+		searchResults.replaceChildren(line);
+	}
+
+	function drawSearch() {
+		if (!searchIndex) return;
+		const words = searchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+		searchShown = searchIndex.filter((item) => words.every((word) => `${item.name} ${item.path} ${item.group}`.toLowerCase().includes(word))).slice(0, 20);
+		searchActive = Math.min(searchActive, Math.max(0, searchShown.length - 1));
+		if (!searchShown.length) {
+			searchInput.removeAttribute("aria-activedescendant");
+			searchMessage("No endpoint matches. Try a word like counters, or a league like ph.");
+			return;
+		}
+		const rows = searchShown.map((item, index) => {
+			const link = document.createElement("a");
+			link.href = item.url;
+			link.id = `search-result-${index}`;
+			link.setAttribute("role", "option");
+			link.setAttribute("aria-selected", String(index === searchActive));
+			const method = document.createElement("span");
+			method.className = `method method--${item.method.toLowerCase()}`;
+			method.textContent = item.method;
+			const text = document.createElement("span");
+			const name = document.createElement("strong");
+			name.textContent = item.name;
+			const path = document.createElement("code");
+			path.textContent = item.path;
+			text.append(name, path);
+			const group = document.createElement("span");
+			group.className = "palette-group";
+			group.textContent = item.group;
+			link.append(method, text, group);
+			return link;
+		});
+		searchResults.replaceChildren(...rows);
+		searchInput.setAttribute("aria-activedescendant", `search-result-${searchActive}`);
+		rows[searchActive].scrollIntoView({ block: "nearest" });
+	}
+
+	async function openSearch() {
+		if (!searchDialog || searchDialog.open) return;
+		searchInput.value = "";
+		searchActive = 0;
+		searchDialog.showModal();
+		searchInput.focus();
+		if (!searchIndex) {
+			searchMessage("Loading the endpoints...");
+			try {
+				const response = await fetch("/search-index.json");
+				if (!response.ok) throw new Error(String(response.status));
+				searchIndex = await response.json();
+			} catch {
+				searchMessage("Could not load the endpoint list. Close this and try again.");
+				return;
+			}
+		}
+		drawSearch();
+	}
+
+	document.querySelectorAll("[data-open-search]").forEach((button) => button.addEventListener("click", openSearch));
+	searchInput?.addEventListener("input", () => {
+		searchActive = 0;
+		drawSearch();
+	});
+	searchInput?.addEventListener("keydown", (event) => {
+		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+			event.preventDefault();
+			const step = event.key === "ArrowDown" ? 1 : -1;
+			searchActive = Math.max(0, Math.min(searchShown.length - 1, searchActive + step));
+			drawSearch();
+		} else if (event.key === "Enter" && searchShown[searchActive]) {
+			event.preventDefault();
+			window.location.href = searchShown[searchActive].url;
+		}
+	});
+	searchDialog?.addEventListener("click", (event) => {
+		if (event.target === searchDialog) searchDialog.close();
+	});
+	document.addEventListener("keydown", (event) => {
+		const key = event.key.toLowerCase();
+		const target = event.target;
+		const typing = target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+		const slash = key === "/" && !typing && !event.ctrlKey && !event.metaKey && !event.altKey;
+		const ctrlK = key === "k" && (event.ctrlKey || event.metaKey);
+		if (slash || ctrlK) {
+			event.preventDefault();
+			openSearch();
+		}
+	});
+
+	// ----------------------------------------------- code samples and filters
+
+	document.querySelectorAll("[data-samples]").forEach((box) => {
+		box.querySelectorAll("[data-sample]").forEach((tab) => {
+			tab.addEventListener("click", () => {
+				box.querySelectorAll("[data-sample]").forEach((other) => {
+					other.classList.toggle("is-active", other === tab);
+					other.setAttribute("aria-selected", String(other === tab));
+				});
+				box.querySelectorAll("[data-sample-panel]").forEach((panel) => {
+					panel.classList.toggle("hidden", panel.dataset.samplePanel !== tab.dataset.sample);
+				});
+			});
+		});
+	});
+
+	// /whats-new: show one type of change; releases and months with none of it fold away.
+	const filterButtons = [...document.querySelectorAll("[data-filter]")];
+	filterButtons.forEach((button) => {
+		button.addEventListener("click", () => {
+			const kind = button.dataset.filter;
+			filterButtons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+			let shown = 0;
+			let month = null;
+			let monthHasOne = false;
+			const closeMonth = () => month?.classList.toggle("hidden", !monthHasOne);
+			document.querySelectorAll("[data-releases] > *").forEach((node) => {
+				if (node.hasAttribute("data-month")) {
+					closeMonth();
+					month = node;
+					monthHasOne = false;
+				} else if (node.hasAttribute("data-release")) {
+					let any = false;
+					node.querySelectorAll("[data-kind]").forEach((item) => {
+						const match = kind === "all" || item.dataset.kind === kind;
+						item.classList.toggle("hidden", !match);
+						any ||= match;
+					});
+					const visible = kind === "all" || any;
+					node.classList.toggle("hidden", !visible);
+					monthHasOne ||= visible;
+					shown += visible ? 1 : 0;
+				}
+			});
+			closeMonth();
+			document.querySelector("[data-release-empty]")?.classList.toggle("hidden", shown > 0);
+		});
+	});
+
+	// Guides: mark the step being read in the list beside the text.
+	const stepLinks = [...document.querySelectorAll("[data-step-link]")];
+	if (stepLinks.length) {
+		const steps = stepLinks.map((link) => document.getElementById(link.hash.slice(1))).filter(Boolean);
+		let waiting = false;
+		const markStep = () => {
+			waiting = false;
+			// The last step whose top has passed the upper third of the screen; the last one at the page end.
+			const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+			let current = steps[0];
+			steps.forEach((step) => {
+				if (step.getBoundingClientRect().top <= window.innerHeight / 3) current = step;
+			});
+			if (atEnd) current = steps[steps.length - 1];
+			stepLinks.forEach((link) => {
+				if (link.hash === `#${current.id}`) link.setAttribute("aria-current", "true");
 				else link.removeAttribute("aria-current");
 			});
 		};
-		const observer = new IntersectionObserver(
-			(entries) => {
-				const visible = entries.filter((entry) => entry.isIntersecting);
-				if (visible.length) mark(visible[0].target.id);
-			},
-			{ rootMargin: "-20% 0px -70% 0px" },
-		);
-		sections.forEach((section) => observer.observe(section));
-		tocLinks.forEach((link) =>
-			link.addEventListener("click", () => {
-				link.closest("details")?.removeAttribute("open");
-			}),
-		);
+		window.addEventListener("scroll", () => {
+			if (!waiting) {
+				waiting = true;
+				requestAnimationFrame(markStep);
+			}
+		}, { passive: true });
+		markStep();
 	}
+
+	// On narrow screens the section tabs scroll sideways; keep the current one in view.
+	const currentTab = document.querySelector(".subnav-tabs [aria-current='page']");
+	if (currentTab) {
+		const strip = currentTab.parentElement;
+		const left = currentTab.offsetLeft - strip.offsetLeft;
+		if (left + currentTab.offsetWidth > strip.clientWidth) strip.scrollLeft = left - 24;
+	}
+
+	// --------------------------------------------------------- service status
+
+	// The footer says what /api says; if the scripts had to switch hosts, it says that.
+	window.addEventListener("arena:api-fallback", () => {
+		document.querySelectorAll("[data-service-status]").forEach((node) => {
+			node.dataset.state = "limited";
+			node.textContent = "Answering from the other host";
+		});
+	});
 
 	// ---------------------------------------------------------------- session
 
@@ -351,7 +530,7 @@
 
 	function openSignIn() {
 		if (!modals.signin) {
-			window.location.href = "/web/user/auth/send-vc";
+			window.location.href = "/docs/user/auth/send-vc";
 			return;
 		}
 		setCodeStepReady(false);

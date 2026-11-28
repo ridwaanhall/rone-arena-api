@@ -351,31 +351,31 @@ def test_standings_tools_are_documented_in_the_playground() -> None:
 
 
 def test_standings_page_renders_with_its_script_and_nav_link() -> None:
-    response = client.get("/tools/standings")
+    response = client.get("/esports/simulator")
 
     assert response.status_code == 200
     assert "<h1>Standings simulator</h1>" in response.text
     assert "/static/js/standings.js?v=" in response.text
     assert 'data-api-base="' in response.text
-    assert 'href="/tools/standings"' in response.text
+    assert 'href="/esports/simulator"' in response.text
     assert "—" not in response.text.split("<main")[1]
 
 
 def test_standings_page_is_in_the_sitemap_and_llms_txt() -> None:
-    assert "/tools/standings</loc>" in client.get("/sitemap.xml").text
-    assert "(https://arena.rone.dev/tools/standings.md)" in client.get("/llms.txt").text
+    assert "/esports/simulator</loc>" in client.get("/sitemap.xml").text
+    assert "(https://arena.rone.dev/esports/simulator.md)" in client.get("/llms.txt").text
     assert "## Rules" in client.get("/llms-full.txt").text
 
 
 def test_standings_markdown_documents_the_rules_and_both_endpoints() -> None:
-    text = client.get("/tools/standings.md").text
+    text = client.get("/esports/simulator.md").text
 
     assert text.startswith("# Standings simulator")
     assert "net game wins" in text and "head-to-head" in text
-    assert "/web/esports/{league}/standings/simulate.md" in text
-    assert "/web/esports/standings/calculate.md" in text
-    assert client.get("/web/esports/standings/calculate.md").status_code == 200
-    assert "\"eliminated\": 3" in client.get("/web/esports/standings/calculate.md").text
+    assert "/docs/esports/{league}/standings/simulate.md" in text
+    assert "/docs/esports/standings/calculate.md" in text
+    assert client.get("/docs/esports/standings/calculate.md").status_code == 200
+    assert "\"eliminated\": 3" in client.get("/docs/esports/standings/calculate.md").text
 
 
 # ---- playoff probability
@@ -480,5 +480,5 @@ def test_endpoint_accepts_the_model_and_simulation_count() -> None:
 
 
 def test_the_page_and_markdown_explain_the_probability() -> None:
-    assert "Playoffs</th>" in client.get("/tools/standings").text
-    assert "playoff_probability" in client.get("/tools/standings.md").text
+    assert "Playoffs</th>" in client.get("/esports/simulator").text
+    assert "playoff_probability" in client.get("/esports/simulator.md").text

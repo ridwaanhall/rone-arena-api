@@ -3,7 +3,7 @@
 ## Project Purpose
 - This repository provides an unofficial, community-maintained FastAPI service for Mobile Legends: Bang Bang game data. The brand is "Rone Arena"; the game name is only ever used descriptively.
 - API surface includes five main groups: `user`, `heroes`, `academy`, `addon`, and `esports`.
-- It also includes a `/web` demo interface that mirrors API operations.
+- It also includes a website with `/docs` request forms that mirror the API operations, esports pages and guides.
 
 ## High-Level Structure
 - API app entrypoint: `app/main.py`
@@ -31,19 +31,9 @@
 - Prefer non-breaking changes; avoid modifying endpoint contracts unless requested.
 
 ## Web Interface Behavior
-- Base web route: `/web`
-- Group routes:
-  - `/web/user`
-  - `/web/heroes`
-  - `/web/academy`
-  - `/web/addon`
-  - `/web/esports`
-- Detail route pattern: `/web/{group}/{endpoint_path}`
-- UI design direction:
-  - Black background
-  - Border-defined cards (avoid filled bright panels)
-  - Good mobile support and overflow safety
-  - Custom scrollbars styled consistently for both axes
+- Docs routes: `/docs`, `/docs/{group}`, `/docs/{group}/{endpoint_path}` (old `/web` addresses redirect)
+- Other pages: `/esports`, `/esports/{league}`, `/esports/simulator`, `/guides`, `/whats-new`, `/showcase`, `/support`
+- UI design direction: see `src/app/web/CLAUDE.md`.
 
 ## Auth and Caching Rules
 - User login (`/api/user/auth/login`) stores JWT in browser cache for 1 day.

@@ -17,7 +17,7 @@ from playwright.sync_api import sync_playwright
 
 # The five tiers from src/app/web/CLAUDE.md (width, height).
 TIERS = {"mobile": (390, 844), "tablet": (768, 1024), "laptop": (1280, 800), "monitor": (1440, 900), "extra": (1920, 1080)}
-DEFAULT_PAGES = ["/", "/web/heroes", "/showcase", "/tools/standings", "/patch-notes", "/blog"]
+DEFAULT_PAGES = ["/", "/docs/heroes", "/showcase", "/esports/simulator", "/whats-new", "/guides"]
 
 
 def chromium_path() -> str | None:

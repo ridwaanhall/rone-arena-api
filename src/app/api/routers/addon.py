@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/addon", tags=["addon"])
     path="/win-rate-calculator",
     name="api.addon.win_rate_calculator",
     response_model=AddonWinRateResponse,
-    summary="Win Rate Calculator for Consecutive Wins",
+    summary="Wins needed for a target win rate",
     description=(
         "Calculate the number of consecutive wins required to reach a target win rate "
         "based on current matches and current win rate.\n\n"
@@ -124,7 +124,7 @@ def win_rate(
     path="/ip",
     name="api.addon.ip_location",
     response_model=AddonIpResponse,
-    summary="Check IP address location details",
+    summary="Look up your IP location",
     description=(
         "Retrieves geographic information associated with a given IP address. "
         "No parameters required.\n\n"
@@ -173,4 +173,4 @@ def ip(request: Request) -> object:
         client_ip = None
     elif client_ip:
         client_ip = as_ipv4(client_ip)
-    return fetch_ip_get("c/ip", client_ip)
+    return fetch_ip_get("ip_lookup", client_ip)

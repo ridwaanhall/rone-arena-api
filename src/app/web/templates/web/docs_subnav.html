@@ -1,0 +1,13 @@
+<div class="subnav">
+	<div class="wrap subnav-row">
+		<nav class="subnav-tabs" aria-label="API groups">
+			<a href="/docs"{% if not current_group %} aria-current="page"{% endif %}>Overview</a>
+			{% for group in groups %}
+				<a href="/docs/{{ group }}"{% if current_group == group %} aria-current="page"{% endif %}>{{ group_meta[group]["title"] }} <span class="count">{{ group_counts[group] }}</span></a>
+			{% endfor %}
+			<a href="/api/docs">Swagger UI</a>
+			<a href="/api/redoc">ReDoc</a>
+		</nav>
+		<button id="user-signin-button" type="button" class="button button--small">Sign In</button>
+	</div>
+</div>

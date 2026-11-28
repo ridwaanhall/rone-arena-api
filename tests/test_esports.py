@@ -1193,7 +1193,7 @@ def test_upstream_hosts_and_secret_never_appear_in_the_repository() -> None:
 
 
 def _rendered() -> list[str]:
-    pages = [client.get(url).text for url in ("/api/openapi.json", "/web/esports", "/", "/llms.txt", "/tools/standings")]
+    pages = [client.get(url).text for url in ("/api/openapi.json", "/docs/esports", "/", "/llms.txt", "/esports/simulator", "/esports", "/guides", "/whats-new")]
     pages.append(json.dumps(client.get("/api").json()))
     pages += [
         client.get(f"/api/esports/{path}").text

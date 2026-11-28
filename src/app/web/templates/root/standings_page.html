@@ -1,5 +1,7 @@
 {% extends "layout.html" %}
 
+{% block subnav %}{% include "partials/esports_subnav.html" %}{% endblock %}
+
 {% block content %}
 <header class="page-head">
 	<h1>Standings simulator</h1>
@@ -124,8 +126,8 @@
 			percentage point, and it changes as soon as you change a result. Clinched teams show 100.00% and eliminated teams 0.00%.
 		</p>
 		<p>
-			The same calculator is available as an API: <a href="/web/esports/{league}/standings/simulate">simulate a league</a> and
-			<a href="/web/esports/standings/calculate">calculate a custom league</a>.
+			The same calculator is available as an API: <a href="/docs/esports/{league}/standings/simulate">simulate a league</a> and
+			<a href="/docs/esports/standings/calculate">calculate a custom league</a>.
 		</p>
 	</div>
 </section>

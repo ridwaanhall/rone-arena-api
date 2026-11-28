@@ -112,7 +112,10 @@
 			return { response: await fetch(primaryUrl, init), host: new URL(primaryUrl).host, fellBack: false };
 		}
 		const backupUrl = backup + tail;
-		const done = (result, address, fellBack) => ({ response: result.response, host: new URL(address).host, fellBack });
+		const done = (result, address, fellBack) => {
+			if (fellBack) window.dispatchEvent(new CustomEvent("arena:api-fallback"));
+			return { response: result.response, host: new URL(address).host, fellBack };
+		};
 
 		if (Date.now() < readUntil()) {
 			const sticky = await attempt(backupUrl, init);

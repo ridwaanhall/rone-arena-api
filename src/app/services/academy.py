@@ -4,33 +4,34 @@ from typing import Any
 
 from app.core import config
 from app.core.http import UpstreamHeaderBuilder, request_json
-from app.core.security import BasePathProvider
+from app.core.security import BasePathProvider, UpstreamProvider
 from app.services.source import post_source
 from app.utils.client_ip import get_bound_client_ip
 
-# Upstream source IDs under the academy base path.
-ACADEMY_POSTS = "2718124"  # form items: patch notes and community recommendations
-ACADEMY_HEROES = "2766683"
-ACADEMY_ROLES = "2740642"
-ACADEMY_EQUIPMENT = "2775075"
-ACADEMY_EQUIPMENT_EXPANDED = "2713995"
-ACADEMY_SPELLS = "2718122"
-ACADEMY_EMBLEMS = "2718121"
-ACADEMY_RANKS = "3210596"
-ACADEMY_HERO_STATS = "2755183"
-ACADEMY_WIN_RATE_TIMELINE = "2777027"
-ACADEMY_BUILDS = "2776688"
-ACADEMY_MATCHUPS = "2777391"  # counters (camp_type 0) and teammates (camp_type 1)
-ACADEMY_TRENDS_BY_DAYS = {"7": "2755185", "15": "2755186", "30": "2755187"}
+# Names looked up in `UpstreamProvider`.
+ACADEMY_POSTS = "academy_posts"  # form items: patch notes and community recommendations
+ACADEMY_HEROES = "academy_heroes"
+ACADEMY_ROLES = "academy_roles"
+ACADEMY_EQUIPMENT = "academy_equipment"
+ACADEMY_EQUIPMENT_EXPANDED = "academy_equipment_expanded"
+ACADEMY_SPELLS = "academy_spells"
+ACADEMY_EMBLEMS = "academy_emblems"
+ACADEMY_RANKS = "academy_ranks"
+ACADEMY_HERO_STATS = "academy_hero_stats"
+ACADEMY_WIN_RATE_TIMELINE = "academy_win_rate_timeline"
+ACADEMY_BUILDS = "academy_builds"
+ACADEMY_MATCHUPS = "academy_matchups"  # counters (camp_type 0) and teammates (camp_type 1)
+ACADEMY_TRENDS_BY_DAYS = {days: f"academy_trends_{days}d" for days in ("7", "15", "30")}
 
-# Form and object IDs that scope ACADEMY_POSTS queries.
-RECOMMENDED_FORM_ID = 2737553
-PATCH_NOTES_FORM_ID = 2777742
-POSTS_OBJECT_ID = 2675413
+# Form and object numbers that scope ACADEMY_POSTS and hero catalog queries.
+RECOMMENDED_FORM = "academy_recommended_form"
+PATCH_NOTES_FORM = "academy_patch_notes_form"
+POSTS_OBJECT = "academy_posts_object"
+CATALOG_OBJECT = "academy_catalog_object"
 
 
-def fetch_academy_post(source_id: str, payload: dict[str, Any], lang: str) -> Any:
-    return post_source(BasePathProvider.get_base_path_academy(), source_id, payload, lang)
+def fetch_academy_post(source: str, payload: dict[str, Any], lang: str) -> Any:
+    return post_source(BasePathProvider.get_base_path_academy(), UpstreamProvider.get(source), payload, lang)
 
 
 def fetch_ratings(lang: str, subject: str | None = None) -> Any:

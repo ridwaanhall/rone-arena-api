@@ -90,11 +90,3 @@ def test_openapi_examples_show_proxied_images() -> None:
 
     assert "https://akmweb.youngjoygame.com" not in text
     assert "wsrv.nl/?url=https%3A%2F%2Fakmweb.youngjoygame.com" in text
-
-
-def test_web_pages_serve_no_unproxied_images() -> None:
-    page = client.get("/blog/rone-arena-1-1-0-release-notes").text
-
-    assert 'src="https://arena.rone.dev/images' not in page
-    assert 'src="/images' not in page
-    assert "wsrv.nl/?url=https%3A%2F%2Farena.rone.dev%2Fimages%2Fblog%2F" in page

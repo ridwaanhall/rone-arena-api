@@ -1,4 +1,6 @@
-"""Plain-language patch notes shown on /patch-notes, newest release first.
+"""Plain-language release notes, newest release first.
+
+They are shown on /whats-new and become the body of each GitHub Release (`.github/scripts/release_notes.py`).
 
 Write for people who do not code: short points, everyday words, what changed for them.
 A section with no points is left out. The newest entry must match `PROJECT_VERSION`
@@ -17,6 +19,29 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 )
 
 PATCH_NOTES: list[dict[str, Any]] = [
+    {
+        "version": "1.8.0",
+        "date": "2026-11-28",
+        "summary": "A new look for the website, step by step guides, and a What's new page.",
+        "new": [
+            "Search any endpoint from any page with the / key or Ctrl K.",
+            "An Esports page with league tabs, standings and this week's matches.",
+            "Guides with marked pictures that show how to use the docs pages and Swagger.",
+            "What's new replaces Patch notes and stays in step with GitHub Releases.",
+            "Each page now has its own picture when you share its link.",
+        ],
+        "improved": [
+            "A simpler top bar and footer, with the service status at the bottom of every page.",
+            "On wide screens the answer now sits beside the request form.",
+            "The donation goal shows under the top bar: 500 US dollars a month.",
+            "Plainer names for every endpoint.",
+            "In a guide, the list of steps stays beside the text while you scroll.",
+            "Search engines get clearer information about every page.",
+        ],
+        "removed": [
+            "The old blog. Its links now open Guides or What's new.",
+        ],
+    },
     {
         "version": "1.7.6",
         "date": "2026-11-15",

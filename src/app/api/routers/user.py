@@ -9,6 +9,7 @@ from app.api.params import HeroIdentifier, Lang
 from app.core.enums import LanguageEnum, VisibilityEnum
 from app.core.exceptions import AppError
 from app.core.http import UpstreamHeaderBuilder
+from app.core.security import UpstreamProvider
 from app.schemas.user import (
     UserAuthSimpleResponse,
     UserFriendsResponse,
@@ -52,19 +53,19 @@ def _page(*, last_cursor: int | None, **params: Any) -> dict[str, Any]:
 
 
 def _battle_report(
-    path: str, jwt: str, lang: str, params: dict[str, Any] | None = None, *, method: str = "GET"
+    route: str, jwt: str, lang: str, params: dict[str, Any] | None = None, *, method: str = "GET", suffix: str = ""
 ) -> dict[str, Any]:
     """Call a battle-report endpoint as the signed-in player."""
     headers = UpstreamHeaderBuilder.get_user_header(lang=lang, x_token=jwt)
     fetch = fetch_user_actgateway_post if method == "POST" else fetch_user_actgateway
-    return _checked(fetch(path, headers, params or {}))
+    return _checked(fetch(route, headers, params or {}, suffix))
 
 
 @router.post(
     path="/auth/send-vc",
     name="api.user.send_verification_code",
     response_model=UserAuthSimpleResponse,
-    summary="Send Verification Code",
+    summary="Send a sign-in code",
     description=(
         "Send an in-game verification code to the player's account, valid for 5 mins. "
         "This endpoint is part of the authentication flow and is used to validate ownership of a game account.\n\n"
@@ -100,14 +101,14 @@ def send_vc(
         "roleId": body.role_id,
         "zoneId": body.zone_id,
     }
-    return fetch_user_post("base/sendVc", headers, payload)
+    return fetch_user_post("auth_send_code", headers, payload)
 
 
 @router.post(
     path="/auth/login",
     name="api.user.login",
     response_model=UserLoginResponse,
-    summary="Login with Verification Code",
+    summary="Sign in with the code",
     description=(
         "Authenticate the player using a verification code to obtain a JWT and session token. "
         "This endpoint completes the account login flow, establishes a secure session, and enables authorized access "
@@ -163,14 +164,14 @@ def login(
         "referer": "academy",
         "type": "web",
     }
-    return fetch_user_post("base/login", headers, payload)
+    return fetch_user_post("auth_login", headers, payload)
 
 
 @router.post(
     path="/auth/logout",
     name="api.user.logout",
     response_model=UserAuthSimpleResponse,
-    summary="Logout",
+    summary="Sign out",
     description=(
         "Invalidate the player's session using the JWT obtained from `/api/user/auth/login`. "
         "This endpoint terminates the current authenticated session, ensuring that the JWT can no longer be used "
@@ -202,14 +203,14 @@ def login(
 def logout(
     jwt: UserJwt,
 ) -> object:
-    return fetch_user_post("base/logout", UpstreamHeaderBuilder.get_user_header(jwt=jwt), {})
+    return fetch_user_post("auth_logout", UpstreamHeaderBuilder.get_user_header(jwt=jwt), {})
 
 
 @router.get(
     path="/info",
     name="api.user.info",
     response_model=UserInfoResponse,
-    summary="User Info",
+    summary="Your profile",
     description=(
         "Retrieve the authenticated player's base profile information using a valid JWT. "
         "Supports query parameter for localization (`lang`). Requires an Authorization header "
@@ -258,15 +259,20 @@ def user_info(
     jwt: UserJwt,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    headers = UpstreamHeaderBuilder.get_user_header(lang=lang, x_actid="2728785", x_appid="2713644", jwt=jwt)
-    return _checked(fetch_user_post("base/getBaseInfo", headers, {}))
+    headers = UpstreamHeaderBuilder.get_user_header(
+        lang=lang,
+        x_actid=UpstreamProvider.get("user_info_activity"),
+        x_appid=UpstreamProvider.get("user_info_app"),
+        jwt=jwt,
+    )
+    return _checked(fetch_user_post("user_info", headers, {}))
 
 
 @router.get(
     path="/stats",
     name="api.user.stats",
     response_model=UserStatsResponse,
-    summary="User Statistics",
+    summary="Your statistics",
     description=(
         "Retrieve the authenticated player's overall statistics using a valid JWT. "
         "Supports query parameter for localization (`lang`). Requires an Authorization header "
@@ -430,14 +436,14 @@ def user_stats(
     jwt: UserJwt,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/stats", jwt, lang)
+    return _battle_report("user_stats", jwt, lang)
 
 
 @router.get(
     path="/privacy/settings",
     name="api.user.privacy_settings",
     response_model=UserPrivacySettingsResponse,
-    summary="User Privacy Settings",
+    summary="Your privacy settings",
     description=(
         "Retrieve the authenticated player's privacy settings using a valid JWT. "
         "Supports query parameter for localization (`lang`). Requires an Authorization header "
@@ -474,14 +480,14 @@ def user_privacy_settings(
     jwt: UserJwt,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/privacy/settings", jwt, lang)
+    return _battle_report("user_privacy", jwt, lang)
 
 
 @router.post(
     path="/privacy/settings",
     name="api.user.update_privacy_settings",
     response_model=UserPrivacySettingsResponse,
-    summary="Update User Privacy Settings",
+    summary="Update your privacy settings",
     description=(
         "Update the authenticated player's privacy settings using a valid JWT. "
         "Supports query parameter for localization (`lang`). Requires an Authorization header "
@@ -528,14 +534,14 @@ def user_update_privacy_settings(
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
     params = {"privacy": 1 if visibility == VisibilityEnum.VISIBLE else 2}
-    return _battle_report("battlereport/privacy/settings", jwt, lang, params, method="POST")
+    return _battle_report("user_privacy", jwt, lang, params, method="POST")
 
 
 @router.get(
     path="/season",
     name="api.user.season",
     response_model=UserSeasonResponse,
-    summary="User Season List",
+    summary="Your season list",
     description=(
         "Retrieve the authenticated player's season information using a valid JWT. "
         "Supports query parameter for localization (`lang`). Requires an Authorization header "
@@ -575,14 +581,14 @@ def user_season(
     jwt: UserJwt,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/season/list", jwt, lang)
+    return _battle_report("user_seasons", jwt, lang)
 
 
 @router.get(
     path="/matches",
     name="api.user.matches",
     response_model=UserMatchesResponse,
-    summary="User Matches",
+    summary="Your matches",
     description=(
         "Retrieve the authenticated player's recent matches information using a valid JWT. "
         "Supports query parameters for season filtering, pagination, and localization. Requires an Authorization header "
@@ -694,14 +700,14 @@ def user_matches(
     ] = None,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/matches/recent", jwt, lang, _page(sid=sid, limit=limit, last_cursor=last_cursor))
+    return _battle_report("user_recent_matches", jwt, lang, _page(sid=sid, limit=limit, last_cursor=last_cursor))
 
 
 @router.get(
     path="/matches/{match_id}",
     name="api.user.match_details",
     response_model=UserMatchDetailsResponse,
-    summary="User Match Details",
+    summary="Your match details",
     description=(
         "Retrieve the authenticated player's detailed match information using a valid JWT. "
         "Supports query parameters for season filtering and localization. Requires an Authorization header "
@@ -829,14 +835,14 @@ def user_match_details(
     ],
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report(f"battlereport/matches/{match_id}", jwt, lang, {"sid": sid})
+    return _battle_report("user_match", jwt, lang, {"sid": sid}, suffix=f"/{match_id}")
 
 
 @router.get(
     path="/heroes/frequent",
     name="api.user.frequent_heroes",
     response_model=UserFrequentHeroesResponse,
-    summary="User Frequent Heroes",
+    summary="Your frequent heroes",
     description=(
         "Retrieve the authenticated player's frequent heroes information using a valid JWT. "
         "Supports query parameters for season filtering, pagination, and localization. Requires an Authorization header "
@@ -942,14 +948,14 @@ def user_frequent_heroes(
     ] = None,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/heros/frequent", jwt, lang, _page(sid=sid, limit=limit, last_cursor=last_cursor))
+    return _battle_report("user_frequent_heroes", jwt, lang, _page(sid=sid, limit=limit, last_cursor=last_cursor))
 
 
 @router.get(
     path="/matches/hero/{hero_identifier}",
     name="api.user.matches_by_hero",
     response_model=UserMatchesByHeroResponse,
-    summary="User Matches by Hero",
+    summary="Your matches by hero",
     description=(
         "Retrieve the authenticated player's recent matches filtered by a specific hero using a valid JWT. "
         "Supports query parameters for season filtering, pagination, and localization. Requires an Authorization header "
@@ -1098,14 +1104,14 @@ def user_matches_by_hero(
 ) -> object:
     hero_id = require_hero_id(hero_identifier, lang)
     params = _page(hid=hero_id, sid=sid, limit=limit, last_cursor=last_cursor)
-    return _battle_report("battlereport/hero/matches", jwt, lang, params)
+    return _battle_report("user_hero_matches", jwt, lang, params)
 
 
 @router.get(
     path="/friends",
     name="api.user.friends",
     response_model=UserFriendsResponse,
-    summary="User Friends",
+    summary="Your friends",
     description=(
         "Retrieve the authenticated player's friends information using a valid JWT. "
         "Supports query parameters for season filtering and localization. Requires an Authorization header "
@@ -1184,4 +1190,4 @@ def user_friends(
     ],
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/friends", jwt, lang, {"sid": sid})
+    return _battle_report("user_friends", jwt, lang, {"sid": sid})

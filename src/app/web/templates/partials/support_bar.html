@@ -1,0 +1,9 @@
+{# Shown directly under the top bar on every page. No close button on purpose. #}
+<aside class="support-bar" aria-label="Support the project">
+	<div class="wrap support-bar-row">
+		<svg class="support-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg>
+		<p><span class="support-long">Rone Arena is free and runs on donations: </span><span class="mono">{{ donation.now_text }}</span> of <span class="mono">{{ donation.target_text }}</span> this {{ donation.period }}</p>
+		<meter min="0" max="{{ donation.target }}" value="{{ donation.now }}" aria-label="{{ donation.now_text }} of {{ donation.target_text }} raised this {{ donation.period }}"></meter>
+		<a href="/support">Support</a>
+	</div>
+</aside>

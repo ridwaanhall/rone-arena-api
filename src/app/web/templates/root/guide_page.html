@@ -1,0 +1,60 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<article class="guide">
+	<header class="guide-head">
+		<nav class="crumbs" aria-label="Breadcrumb">
+			<ol>
+				<li><a href="/guides">Guides</a></li>
+				<li aria-current="page">{{ guide.title }}</li>
+			</ol>
+		</nav>
+		<h1>{{ guide.title }}</h1>
+		<p class="lede">{{ guide.summary }}</p>
+		<p class="meta">{{ guide.minutes }} min read · {{ guide.topic }} · Updated <time datetime="{{ guide.updated }}">{{ guide.updated | long_date }}</time></p>
+	</header>
+
+	{# Above the steps on narrow screens; a column on the right that stays in view on wide ones. #}
+	<aside class="contents">
+		<nav aria-label="Steps in this guide">
+			<h2>Steps</h2>
+			<ol>
+				{% for step in guide.steps %}<li><a href="#step-{{ loop.index }}" data-step-link>{{ step.heading }}</a></li>{% endfor %}
+			</ol>
+		</nav>
+	</aside>
+
+	<div class="guide-body">
+		{% for step in guide.steps %}
+			<section class="guide-step" id="step-{{ loop.index }}">
+				<h2><span class="step-number">{{ loop.index }}</span> {{ step.heading }}</h2>
+				{% for paragraph in step.body %}<p>{{ paragraph }}</p>{% endfor %}
+
+				{% if step.image %}
+					{% set size = image_sizes[step.image] %}
+					<figure>
+						{# Served from the site itself, not the image proxy: re-encoding would blur the text in a screenshot. #}
+						<a href="/images/guides/{{ step.image }}.png" target="_blank" rel="noopener">
+							<img src="/images/guides/{{ step.image }}.png" alt="{{ step.alt }}" width="{{ size[0] }}" height="{{ size[1] }}" loading="lazy" decoding="async" />
+						</a>
+						<figcaption>Select the picture to open it full size.</figcaption>
+					</figure>
+					{% if step.marks %}
+						<ol class="marks">
+							{% for name, text in step.marks %}<li><strong>{{ name }}</strong> {{ text }}</li>{% endfor %}
+						</ol>
+					{% endif %}
+				{% endif %}
+
+				{% if step.code %}<pre class="code">{{ step.code }}</pre>{% endif %}
+				{% if step.note %}<p class="note note--ink">{{ step.note }}</p>{% endif %}
+			</section>
+		{% endfor %}
+
+		<p class="article-end">
+			<a href="/guides" class="link">All guides</a>
+			<a href="/guides/{{ next_guide.slug }}" class="link">Next: {{ next_guide.title }}</a>
+		</p>
+	</div>
+</article>
+{% endblock %}

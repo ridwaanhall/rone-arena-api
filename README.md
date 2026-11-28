@@ -6,8 +6,6 @@
 ![Python](https://img.shields.io/badge/Python-3.12+-blue?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 
-![Landing Page](public/images/blog/landing-page-v3.2.2.webp)
-
 Rone Arena is an unofficial, community-maintained data API for the game **Mobile Legends: Bang Bang**.
 It provides access to hero analytics, in-game performance data, academy resources, player endpoints, and utility tools. It is designed with a consistent RESTful structure, supports flexible hero identifiers (ID or name), and delivers standardized responses for seamless integration into applications, dashboards, analytics systems, and internal tooling.
 
@@ -25,31 +23,32 @@ It provides access to hero analytics, in-game performance data, academy resource
 ## Features
 
 - **Public REST API for game data**: user, heroes, academy, addon, and esports (professional league data) service groups
-- **Web playground for all endpoints**: form-driven execution at `/web/*`
+- **Docs pages for all endpoints**: form-driven requests at `/docs`, searchable with `/` or Ctrl K
 - **Flexible hero identifier support**: hero ID or hero name (including compact slug-like names)
 - **Readable response views**: switch between Key-Value and Key-As-Header table modes
 - **Language snippets**: curl, python, javascript, go, node, php, java, csharp
 - **Copy helpers**: copy snippet, copy response, copy JWT from signed-in menu
 - **Auth modal flow for user endpoints**: Send VC + Login in one popup
 - **JWT-aware navbar state**: profile photo, username, country, roleId(zoneId), sign out
-- **Tutorial & blog pages**: step-by-step guides with SEO-ready detail pages
+- **Guides**: step by step walkthroughs with marked pictures, at `/guides`
+- **Esports pages**: league standings, matches and a standings simulator, at `/esports`
 - **OpenAPI-first docs**: Swagger UI, ReDoc, and OpenAPI JSON
 
 ## Documentation
 
 | Title | Link | Description |
 | --- | --- | --- |
-| Website Home | [arena.rone.dev](https://arena.rone.dev) | Main landing page with quick access to Demo Website and API Docs. |
-| Tutorial and Blog | [arena.rone.dev/blog](https://arena.rone.dev/blog) | Guides, tutorials, and release/changelog posts. |
-| Web Playground | [arena.rone.dev/web](https://arena.rone.dev/web) | Interactive endpoint workspace for executing API requests from browser forms. |
+| Website Home | [arena.rone.dev](https://arena.rone.dev) | Main landing page with quick access to the docs and esports pages. |
+| Docs | [arena.rone.dev/docs](https://arena.rone.dev/docs) | Every endpoint with a request form, readable answers and code snippets. |
+| Guides | [arena.rone.dev/guides](https://arena.rone.dev/guides) | How to use the docs pages, Swagger UI and the API, with marked pictures. |
+| What's new | [arena.rone.dev/whats-new](https://arena.rone.dev/whats-new) | Release notes, synced with GitHub Releases. |
 | Swagger UI | [arena.rone.dev/api/docs](https://arena.rone.dev/api/docs) | OpenAPI-powered docs with live request execution and authorization support. |
 | ReDoc | [arena.rone.dev/api/redoc](https://arena.rone.dev/api/redoc) | Alternative API documentation view optimized for reference reading. |
 | OpenAPI JSON | [arena.rone.dev/api/openapi.json](https://arena.rone.dev/api/openapi.json) | Raw OpenAPI schema for tooling, SDK generation, and integrations. |
 
 ### Web Interface Highlights
 
-- Home page provides two entry points: **Open Demo Website** and **Open API Docs**
-- Demo Website (`/web/*`) is recommended for most usage and exploration
+- Docs pages (`/docs`) are recommended for most usage and exploration; Swagger UI stays at `/api/docs`
 - Sign In modal supports **Send VC** then **Login with VC** (same role/zone fields, VC expires in 5 minutes)
 - Signed-in menu shows profile details and **Copy JWT** for quick docs authorization
 - Endpoint cards include request forms, snippets, readable/JSON responses, and copy actions
@@ -62,14 +61,12 @@ It provides access to hero analytics, in-game performance data, academy resource
 
 ```txt
 https://arena.rone.dev/                 # Landing page
-https://arena.rone.dev/blog             # Tutorial and blog list
-https://arena.rone.dev/blog/{slug}      # Blog detail page
-https://arena.rone.dev/web              # Web interface (redirects to /web/user)
-https://arena.rone.dev/web/user         # User endpoints playground
-https://arena.rone.dev/web/heroes       # Hero endpoints playground
-https://arena.rone.dev/web/academy      # Academy endpoints playground
-https://arena.rone.dev/web/addon        # Addon endpoints playground
-https://arena.rone.dev/web/esports      # Esports endpoints playground
+https://arena.rone.dev/docs             # Docs overview
+https://arena.rone.dev/docs/{group}     # heroes, academy, esports, user, addon
+https://arena.rone.dev/esports          # League standings and matches
+https://arena.rone.dev/esports/simulator # Standings simulator
+https://arena.rone.dev/guides           # Guides
+https://arena.rone.dev/whats-new        # Release notes
 https://arena.rone.dev/api              # API index/status
 https://arena.rone.dev/api/docs         # Swagger UI
 https://arena.rone.dev/api/redoc        # ReDoc
@@ -91,7 +88,7 @@ A TypeScript/JavaScript alternative is available on npm as `mlbb-sdk`.
 Full endpoint lists, operation summaries, and request/response schemas are always available in:
 
 - `https://arena.rone.dev/api/docs` (Swagger UI)
-- `https://arena.rone.dev/web` (interactive web endpoint explorer)
+- `https://arena.rone.dev/docs` (request forms for every endpoint)
 
 This ensures API coverage documentation stays up to date with every release without maintaining manual endpoint lists in README.
 

@@ -6,6 +6,8 @@ from xml.etree import ElementTree
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.security import UpstreamProvider
+from app.services.heroes import HERO_WALLPAPERS, WALLPAPER_CHANNEL
 from app.main import app
 
 
@@ -34,11 +36,13 @@ def test_docs_auth_script_route_removed() -> None:
     assert response.status_code == 404
 
 
-def test_api_docs_redirects_to_swagger() -> None:
+def test_docs_is_the_overview_and_swagger_keeps_its_address() -> None:
     response = client.get("/docs", follow_redirects=False)
 
-    assert response.status_code == 307
-    assert response.headers["location"] == "/api/docs"
+    assert response.status_code == 200
+    assert 'href="/api/docs"' in response.text
+    assert client.get("/api/docs").status_code == 200
+
 
 
 def test_api_index_exposes_only_hero_and_academy_services() -> None:
@@ -125,12 +129,12 @@ def test_wallpaper_gallery_queries_every_hero_for_the_device(monkeypatch, device
     response = client.get("/api/heroes/wallpapers", params={"device": device, "index": 2})
 
     assert response.status_code == 200
-    assert captured["source_id"] == "3255326"
+    assert captured["source_id"] == HERO_WALLPAPERS
     assert captured["payload"] == {
         "pageSize": 12,
         "pageIndex": 2,
         "filters": [
-            {"field": "channel", "operator": "hasAnyOf", "value": [3255313]},
+            {"field": "channel", "operator": "hasAnyOf", "value": [UpstreamProvider.get_int(WALLPAPER_CHANNEL)]},
             {"field": "pictures.resolution", "operator": "contain", "value": resolution},
         ],
         "sorts": [],

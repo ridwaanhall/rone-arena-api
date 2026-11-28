@@ -48,5 +48,8 @@ jobs:
         env:
           TAG: ${{ steps.decide.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
-        # Notes list the merged pull requests since the previous release, like the earlier releases.
-        run: gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes --latest
+        # The plain-language notes from patch_notes.py come first (the /whats-new page reads them), then
+        # GitHub's own list of the pull requests merged since the previous release.
+        run: |
+          python3 .github/scripts/release_notes.py "$TAG" > release-notes.md
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file release-notes.md --generate-notes --latest

@@ -1,0 +1,11 @@
+<div class="subnav">
+	<div class="wrap subnav-row">
+		<nav class="subnav-tabs" aria-label="Leagues">
+			{% for code, name in leagues.items() %}
+				<a href="/esports/{{ code }}"{% if league == code %} aria-current="page"{% endif %}>{{ name.removeprefix("MPL ") }}</a>
+			{% endfor %}
+			<a href="/esports/simulator"{% if not league %} aria-current="page"{% endif %}>Simulator</a>
+		</nav>
+		<span class="subnav-note">Updated every 5 minutes</span>
+	</div>
+</div>

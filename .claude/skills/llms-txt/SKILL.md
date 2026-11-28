@@ -1,6 +1,6 @@
 ---
 name: llms-txt
-description: Keep /llms.txt, /llms-full.txt and the .md twin of every Rone Arena web page up to date. Use when adding or renaming a web page, route, endpoint group or blog post, when the product's key facts change (auth, base URL, errors, SDK), when releasing, or when the user asks to update llms.txt or the markdown pages.
+description: Keep /llms.txt, /llms-full.txt and the .md twin of every Rone Arena web page up to date. Use when adding or renaming a web page, route, endpoint group or guide, when the product's key facts change (auth, base URL, errors, SDK), when releasing, or when the user asks to update llms.txt or the markdown pages.
 ---
 
 # Keep llms.txt and the markdown pages current
@@ -12,20 +12,20 @@ AI agents read the site through `/llms.txt` (the index, llmstxt.org format), `/l
 
 - Builders: `src/app/web/llms.py` (one function per page type).
 - Routes: `src/app/web/routers/llms.py`, included in `main.py` **before** the web router so
-  `/web/{group}/{path}` does not swallow `.md` URLs.
+  `/docs/{group}/{path}` does not swallow `.md` URLs.
 - Tests: `tests/test_llms.py`. `test_every_sitemap_page_has_a_markdown_twin` fails when a page in
   `/sitemap.xml` has no `.md` twin; `test_every_link_in_llms_txt_resolves` fails on a dead link.
 
 ## What updates itself
 
 Built from the same data as the HTML, so no edit is needed for:
-endpoints (OpenAPI schema), blog posts (`_BLOG_POSTS`), patch notes (`PATCH_NOTES`), showcase
+endpoints (OpenAPI schema), guides (`GUIDES`), patch notes (`PATCH_NOTES`), showcase
 entries (`SHOWCASE`), the version number, and the maintenance notice.
 
 ## What needs a hand edit
 
 1. **A new kind of web page** (a new HTML route):
-   - add it to `/sitemap.xml` in `routers/blog.py` if it should be indexed;
+   - add it to `/sitemap.xml` in `routers/root.py` if it should be indexed;
    - write a `*_markdown()` builder in `llms.py` from the page's data (not by scraping HTML);
    - add a `/<path>.md` route in `routers/llms.py` that returns `_markdown(body, html_path)`;
    - link it from `llms_txt()` (under `## Docs`, or `## Optional` if an agent can skip it) and,
@@ -37,8 +37,7 @@ entries (`SHOWCASE`), the version number, and the maintenance notice.
 3. **Product facts changed** (auth flow, base URL, error codes, rate limits, image proxy, SDK
    name, what data is covered): update `SUMMARY`, `ABOUT` or `KEY_FACTS` at the top of `llms.py`.
    Re-read them against `CLAUDE.md` and the FastAPI `description` in `main.py` at each release.
-4. **Blog**: the 3 newest posts sit under `## Blog`, the rest under `## Optional`. Nothing to do
-   unless that split should change.
+4. **Guides**: all of them sit under `## Guides`. Nothing to do.
 
 ## Writing rules
 
@@ -56,4 +55,4 @@ uv run pytest tests/test_llms.py -q
 ```
 
 Then open `/llms.txt`, `/index.md` and one endpoint page (for example
-`/web/heroes/heroes/{hero_identifier}/stats.md`) locally and read them as an agent would.
+`/docs/heroes/heroes/{hero_identifier}/stats.md`) locally and read them as an agent would.

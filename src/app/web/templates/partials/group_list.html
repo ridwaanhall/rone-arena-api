@@ -1,0 +1,11 @@
+<ul class="group-list">
+	{% for group in groups %}
+		<li>
+			<h3><a href="{{ '/esports' if group == 'esports' and group_list_esports_hub is defined else '/docs/' ~ group }}">{{ group_meta[group]["title"] }}</a> <span class="count">{{ group_counts[group] }}</span></h3>
+			<div>
+				<p>{{ group_meta[group]["description"] }}</p>
+				<code>{{ group_meta[group]["example"] }}</code>
+			</div>
+		</li>
+	{% endfor %}
+</ul>

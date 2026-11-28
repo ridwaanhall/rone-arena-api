@@ -15,3 +15,16 @@ import os
 # Exercise the fully-operational path unless a test overrides it.
 os.environ.setdefault("IS_MAINTENANCE", "False")
 os.environ.setdefault("IS_HIGH_TRAFFIC", "False")
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _no_github(monkeypatch):
+    """Keep /whats-new off the network; tests that need GitHub data replace this again."""
+    from app.web import releases
+
+    releases.clear_cache()
+    monkeypatch.setattr(releases, "fetch_github", lambda: [])
+    yield
+    releases.clear_cache()

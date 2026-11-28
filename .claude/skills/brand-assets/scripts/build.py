@@ -13,6 +13,7 @@ import argparse
 import io
 import os
 import re
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -62,24 +63,55 @@ def chromium_path() -> str | None:
     return str(path) if path.is_file() else None
 
 
+def build_cards(browser, mark: str) -> None:
+    """One link-preview card for each entry of `app.web.seo.CARDS`."""
+    from PIL import Image
+
+    sys.path.insert(0, str(ROOT / "src"))
+    from app.web import seo
+
+    out = ROOT / "public" / "images" / "og"
+    out.mkdir(parents=True, exist_ok=True)
+    template = (HERE / "og-card.html").read_text(encoding="utf-8").replace("{{MARK}}", mark)
+    page = browser.new_page(viewport={"width": seo.CARD_SIZE[0], "height": seo.CARD_SIZE[1]})
+    page.set_content(template)
+    page.evaluate("document.fonts.ready")
+    page.wait_for_timeout(1500)
+    for key, card in seo.CARDS.items():
+        page.evaluate("card => window.fill(card)", card)
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(80)
+        target = ROOT / "public" / seo.card_path(key).lstrip("/")
+        # A flat design: a palette keeps each card small without visible loss.
+        Image.open(io.BytesIO(page.screenshot())).convert("RGB").quantize(colors=128).save(target, optimize=True)
+    for stale in out.glob("*.png"):
+        if stale.name not in {seo.card_path(key).rsplit("/", 1)[1] for key in seo.CARDS}:
+            stale.unlink()
+    print(f"{len(seo.CARDS)} cards written to public/images/og")
+
+
 def main() -> None:
     from PIL import Image
     from playwright.sync_api import sync_playwright
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--card", default="public/images/og/rone-arena-card.png")
     parser.add_argument("--only", choices=["icons", "card"])
+    parser.add_argument("--channel", help="an installed browser to use instead of Playwright's own (msedge, chrome)")
     args = parser.parse_args()
 
     scratch = ROOT / ".brand-build"
     scratch.mkdir(exist_ok=True)
-    glyphs, bounds = archivo_r(scratch)
-    favicon = tile_svg(glyphs, bounds, 40, radius=10)
-    square = tile_svg(glyphs, bounds, 40, radius=0)  # iOS and launchers round it themselves
-    maskable = tile_svg(glyphs, bounds, 30, radius=0)  # glyph inside the maskable safe zone
+    if args.only == "card":
+        # The cards only need the finished mark, so no font download.
+        favicon = (ICONS / "favicon.svg").read_text(encoding="utf-8")
+    else:
+        glyphs, bounds = archivo_r(scratch)
+        favicon = tile_svg(glyphs, bounds, 40, radius=10)
+        square = tile_svg(glyphs, bounds, 40, radius=0)  # iOS and launchers round it themselves
+        maskable = tile_svg(glyphs, bounds, 30, radius=0)  # glyph inside the maskable safe zone
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path=chromium_path())
+        browser = playwright.chromium.launch(channel=args.channel) if args.channel else playwright.chromium.launch(executable_path=chromium_path())
         page = browser.new_page()
 
         def raster(svg: str, size: int) -> Image.Image:
@@ -99,15 +131,7 @@ def main() -> None:
             print("icons written to public/favicon.ico and", ICONS.relative_to(ROOT))
 
         if args.only != "icons":
-            inner = re.search(r"<svg[^>]*>(.*)</svg>", favicon, re.S)[1]
-            card = browser.new_page(viewport={"width": 1200, "height": 630})
-            card.set_content((HERE / "og-card.html").read_text().replace("{{MARK}}", inner))
-            card.evaluate("document.fonts.ready")
-            card.wait_for_timeout(1000)
-            target = ROOT / args.card
-            target.parent.mkdir(parents=True, exist_ok=True)
-            Image.open(io.BytesIO(card.screenshot())).convert("RGB").save(target, optimize=True)
-            print("card written to", target.relative_to(ROOT))
+            build_cards(browser, re.search(r"<svg[^>]*>(.*)</svg>", favicon, re.S)[1])
         browser.close()
 
 
