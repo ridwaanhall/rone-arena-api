@@ -1,4 +1,11 @@
 {% extends "layout.html" %}
+{% from "partials/contents.html" import bar %}
+
+{% block subnav %}
+	{% set ns = namespace(links=[]) %}
+	{% for release in releases %}{% set ns.links = ns.links + [("v" ~ (release.version | replace(".", "-")), "Version " ~ release.version ~ ", " ~ (release.date | long_date))] %}{% endfor %}
+	{% if ns.links %}{{ bar("Release", ns.links, true) }}{% endif %}
+{% endblock %}
 
 {% block content %}
 <header class="page-head">

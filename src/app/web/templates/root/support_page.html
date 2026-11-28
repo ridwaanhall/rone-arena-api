@@ -15,11 +15,19 @@
 		<h2 class="section-title">Sponsor or donate</h2>
 		<p>Monthly through GitHub Sponsors, or once through any of the others.</p>
 	</div>
-	<ul class="plain-list" style="margin-top: 0">
-		{% for name, href in links %}
-			<li><a href="{{ href }}" target="_blank" rel="noreferrer noopener">{{ name }} <span>{{ href | replace("https://", "") }}</span></a></li>
-		{% endfor %}
-	</ul>
+	<div class="give">
+		{# The first link is the monthly one. #}
+		<a class="button button--mark give-monthly" href="{{ links[0][1] }}" target="_blank" rel="noreferrer noopener">
+			<span class="give-name"><svg class="support-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg>{{ links[0][0] }}</span>
+			<span class="mono">Monthly</span>
+		</a>
+		<p class="give-sub mono">Or give once</p>
+		<div class="give-once">
+			{% for name, href in links[1:] %}
+				<a class="button button--bare" href="{{ href }}" target="_blank" rel="noreferrer noopener">{{ name }}</a>
+			{% endfor %}
+		</div>
+	</div>
 </section>
 
 <section class="section" id="crypto">
@@ -27,43 +35,25 @@
 		<h2 class="section-title">Crypto</h2>
 		<p>Scan a wallet's QR code, or copy its address.</p>
 	</div>
-	<div>
-		<div class="table-scroll">
-			<table class="ruled wallets">
-				<thead>
-					<tr><th scope="col">Network</th><th scope="col">Address</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
-				</thead>
-				<tbody>
-					{% for wallet in wallets %}
-						<tr>
-							<td><strong>{{ wallet.network }}</strong> <span class="mono faint">{{ wallet.ticker }}</span></td>
-							<td class="path">{{ wallet.address }}</td>
-							<td class="wallet-actions">
-								<button type="button" class="button button--bare button--small" data-open-qr="{{ wallet.slug }}" aria-label="Show the {{ wallet.network }} QR code">QR</button>
-								<button type="button" class="button button--bare button--small" data-copy-command="{{ wallet.address }}" aria-label="Copy the {{ wallet.network }} address"><span data-label>Copy</span></button>
-							</td>
-						</tr>
-					{% endfor %}
-				</tbody>
-			</table>
+	<div class="wallets" data-wallets>
+		{# Without scripts every wallet is listed in turn; arena.js turns the list into tabs, one wallet at a time. #}
+		<div class="wallet-tabs" role="tablist" aria-label="Network" hidden>
+			{% for wallet in wallets %}
+				<button type="button" class="button button--bare wallet-tab" role="tab" id="wallet-tab-{{ wallet.slug }}" aria-controls="wallet-{{ wallet.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ wallet.network }}</button>
+			{% endfor %}
 		</div>
-		<p class="quiet" style="margin-top: 14px; font-size: 0.9375rem">{{ crypto_note }}</p>
+		{% for wallet in wallets %}
+			<div class="wallet" id="wallet-{{ wallet.slug }}" role="tabpanel" aria-labelledby="wallet-tab-{{ wallet.slug }}">
+				<img class="qr-code" src="/images/support/{{ wallet.slug }}.svg?v={{ asset_version }}" width="200" height="200" alt="QR code of the {{ wallet.network }} address" loading="lazy" />
+				<div class="wallet-info">
+					<h3 class="wallet-name">{{ wallet.network }} <span class="mono faint">{{ wallet.ticker }}</span></h3>
+					<p class="wallet-address mono" aria-label="{{ wallet.network }} address {{ wallet.address }}">{% for group in wallet.groups %}<span aria-hidden="true">{{ group }}</span> {% endfor %}</p>
+					<div><button type="button" class="button button--mark" data-copy-command="{{ wallet.address }}"><span data-label>Copy address</span></button></div>
+					<p class="wallet-warn">Only send <strong class="mono">{{ wallet.ticker }}</strong> on <strong>{{ wallet.network }}</strong> to this address.</p>
+				</div>
+			</div>
+		{% endfor %}
+		<p class="quiet wallet-note">{{ crypto_note }}</p>
 	</div>
 </section>
-
-{# One dialog per wallet, opened by its QR button (arena.js). The code is a static SVG, dark on
-   white in both themes because that is what phone scanners read. #}
-{% for wallet in wallets %}
-	<div id="qr-{{ wallet.slug }}" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-{{ wallet.slug }}-title" data-qr-modal>
-		<div class="dialog qr-dialog">
-			<h2 id="qr-{{ wallet.slug }}-title">{{ wallet.network }}</h2>
-			<img class="qr-code" src="/images/support/{{ wallet.slug }}.svg?v={{ asset_version }}" width="320" height="320" alt="QR code of the {{ wallet.network }} address" />
-			<p class="mono qr-address">{{ wallet.address }}</p>
-			<div class="dialog-actions">
-				<button type="button" class="button button--bare" data-copy-command="{{ wallet.address }}"><span data-label>Copy address</span></button>
-				<button type="button" class="button" data-close-qr>Close</button>
-			</div>
-		</div>
-	</div>
-{% endfor %}
 {% endblock %}

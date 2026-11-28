@@ -1,4 +1,12 @@
 {% extends "layout.html" %}
+{% from "partials/contents.html" import bar %}
+
+{% block subnav %}
+	{# Below 1024px the steps stay in view as a bar under the header; wide screens keep the column on the right. #}
+	{% set ns = namespace(links=[]) %}
+	{% for step in guide.steps %}{% set ns.links = ns.links + [("step-" ~ loop.index, step.heading)] %}{% endfor %}
+	{{ bar("Step", ns.links) }}
+{% endblock %}
 
 {% block content %}
 <article class="guide">
@@ -14,7 +22,7 @@
 		<p class="meta">{{ guide.minutes }} min read · {{ guide.topic }} · Updated <time datetime="{{ guide.updated }}">{{ guide.updated | long_date }}</time></p>
 	</header>
 
-	{# Above the steps on narrow screens; a column on the right that stays in view on wide ones. #}
+	{# A column on the right that stays in view on wide screens. Narrow screens use the bar under the header; without scripts this list stays above the steps. #}
 	<aside class="contents">
 		<nav aria-label="Steps in this guide">
 			<h2>Steps</h2>

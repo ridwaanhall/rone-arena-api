@@ -1,0 +1,20 @@
+{# A long page's contents as a bar stuck under the header: "Step 2 of 4", the name of the section being read, a chevron
+   and a thin progress line. Tap it and the list drops down. `links` is a list of (id, text) pairs. Without scripts the bar
+   stays hidden and the page keeps its plain list. `always` keeps the bar on wide screens too (pages with no side column). #}
+{% macro bar(word, links, always=false) %}
+<div class="cbar{{ ' cbar--always' if always }}" data-cbar data-word="{{ word }}">
+	<div class="wrap">
+		<button type="button" class="cbar-btn" aria-expanded="false" aria-controls="cbar-sheet">
+			<span class="cbar-n" data-cbar-n>{{ word }} 1 of {{ links | length }}</span>
+			<span class="cbar-t" data-cbar-t>{{ links[0][1] }}</span>
+			<svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2 5l5 5 5-5"/></svg>
+		</button>
+	</div>
+	<span class="cbar-prog" aria-hidden="true"><i data-cbar-prog></i></span>
+	<nav class="cbar-sheet" id="cbar-sheet" aria-label="{{ word }}s" hidden>
+		<div class="wrap">
+			{% for id, text in links %}<a href="#{{ id }}" data-step-link data-label="{{ text }}"><span class="k">{{ loop.index }}</span><span>{{ text }}</span></a>{% endfor %}
+		</div>
+	</nav>
+</div>
+{% endmacro %}

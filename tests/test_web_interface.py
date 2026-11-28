@@ -623,7 +623,8 @@ def test_support_page_lists_every_wallet_with_its_qr_code() -> None:
     public = Path(__file__).resolve().parent.parent / "public"
     for wallet in WALLETS:
         assert wallet["address"] in page.text
-        assert f'data-open-qr="{wallet["slug"]}"' in page.text
+        assert f'id="wallet-{wallet["slug"]}"' in page.text
+        assert f'data-copy-command="{wallet["address"]}"' in page.text
         # Drawn by scripts/support_qr.py; rerun it when an address changes.
         assert (public / "images" / "support" / f"{wallet['slug']}.svg").is_file()
 
@@ -935,3 +936,29 @@ def test_support_bar_has_its_icon_and_green_surfaces_select_in_dark() -> None:
     assert ".support-bar::selection, .support-bar ::selection," in css
     assert ".hl::selection { background: var(--mark-ink); color: var(--mark); }" in css
 
+
+
+def test_long_pages_keep_their_contents_in_the_header_block() -> None:
+    from app.web.guides import GUIDES
+
+    def header_block(page: str) -> str:
+        return page[page.index('data-chrome'): page.index('<main id="content">')]
+
+    guide = GUIDES[0]
+    page = client.get(f"/guides/{guide['slug']}").text
+    bar = header_block(page)
+    assert "data-cbar" in bar and 'data-word="Step"' in bar
+    for index, step in enumerate(guide["steps"], start=1):
+        assert f'href="#step-{index}"' in bar and step["heading"] in bar
+        assert f'id="step-{index}"' in page  # every bar link has a target
+
+    for path, ids in (("/showcase", ("add-your-project", "build-your-own")), ("/whats-new", ())):
+        page = client.get(path).text
+        bar = header_block(page)
+        assert "data-cbar" in bar and "cbar--always" in bar, path
+        for target in ids:
+            assert f'href="#{target}"' in bar and f'id="{target}"' in page, path
+
+    docs = client.get("/docs/heroes").text
+    assert "data-endpoint-picker" in header_block(docs)  # the picker sticks with the header, not above the text
+    assert docs.count("data-endpoint-picker") == 1
