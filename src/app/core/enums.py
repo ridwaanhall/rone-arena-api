@@ -18,7 +18,7 @@ class LanguageEnum(str, Enum):
     VIETNAMESE = "vi"
     CHINESE_SIMPLIFIED = "zh-CN"
     CHINESE_TRADITIONAL = "zh-TW"
-    KAMBODIAN = "km"
+    KHMER = "km"
     
 class LeagueLanguageEnum(str, Enum):
     '''Languages the Indonesian league site is published in.'''

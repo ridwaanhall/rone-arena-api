@@ -24,7 +24,7 @@ def test_addon_ip_prefers_public_from_x_forwarded_for(monkeypatch) -> None:
     )
 
     assert response.status_code == 200
-    assert captured["path"] == "c/ip"
+    assert captured["path"] == "ip_lookup"
     assert captured["client_ip"] == "36.72.11.22"
 
 
@@ -44,7 +44,7 @@ def test_addon_ip_ignores_private_only_forwarded_ip(monkeypatch) -> None:
     )
 
     assert response.status_code == 200
-    assert captured["path"] == "c/ip"
+    assert captured["path"] == "ip_lookup"
     assert captured["client_ip"] is None
 
 

@@ -77,7 +77,7 @@ def test_user_info_endpoint_strips_bearer_before_forwarding_upstream(monkeypatch
     )
 
     assert response.status_code == 200
-    assert captured["path"] == "base/getBaseInfo"
+    assert captured["path"] == "user_info"
     assert captured["authorization"] == "test-jwt-token"
     assert captured["x-token"] == "test-jwt-token"
 
@@ -99,13 +99,13 @@ def test_user_logout_uses_authorization_header(monkeypatch: pytest.MonkeyPatch) 
     )
 
     assert response.status_code == 200
-    assert captured["path"] == "base/logout"
+    assert captured["path"] == "auth_logout"
     assert captured["authorization"] == "test-jwt-token"
     assert captured["x-token"] == "test-jwt-token"
 
 
 def test_user_stats_invalid_upstream_shape_returns_standardized_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    def fake_fetch_user_actgateway(path: str, headers: dict[str, str], params: dict[str, object]) -> object:
+    def fake_fetch_user_actgateway(path: str, headers: dict[str, str], params: dict[str, object], suffix: str = "") -> object:
         return ["invalid-shape"]
 
     monkeypatch.setattr("app.api.routers.user.fetch_user_actgateway", fake_fetch_user_actgateway)
@@ -133,7 +133,7 @@ def test_update_privacy_settings_requires_visibility_query() -> None:
 def test_update_privacy_settings_maps_visibility_to_upstream_privacy(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict[str, object] = {}
 
-    def fake_fetch_user_actgateway_post(path: str, headers: dict[str, str], params: dict[str, object]) -> dict[str, object]:
+    def fake_fetch_user_actgateway_post(path: str, headers: dict[str, str], params: dict[str, object], suffix: str = "") -> dict[str, object]:
         captured["path"] = path
         captured["params"] = params
         captured["x-token"] = headers.get("x-token")
@@ -155,6 +155,6 @@ def test_update_privacy_settings_maps_visibility_to_upstream_privacy(monkeypatch
     )
 
     assert response.status_code == 200
-    assert captured["path"] == "battlereport/privacy/settings"
+    assert captured["path"] == "user_privacy"
     assert captured["params"] == {"privacy": 1}
     assert captured["x-token"] == "test-jwt-token"

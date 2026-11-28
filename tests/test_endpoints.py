@@ -6,6 +6,8 @@ from xml.etree import ElementTree
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.security import UpstreamProvider
+from app.services.heroes import HERO_WALLPAPERS, WALLPAPER_CHANNEL
 from app.main import app
 
 
@@ -125,12 +127,12 @@ def test_wallpaper_gallery_queries_every_hero_for_the_device(monkeypatch, device
     response = client.get("/api/heroes/wallpapers", params={"device": device, "index": 2})
 
     assert response.status_code == 200
-    assert captured["source_id"] == "3255326"
+    assert captured["source_id"] == HERO_WALLPAPERS
     assert captured["payload"] == {
         "pageSize": 12,
         "pageIndex": 2,
         "filters": [
-            {"field": "channel", "operator": "hasAnyOf", "value": [3255313]},
+            {"field": "channel", "operator": "hasAnyOf", "value": [UpstreamProvider.get_int(WALLPAPER_CHANNEL)]},
             {"field": "pictures.resolution", "operator": "contain", "value": resolution},
         ],
         "sorts": [],

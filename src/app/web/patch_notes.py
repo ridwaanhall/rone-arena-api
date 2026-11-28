@@ -18,6 +18,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.7.7",
+        "date": "2026-11-28",
+        "summary": "Routine upkeep.",
+        "improved": [
+            "Small behind-the-scenes upkeep. Everything works the same as before.",
+        ],
+    },
+    {
         "version": "1.7.6",
         "date": "2026-11-15",
         "summary": "Indonesian match details work reliably on arena.rone.dev.",

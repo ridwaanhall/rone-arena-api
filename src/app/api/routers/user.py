@@ -9,6 +9,7 @@ from app.api.params import HeroIdentifier, Lang
 from app.core.enums import LanguageEnum, VisibilityEnum
 from app.core.exceptions import AppError
 from app.core.http import UpstreamHeaderBuilder
+from app.core.security import UpstreamProvider
 from app.schemas.user import (
     UserAuthSimpleResponse,
     UserFriendsResponse,
@@ -52,12 +53,12 @@ def _page(*, last_cursor: int | None, **params: Any) -> dict[str, Any]:
 
 
 def _battle_report(
-    path: str, jwt: str, lang: str, params: dict[str, Any] | None = None, *, method: str = "GET"
+    route: str, jwt: str, lang: str, params: dict[str, Any] | None = None, *, method: str = "GET", suffix: str = ""
 ) -> dict[str, Any]:
     """Call a battle-report endpoint as the signed-in player."""
     headers = UpstreamHeaderBuilder.get_user_header(lang=lang, x_token=jwt)
     fetch = fetch_user_actgateway_post if method == "POST" else fetch_user_actgateway
-    return _checked(fetch(path, headers, params or {}))
+    return _checked(fetch(route, headers, params or {}, suffix))
 
 
 @router.post(
@@ -100,7 +101,7 @@ def send_vc(
         "roleId": body.role_id,
         "zoneId": body.zone_id,
     }
-    return fetch_user_post("base/sendVc", headers, payload)
+    return fetch_user_post("auth_send_code", headers, payload)
 
 
 @router.post(
@@ -163,7 +164,7 @@ def login(
         "referer": "academy",
         "type": "web",
     }
-    return fetch_user_post("base/login", headers, payload)
+    return fetch_user_post("auth_login", headers, payload)
 
 
 @router.post(
@@ -202,7 +203,7 @@ def login(
 def logout(
     jwt: UserJwt,
 ) -> object:
-    return fetch_user_post("base/logout", UpstreamHeaderBuilder.get_user_header(jwt=jwt), {})
+    return fetch_user_post("auth_logout", UpstreamHeaderBuilder.get_user_header(jwt=jwt), {})
 
 
 @router.get(
@@ -258,8 +259,13 @@ def user_info(
     jwt: UserJwt,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    headers = UpstreamHeaderBuilder.get_user_header(lang=lang, x_actid="2728785", x_appid="2713644", jwt=jwt)
-    return _checked(fetch_user_post("base/getBaseInfo", headers, {}))
+    headers = UpstreamHeaderBuilder.get_user_header(
+        lang=lang,
+        x_actid=UpstreamProvider.get("user_info_activity"),
+        x_appid=UpstreamProvider.get("user_info_app"),
+        jwt=jwt,
+    )
+    return _checked(fetch_user_post("user_info", headers, {}))
 
 
 @router.get(
@@ -430,7 +436,7 @@ def user_stats(
     jwt: UserJwt,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/stats", jwt, lang)
+    return _battle_report("user_stats", jwt, lang)
 
 
 @router.get(
@@ -474,7 +480,7 @@ def user_privacy_settings(
     jwt: UserJwt,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/privacy/settings", jwt, lang)
+    return _battle_report("user_privacy", jwt, lang)
 
 
 @router.post(
@@ -528,7 +534,7 @@ def user_update_privacy_settings(
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
     params = {"privacy": 1 if visibility == VisibilityEnum.VISIBLE else 2}
-    return _battle_report("battlereport/privacy/settings", jwt, lang, params, method="POST")
+    return _battle_report("user_privacy", jwt, lang, params, method="POST")
 
 
 @router.get(
@@ -575,7 +581,7 @@ def user_season(
     jwt: UserJwt,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/season/list", jwt, lang)
+    return _battle_report("user_seasons", jwt, lang)
 
 
 @router.get(
@@ -694,7 +700,7 @@ def user_matches(
     ] = None,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/matches/recent", jwt, lang, _page(sid=sid, limit=limit, last_cursor=last_cursor))
+    return _battle_report("user_recent_matches", jwt, lang, _page(sid=sid, limit=limit, last_cursor=last_cursor))
 
 
 @router.get(
@@ -829,7 +835,7 @@ def user_match_details(
     ],
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report(f"battlereport/matches/{match_id}", jwt, lang, {"sid": sid})
+    return _battle_report("user_match", jwt, lang, {"sid": sid}, suffix=f"/{match_id}")
 
 
 @router.get(
@@ -942,7 +948,7 @@ def user_frequent_heroes(
     ] = None,
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/heros/frequent", jwt, lang, _page(sid=sid, limit=limit, last_cursor=last_cursor))
+    return _battle_report("user_frequent_heroes", jwt, lang, _page(sid=sid, limit=limit, last_cursor=last_cursor))
 
 
 @router.get(
@@ -1098,7 +1104,7 @@ def user_matches_by_hero(
 ) -> object:
     hero_id = require_hero_id(hero_identifier, lang)
     params = _page(hid=hero_id, sid=sid, limit=limit, last_cursor=last_cursor)
-    return _battle_report("battlereport/hero/matches", jwt, lang, params)
+    return _battle_report("user_hero_matches", jwt, lang, params)
 
 
 @router.get(
@@ -1184,4 +1190,4 @@ def user_friends(
     ],
     lang: Lang = LanguageEnum.ENGLISH,
 ) -> object:
-    return _battle_report("battlereport/friends", jwt, lang, {"sid": sid})
+    return _battle_report("user_friends", jwt, lang, {"sid": sid})

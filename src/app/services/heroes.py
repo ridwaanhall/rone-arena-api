@@ -5,23 +5,25 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.core.exceptions import AppError, validation_error
-from app.core.security import BasePathProvider
+from app.core.security import BasePathProvider, UpstreamProvider
 from app.services.source import build_query, eq, has_any_of, post_source, sort_by
 from app.utils.filters import LANE_IDS, ROLE_IDS, map_many, rank_code
 from app.utils.ttl_cache import ttl_cache
 
-# Upstream source IDs under the hero base path.
-HERO_LIST = "2756564"
-HERO_SKILL_COMBOS = "2674711"
-HERO_WALLPAPERS = "3255326"
+# Names looked up in `UpstreamProvider`.
+HERO_LIST = "hero_list"
+HERO_SKILL_COMBOS = "hero_skill_combos"
+HERO_WALLPAPERS = "hero_wallpapers"
+SKILL_COMBOS_OBJECT = "hero_skill_combos_object"
+WALLPAPER_CHANNEL = "hero_wallpaper_channel"
 # Rank/counter/compatibility statistics, one source per past-day window.
-HERO_STATS_BY_DAYS = {"1": "2756567", "3": "2756568", "7": "2756569", "15": "2756565", "30": "2756570"}
+HERO_STATS_BY_DAYS = {days: f"hero_stats_{days}d" for days in ("1", "3", "7", "15", "30")}
 # Win/pick/ban rate trends, one source per past-day window.
-HERO_TRENDS_BY_DAYS = {"7": "2674709", "15": "2687909", "30": "2690860"}
+HERO_TRENDS_BY_DAYS = {days: f"hero_trends_{days}d" for days in ("7", "15", "30")}
 
 
-def fetch_hero_post(source_id: str, payload: dict[str, Any], lang: str) -> Any:
-    return post_source(BasePathProvider.get_base_path(), source_id, payload, lang)
+def fetch_hero_post(source: str, payload: dict[str, Any], lang: str) -> Any:
+    return post_source(BasePathProvider.get_base_path(), UpstreamProvider.get(source), payload, lang)
 
 
 def normalize_hero_name(name: str) -> str:

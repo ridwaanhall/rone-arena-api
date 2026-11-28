@@ -97,7 +97,7 @@ def test_academy_dynamic_max_hero_id_accepts_current_live_total(monkeypatch) -> 
 
 def test_hero_dynamic_max_hero_id_rejects_above_live_total(monkeypatch) -> None:
     def fake_fetch(endpoint_id: str, payload: dict[str, object], lang: str) -> object:
-        if endpoint_id == "2756564":
+        if endpoint_id == hero_service.HERO_LIST:
             return {
                 "code": 0,
                 "message": "OK",
@@ -209,7 +209,7 @@ def test_win_rate_negative_required_matches_returns_standardized_error() -> None
 
 def test_hero_dynamic_max_hero_id_accepts_current_live_total(monkeypatch) -> None:
     def fake_fetch(endpoint_id: str, payload: dict[str, object], lang: str) -> object:
-        if endpoint_id == "2756564":
+        if endpoint_id == hero_service.HERO_LIST:
             return {
                 "code": 0,
                 "message": "OK",

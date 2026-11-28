@@ -7,9 +7,11 @@ from fastapi import APIRouter, Depends, Path, Query
 from app.api.dependencies import require_api_available
 from app.api.params import HeroIdentifier, Lang, PageIndex, PageSize, Rank
 from app.core.enums import LanguageEnum, RankEnum, SortOrderEnum, HeroRoleEnum, HeroLaneEnum
+from app.core.security import UpstreamProvider
 from app.schemas.academy import AcademyCollectionResponse, AcademyRatingsResponse
 from app.services.academy import (
     ACADEMY_BUILDS,
+    CATALOG_OBJECT,
     ACADEMY_EMBLEMS,
     ACADEMY_EQUIPMENT,
     ACADEMY_EQUIPMENT_EXPANDED,
@@ -22,9 +24,9 @@ from app.services.academy import (
     ACADEMY_SPELLS,
     ACADEMY_TRENDS_BY_DAYS,
     ACADEMY_WIN_RATE_TIMELINE,
-    PATCH_NOTES_FORM_ID,
-    POSTS_OBJECT_ID,
-    RECOMMENDED_FORM_ID,
+    PATCH_NOTES_FORM,
+    POSTS_OBJECT,
+    RECOMMENDED_FORM,
     fetch_academy_post,
     fetch_ratings,
 )
@@ -96,7 +98,7 @@ def _matchup_filters(hero_id: int, rank: str, *, camp_type: str | int) -> list[d
                                         "game_version": "2.1.18"
                                     },
                                     "form": {
-                                        "id": 2777742
+                                        "id": 1000017
                                     },
                                     "id": 967057876869504,
                                     "uin": "1",
@@ -126,10 +128,10 @@ def version(
     payload = build_query(
         size,
         index,
-        filters=[eq("formId", PATCH_NOTES_FORM_ID)],
+        filters=[eq("formId", UpstreamProvider.get_int(PATCH_NOTES_FORM))],
         sorts=[sort_by("createdAt", order)],
         type="form.item.all",
-        object=[POSTS_OBJECT_ID],
+        object=[UpstreamProvider.get_int(POSTS_OBJECT)],
     )
     return fetch_academy_post(ACADEMY_POSTS, payload, lang)
 
@@ -193,18 +195,18 @@ def version(
                                                     {
                                                         "_id": "66854202aa8e7f6ec4703d8f",
                                                         "caption": "辅助",
-                                                        "configId": 144237,
+                                                        "configId": 1000035,
                                                         "createdAt": 1720009218480,
                                                         "createdUser": "nickjin",
                                                         "data": {
-                                                            "_object": 2732073,
+                                                            "_object": 1000036,
                                                             "road_sort_icon": "https://akmweb.youngjoygame.com/web/gms/image/a3dbb075b4d8186c29f02f7d47da236a.svg",
                                                             "road_sort_id": "3",
                                                             "road_sort_title": "Roam"
                                                         },
                                                         "dynamic": None,
-                                                        "id": 2732083,
-                                                        "linkId": [2732073],
+                                                        "id": 1000037,
+                                                        "linkId": [1000036],
                                                         "sort": 0,
                                                         "updatedAt": 1723022949109,
                                                         "updatedUser": "nickjin"
@@ -237,7 +239,7 @@ def heroes_old(
         filters=[],
         sorts=[],
         fields=["head", "head_big", "hero.data.name", "hero.data.roadsort", "hero_id", "painting"],
-        object=[2667538],
+        object=[UpstreamProvider.get_int(CATALOG_OBJECT)],
     )
     return fetch_academy_post(ACADEMY_HEROES, payload, lang)
 
@@ -298,11 +300,11 @@ def heroes_old(
                                 {
                                     "_id": "6698bd01613093b976b4a90b",
                                     "caption": "通用",
-                                    "configId": 144237,
+                                    "configId": 1000035,
                                     "createdAt": 1721285889064,
                                     "createdUser": "nickjin",
                                     "data": {
-                                        "_object": 2740627,
+                                        "_object": 1000041,
                                         "emblem_detail": {
                                             "_createdAt": 1723097697235,
                                             "_id": "66b46261f25dc3aacf517fa1",
@@ -320,7 +322,7 @@ def heroes_old(
                                                 "emblemname": "All"
                                             },
                                             "id": 100050,
-                                            "sourceId": 2718120
+                                            "sourceId": 1000044
                                         },
                                         "emblem_icon": "https://akmweb.youngjoygame.com/web/gms/image/cf9a85ddcdc9d53f3a1b76f8d8965d53.svg",
                                         "emblem_id": 20001,
@@ -328,7 +330,7 @@ def heroes_old(
                                     },
                                     "dynamic": None,
                                     "id": 2740640,
-                                    "linkId": [2740627],
+                                    "linkId": [1000041],
                                     "sort": 0,
                                     "updatedAt": 1721287925214,
                                     "updatedUser": "nickjin"
@@ -405,7 +407,7 @@ def roles(
                                         "equipname": "Bud of Hope"
                                     },
                                     "id": 101281,
-                                    "sourceId": 2775075
+                                    "sourceId": 1000004
                                 }
                             ],
                             "total": 184
@@ -490,7 +492,7 @@ def equipment(
                                         "targetequipid": ""
                                     },
                                     "id": 106413,
-                                    "sourceId": 2713995
+                                    "sourceId": 1000005
                                 }
                             ],
                             "total": 152
@@ -570,7 +572,7 @@ def equipment_expanded(
                                         "skillvideo": ""
                                     },
                                     "id": 100059,
-                                    "sourceId": 2718122
+                                    "sourceId": 1000006
                                 }
                             ],
                             "total": 12
@@ -653,7 +655,7 @@ def spells(
                                         "gifttiers": 2
                                     },
                                     "id": 100333,
-                                    "sourceId": 2718121
+                                    "sourceId": 1000007
                                 }
                             ],
                             "total": 26
@@ -719,11 +721,11 @@ def emblems(
                             "records": [
                                 {
                                     "_id": "6908a30ee594c8676a88ed72",
-                                    "configId": 144237,
+                                    "configId": 1000035,
                                     "id": 3210595,
                                     "caption": "1-4勇士Ⅲ",
                                     "data": {
-                                        "_object": 3210429,
+                                        "_object": 1000039,
                                         "bigrank": 1,
                                         "bigrank_name": "勇士",
                                         "icon": "https://akmweb.youngjoygame.com/web/gms/image/e8659ed5040a378701beca13ebdc4fba.png",
@@ -804,11 +806,11 @@ def ranks(
                             "records": [
                                 {
                                     "_id": "6908a30ee594c8676a88ed08",
-                                    "configId": 144237,
+                                    "configId": 1000035,
                                     "id": 3210567,
                                     "caption": "236-9999荣耀神话",
                                     "data": {
-                                        "_object": 3210429,
+                                        "_object": 1000039,
                                         "bigrank": 7,
                                         "bigrank_name": "荣耀神话",
                                         "icon": "https://akmweb.youngjoygame.com/web/gms/image/191257b84f57be74430d1964c4b01c8b.png",
@@ -820,7 +822,7 @@ def ranks(
                                     "createdAt": 1762173710344,
                                     "updatedAt": 1762173748966,
                                     "updatedUser": "v_xyxu",
-                                    "linkId": [3210429],
+                                    "linkId": [1000039],
                                     "sort": 0
                                 }
                             ],
@@ -1015,7 +1017,7 @@ def ranks_details(
                                         "votes": 20
                                     },
                                     "form": {
-                                        "id": 2737553
+                                        "id": 1000016
                                     },
                                     "id": 1093652237288192,
                                     "item_uin": [
@@ -1093,7 +1095,7 @@ def recommended(
         size,
         index,
         filters=[
-            eq("formId", RECOMMENDED_FORM_ID),
+            eq("formId", UpstreamProvider.get_int(RECOMMENDED_FORM)),
             eq("data.state", "release"),
             where("data.channels", "in", ["recommend"]),
             where("uin", "contain", "/.*/"),
@@ -1103,7 +1105,7 @@ def recommended(
         ],
         sorts=[sort_by("dynamic.hot", order), sort_by("createdAt", order)],
         type="form.item.all",
-        object=[POSTS_OBJECT_ID],
+        object=[UpstreamProvider.get_int(POSTS_OBJECT)],
     )
     return fetch_academy_post(ACADEMY_POSTS, payload, lang)
 
@@ -1256,7 +1258,7 @@ def recommended(
                                         "votes": 20
                                     },
                                     "form": {
-                                        "id": 2737553
+                                        "id": 1000016
                                     },
                                     "id": 1093652237288192,
                                     "item_uin": [
@@ -1334,10 +1336,10 @@ def recommended_detail(
     payload = build_query(
         size,
         index,
-        filters=[eq("formId", RECOMMENDED_FORM_ID), eq("id", recommended_id), eq("data.state", "release")],
+        filters=[eq("formId", UpstreamProvider.get_int(RECOMMENDED_FORM)), eq("id", recommended_id), eq("data.state", "release")],
         sorts=[],
         type="form.item.all",
-        object=[POSTS_OBJECT_ID],
+        object=[UpstreamProvider.get_int(POSTS_OBJECT)],
     )
     return fetch_academy_post(ACADEMY_POSTS, payload, lang)
 
@@ -1584,7 +1586,7 @@ def heroes(
                                         ]
                                     },
                                     "id": 102827,
-                                    "sourceId": 2755183
+                                    "sourceId": 1000009
                                 }
                             ],
                             "total": 1
@@ -1662,18 +1664,18 @@ def heroes_stats(
                                                     {
                                                         "_id": "668541caaa8e7f6ec4703d8a",
                                                         "caption": "打野",
-                                                        "configId": 144237,
+                                                        "configId": 1000035,
                                                         "createdAt": 1720009162509,
                                                         "createdUser": "nickjin",
                                                         "data": {
-                                                            "_object": 2732073,
+                                                            "_object": 1000036,
                                                             "road_sort_icon": "https://akmweb.youngjoygame.com/web/gms/image/de611167c7310681135f0b4198137bfa.svg",
                                                             "road_sort_id": "4",
                                                             "road_sort_title": "Jungle"
                                                         },
                                                         "dynamic": None,
                                                         "id": 2732080,
-                                                        "linkId": [2732073],
+                                                        "linkId": [1000036],
                                                         "sort": 0,
                                                         "updatedAt": 1723022951463,
                                                         "updatedUser": "nickjin"
@@ -1771,7 +1773,7 @@ def heroes_lane(
                                         "total_win_rate": 0.4135894042088245
                                     },
                                     "id": 4234813,
-                                    "sourceId": 2777027
+                                    "sourceId": 1000010
                                 }
                             ],
                             "total": 1
@@ -1908,7 +1910,7 @@ def heroes_time_win_rate(
                                         "real_road": 4
                                     },
                                     "id": 4236127,
-                                    "sourceId": 2776688
+                                    "sourceId": 1000011
                                 }
                             ],
                             "total": 1
@@ -2008,7 +2010,7 @@ def heroes_builds(
                                         ]
                                     },
                                     "id": 1756034,
-                                    "sourceId": 2777391
+                                    "sourceId": 1000012
                                 }
                             ],
                             "total": 1
@@ -2095,7 +2097,7 @@ def heroes_counters(
                                         ]
                                     },
                                     "id": 1755924,
-                                    "sourceId": 2777391
+                                    "sourceId": 1000012
                                 }
                             ],
                             "total": 1
@@ -2183,7 +2185,7 @@ def heroes_teammates(
                                         ]
                                     },
                                     "id": 104186,
-                                    "sourceId": 2755185
+                                    "sourceId": 1000013
                                 }
                             ],
                             "total": 1
@@ -2356,7 +2358,7 @@ def heroes_trends(
                                         "views_by_4h_total_24h": 1
                                     },
                                     "form": {
-                                        "id": 2737553
+                                        "id": 1000016
                                     },
                                     "id": 1097234759066688,
                                     "uin": "mlbb:2534:102531841",
@@ -2404,14 +2406,14 @@ def heroes_recommended(
         size,
         index,
         filters=[
-            eq("formId", RECOMMENDED_FORM_ID),
+            eq("formId", UpstreamProvider.get_int(RECOMMENDED_FORM)),
             eq("data.state", "release"),
             eq("data.data.hero.hero_id", hero_id),
             eq("data.data.language", lang),
         ],
         sorts=[sort_by("data.sort", order), sort_by("createdAt", order)],
         type="form.item.all",
-        object=[POSTS_OBJECT_ID],
+        object=[UpstreamProvider.get_int(POSTS_OBJECT)],
     )
     return fetch_academy_post(ACADEMY_POSTS, payload, lang)
 

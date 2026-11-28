@@ -93,6 +93,68 @@ class BaseUserPathProvider:
     def get_base_url_path_stats(cls) -> str:
         return _decrypt(cls.RONE_DEV_KEY_STATS)
 
+class UpstreamProvider:
+    """Source numbers and routes under the upstream base paths, looked up by name."""
+
+    TOKENS: dict[str, bytes] = {
+        "academy_posts": b"gAAAAABrCs12eROg-CgpEDWqRTP40iOlT7cExTG5BQCF5I2nnUsXe9DIznddM0WPmKUV5x4NuFPrxmSse6KytmNxUVZSoDlLBw==",
+        "academy_heroes": b"gAAAAABrCs12Ue2xmbP1XrXPQgclWNhgwlEI8utNkWu9ZJY0k3iaGlfeVC9I-d4F5QJImFsmqvu0Lmv7T4ryL57QxIq9vyvaFw==",
+        "academy_roles": b"gAAAAABrCs12OdKMlPuwsT73fG7Tup8KVNNIMm1tPEhTQ1heAEfwbV3Wqn4l_-pVM90H7qjEM556hyoDBEr4esG3tXe9BsS_9Q==",
+        "academy_equipment": b"gAAAAABrCs124ALMAhvs-bxNqVofRQxTcamAzxnqHSF3xyNM1k5yn7rIan6l7_jyXR_Lo2CvoDVNN3AWDM2OgDrfDtmLFV8vTg==",
+        "academy_equipment_expanded": b"gAAAAABrCs12jHLmk50oz9gtNbTMO1dArnYPLe39NDZXOz4yATlilUknLz1jL3Tgzu10rvuHV5qOOgdVOk6OejJrw9kkvBldhQ==",
+        "academy_spells": b"gAAAAABrCs12Dolixy6T_1QRqr9dRIk-E-nqETfzIXLpIskSEc9vI5mZXYCUKubHiFiF-7afBEJ4Zzxi7Z7YGewcBaPS7N0J7Q==",
+        "academy_emblems": b"gAAAAABrCs12VvbpXXdCR8v_hH04BRGFn9INKkpwIt-0U5XOkTcWDRbkTT-MH_VvDXPsdUkEhfZKB2immdpGO4wnGwloDpl_yg==",
+        "academy_ranks": b"gAAAAABrCs12-rzvpnhtkBlDYUDg_zu9mRnymd91vsFtAoVrAiep8iAupkNePnWeab9hc9z5fiMfhoRjKKCatoo_5YyjWB4fUg==",
+        "academy_hero_stats": b"gAAAAABrCs12day5dQJIRmQnT-8twdpjo2fJIOZpiIMqn0aOxq9B3m3fgXEexpdnW-wWGWXWji2GGE-poCXwAfbDiaeQBqNG6A==",
+        "academy_win_rate_timeline": b"gAAAAABrCs127BC3uzau5EZrd-qZJbSDEiOtAcEWXl48uZnVVlcdTScePgqXQYeDL_cJh_xjAXQn8h2osnk61G2f2AZ94QbcnQ==",
+        "academy_builds": b"gAAAAABrCs12DlY_OmZhr53jK3rm0HiFCOqUaWg4VHCRicPBp9CJmt1SZYPnc5TEcD5KqOpgpjURBnKOpZXC4TNHAcFqNwjW0g==",
+        "academy_matchups": b"gAAAAABrCs12K9cVP1Pg70VbcjpdgfYp2Iw82WDuEscrk4yZCyEQszn3RCJjEx9kmdPyjIGwWJY_Xq8_OvGEp2uCUH3Xwi5dBQ==",
+        "academy_trends_7d": b"gAAAAABrCs12YpEr6A04hZ6grGDZyCtMkRzb9SFvzFRYQVPS4EFPRqhhSYt_PyJMGgiGqV9pcwgqmCkSbCqqNrt950EHpFAN6w==",
+        "academy_trends_15d": b"gAAAAABrCs12GC7zC5ts6kR2REQ9qewHLwlM4vSPxhF4WoKpQjT6QBi8xCiGXUqfK6qHvi4tOtzBadCWvTcCFvrcxt1-97s9Uw==",
+        "academy_trends_30d": b"gAAAAABrCs12moqRkzUed-gibWQWvsFdybBlHW6SF_NKpoHYMY0Rm6cQgwwwudj13dYj5Akkf_eWA8v2Tue1TEv8DDFJ7Z4Yjw==",
+        "academy_recommended_form": b"gAAAAABrCs12Y8YC25RP-kV6lK_Pzs67ZAf1-RcT8p9vI0qBgbGeGgUplTRned9ym3rv9XTp8-lwTTEGdbQ0c8_z9AAmX8H7TA==",
+        "academy_patch_notes_form": b"gAAAAABrCs12XajCu6vtpsJ91_MEbAVXukucSELdwtfUCHlmEzvkvtyWMVHiH9ejyXNwudwZR9FtrMRU9SNr3r_oKK0hECXzow==",
+        "academy_posts_object": b"gAAAAABrCs12FVnX011eh4hJm1hIT-5MWumzi3IehoZkN8BqJuG5kzSIzPnqMKe1yOuwWUafLvWFud9vP18FLtHlEyKNx6TiIA==",
+        "academy_catalog_object": b"gAAAAABrCs12iWcXjbNEMftk9njuAx9GwgKORyXzoBtEqSraZoIfIiMjeZCVNAeKv9okCDShykQ663wgs_geBNCOsNVZ8GFVnQ==",
+        "hero_list": b"gAAAAABrCs12ZFeqRhCnCGHX0atQ16FS3PJDJ5tiHxkLHY2DHSqymK8dCcN5IizOtqkFXvg_XFtwpNSytjLPQgtCKN32qDlWNg==",
+        "hero_skill_combos": b"gAAAAABrCs12pBH6qQn8cdUT_FaDp2KBIiEXGISkn5pfSTcRFYf7RlBqw5GmM6cIZSoXqc0OaPp6Bb3FMlApcJrnuapJbIQ_Lg==",
+        "hero_skill_combos_object": b"gAAAAABrCs12BsQ4-nKvC9l69hmZIdZt2AcD_d6aCh78ZXQ7mMJ67uyO4-LVAzzZWEtvNpJmoTw7M2DGlvTa1qcAhSoSduFpFA==",
+        "hero_wallpapers": b"gAAAAABrCs12ks5BvVZ40wJvCH0tbkh3RtB4cQDGr9Jo6_kRNEe1ZR1S5Wu2GhcFZh-UuWZffOTrhEXBniilijHspb2fRoJ06A==",
+        "hero_wallpaper_channel": b"gAAAAABrCs12NeaxjtGpMBYG09_YIvKBkF4OhN_XXMcX6rCcezkrZfoZaKA_Pg9M6gfI1huWJkvxHm7TeN2hf_vm-OAIWjc0sg==",
+        "hero_stats_1d": b"gAAAAABrCs12qGy6VSOHlwRI_kFcGleDERatQbcDDvwdneQ4y6RkFr9HyVO-dHKmCo10BGSGrcDnoCylO9cUwa1-UwckVtE6Rw==",
+        "hero_stats_3d": b"gAAAAABrCs12xk06asYcKGKhj2Vp_sZCvGLbn89dj0lIs89ojIZ1qKR6GKB2J3IfQFqfFa1w_1WRaf1PjG1T6Cvbqqe-El4opw==",
+        "hero_stats_7d": b"gAAAAABrCs128aujQKRCGbav_8ZP1lQ_S6G7SRz3toAeMzkRmaatV3x2vf2I380pHPmsHZYE2ocxlfmLaSZKgJHdspu5_UpREw==",
+        "hero_stats_15d": b"gAAAAABrCs12b-scmFS0u8D9tIILDEt847-R5E0nYoqnGlfuru1FOPnEbMRuoMZBJib07w6XCQkPk9rjlOU0sovi5E-gYjteYA==",
+        "hero_stats_30d": b"gAAAAABrCs12lDWchCq8W18_zsCUq-MTih3lnb5C0h_7slS9eNOSLITdbJ--V1JKZMckjPTQ1CTBJwBC-9OFm_VBAq0a7U70Wg==",
+        "hero_trends_7d": b"gAAAAABrCs12eUbDwyThEnJyU4J7INSJsPmlbbpG2F89CP7crkgMnh-ayq_REiFhOgAVUWNC02U_zLEK8lHDjwCGuuvpwpR-Lg==",
+        "hero_trends_15d": b"gAAAAABrCs12uIsorEGw5Jp5Z8YVkzArURMynUT4T1bKNe42swYw5oqqmdpgvQM85xEAsgo9Xr8c2AV0g5mx3HvE_GdUD82QNA==",
+        "hero_trends_30d": b"gAAAAABrCs12CwK5BRbmcI6jppMzyp4Hbya_2RG2dsf6Vn8AojyzL91S2wDfhLvW8DnkDUB70x_30H5Ec5dvs_J13AgpxLPotQ==",
+        "user_info_activity": b"gAAAAABrCs12emZV8h25ndZ-dJuoruH1SRcm7XKhc7s7prah0jgVveWplh0THQOVrfYdUu_1Y3wggT6Qs6UGHGUqQBZkALDB_w==",
+        "user_info_app": b"gAAAAABrCs12odnqhWlNw7jm3zfZKH6EFtORlRp-uY9q0tNx2zri8xx8zmcAEToK30PV4k9gFUjRWwnSeLo3KT9W7jGVGDD8Hw==",
+        "auth_send_code": b"gAAAAABrCs12yheW0p_1tNlN5u25388e2FzeX58ND9FAbn37P86gHKUi_o1MIkjA_frhy0xpL2CP1nDifOCmcj_J2s2sSkqUKw==",
+        "auth_login": b"gAAAAABrCs12aeaiAb1LvKlgWGIBTiLvvT2NCf99ndONJhAt8Ls-ItGgClV8htoreGTn0LfKXXuEe3WWyTza__34k1pGvkgEqg==",
+        "auth_logout": b"gAAAAABrCs12QZ1M46PqWTsg_5tybksJbZPO1mh1dLeRLXnMZp8jADHnW52fBCjqW_jMvc4BDoj_AZflIKdPdoI1PvGuOpWV3A==",
+        "user_info": b"gAAAAABrCs12vrJrAaDOo405wVDQRUjKPqQsa67w261NWNX2SeyZIsXLmsVhfIlG87shHkzI0ThyxwYRVDhUh60v84k3zyJ6C1nhFlGG7B9-ee9uD0TJa6U=",
+        "user_stats": b"gAAAAABrCs12rklCbT12GwJG0DOCoFwYkoVp9cvI_kvCpEYR1FpJDgo8_E8ZPSMAAiT2vqhfZOmW-oiv_1Yp99Bc40CcFeK-U4MMq4qP1DqbX_s0dfpKv2E=",
+        "user_privacy": b"gAAAAABrCs12Zm6S_b87VEh2OuusgBRgm15U1fMza63nf0ToWaOJTQeRAsWccwa4ziS0uzVTD7w4sc0e_a7wE3kKbqnkS5S5TZfQD_mMq3UBrlUqKdBBtaI=",
+        "user_seasons": b"gAAAAABrCs12L4_B_1icT_Peu4yLPi6CJTzh4o0-M43znsdpI9YmLOHIxGGBtGpWKUcDeggsLw6DdTfD_GRWBQd4h8cyMGSgy04glJCqZL0Bf13pooysfsY=",
+        "user_recent_matches": b"gAAAAABrCs12zTpz35fMavXL3VIlrucfl9RMSB59w64mY3qtz7wDv8V7UdWJcXCylCevSPueD3m3nUptf2La5ex5JxUKtDsYGKGXK0dd0veXvw4jt52iRZw=",
+        "user_match": b"gAAAAABrCs12D5Xx-Fq76zhDiOJokXw1B8EngoAOC6Sb4svWw3se90SLXOxQmZG1mhClxnoJN78c9aWQL5xzgjrWGgZmq9GHhe4H2MaSuY7lPpcgy5hLKmA=",
+        "user_frequent_heroes": b"gAAAAABrCs12nkI_LgI6f2CqEC_uIbJ_XmtEKM37e67-z1Txace7S4_VXGBMIYTpAXSc_F1ZL6ae4o805SYm5MSrUrwqB1SR9jWBRwBnxje8GiBlqPMgGJ8=",
+        "user_hero_matches": b"gAAAAABrCs12fGAiD4l6lroGTGQXGstgN0MR1WXKPvZ19e6Z7DMjDHXzAkfvhKkFKhXy6tvd1GN7M6LgfgkpunVfGH6X3OA5O7M8srqvd0HYX7b1fmoOj54=",
+        "user_friends": b"gAAAAABrCs12ajBxNngrd4XnYE8o_x78uZrxEFeZl9ey5aCilexr7nL4l0vucRt8py3oYMZ1uMh2_sg8DdxkpuL69adfRX7vBZtxh2YC3Ph-BzV7ZAbCBiE=",
+        "ip_lookup": b"gAAAAABrCs12S51LhiWUkZdygj2uJ_QP7of0yHdJBs35-oWjX5n-HcL1h__LNh781WFQ31hEE1dDh_gz7JKn_jCieo5bbTbZlw==",
+    }
+
+    @classmethod
+    def get(cls, name: str) -> str:
+        return _decrypt(cls.TOKENS[name])
+
+    @classmethod
+    def get_int(cls, name: str) -> int:
+        return int(cls.get(name))
+
+
 class EsportsSourceProvider:
     """Base URLs of the professional-league sites, kept encrypted like the other upstreams."""
 

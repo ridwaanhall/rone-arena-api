@@ -173,4 +173,4 @@ def ip(request: Request) -> object:
         client_ip = None
     elif client_ip:
         client_ip = as_ipv4(client_ip)
-    return fetch_ip_get("c/ip", client_ip)
+    return fetch_ip_get("ip_lookup", client_ip)
