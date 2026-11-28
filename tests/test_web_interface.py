@@ -712,6 +712,13 @@ def test_old_website_addresses_redirect_permanently(old: str, new: str) -> None:
     assert client.get(new).status_code == 200
 
 
+@pytest.mark.parametrize("old", ["/web//evil.test", "/web/%2F%2Fevil.test", "/web/%5Cevil.test", "/web/https://evil.test"])
+def test_old_playground_redirect_never_leaves_the_site(old: str) -> None:
+    location = client.get(old, follow_redirects=False).headers["location"]
+
+    assert location.startswith("/docs/")
+
+
 def test_esports_pages_cover_every_league() -> None:
     for league, name in (("id", "MPL Indonesia"), ("ph", "MPL Philippines"), ("my", "MPL Malaysia"), ("kh", "MPL Cambodia")):
         page = client.get(f"/esports/{league}").text

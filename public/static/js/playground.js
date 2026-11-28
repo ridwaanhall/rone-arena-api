@@ -475,7 +475,8 @@
 
 	// The endpoint dropdown stands in for the sidebar on narrow screens.
 	document.querySelector("[data-endpoint-picker]")?.addEventListener("change", (event) => {
-		window.location.href = event.target.value;
+		// The value is text read back from the page: keep this site's scheme and host, whatever it holds.
+		window.location.href = window.location.origin + "/" + encodeURI(event.target.value.replace(/^\/+/, ""));
 	});
 
 	// ----------------------------------------------------------------- submit
