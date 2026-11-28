@@ -623,7 +623,8 @@ def test_support_page_lists_every_wallet_with_its_qr_code() -> None:
     public = Path(__file__).resolve().parent.parent / "public"
     for wallet in WALLETS:
         assert wallet["address"] in page.text
-        assert f'data-open-qr="{wallet["slug"]}"' in page.text
+        assert f'id="wallet-{wallet["slug"]}"' in page.text
+        assert f'data-copy-command="{wallet["address"]}"' in page.text
         # Drawn by scripts/support_qr.py; rerun it when an address changes.
         assert (public / "images" / "support" / f"{wallet['slug']}.svg").is_file()
 

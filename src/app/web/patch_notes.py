@@ -20,6 +20,18 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.8.5",
+        "date": "2026-11-29",
+        "summary": "The Support page is easier to use on a phone.",
+        "improved": [
+            "Crypto wallets now show one at a time, with a big QR code and an address you can read.",
+            "Monthly and one-time donation links are now large buttons that never wrap.",
+        ],
+        "removed": [
+            "The QR pop-up is gone. The QR code now sits right on the page.",
+        ],
+    },
+    {
         "version": "1.8.4",
         "date": "2026-11-29",
         "summary": "The donation bar now comes back when you scroll up.",

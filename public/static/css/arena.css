@@ -518,11 +518,33 @@ meter::-moz-meter-bar { background: currentColor; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 .dialog-lede { margin-top: 10px; }
 
-/* Support: the wallet table and its QR dialogs. The code keeps its own white ground in dark mode. */
-.wallets .wallet-actions { white-space: nowrap; text-align: right; width: 1%; }
-.qr-dialog { max-width: 400px; }
-.qr-code { display: block; width: 100%; height: auto; margin-top: 16px; border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff; }
-.qr-address { margin-top: 14px; font-size: 0.875rem; color: var(--ink-2); overflow-wrap: anywhere; text-align: center; }
+/* Support: donation buttons, and the wallets shown one at a time (tabs when scripts run, a plain list without them).
+   The QR code keeps its own white ground in dark mode, because that is what phone scanners read. */
+.give { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.give-monthly { justify-content: space-between; min-height: 48px; font-size: 1rem; }
+.give-name { display: inline-flex; align-items: center; gap: 8px; }
+.give-sub { margin: 0; font-size: 0.75rem; color: var(--ink-3); }
+.give-once { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.give-once .button { border-color: var(--ink); min-height: 44px; white-space: normal; text-align: center; }
+@media (min-width: 640px) { .give-once { grid-template-columns: repeat(4, minmax(0, 1fr)); } .give-monthly { max-width: 420px; } }
+.wallets { display: grid; gap: 28px; min-width: 0; }
+.wallet-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.wallet-tabs[hidden] { display: none; }
+.wallet-tab { border-color: var(--ink); min-height: 40px; }
+.wallet-tab[aria-selected="true"], .wallet-tab[aria-selected="true"]:hover:not(:disabled) { background: var(--mark); border-color: var(--mark-ink); color: var(--mark-ink); }
+.wallet { display: grid; gap: 18px; min-width: 0; }
+.wallet[hidden] { display: none; }
+.wallet-info { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.wallet-name { font-size: 1.5rem; }
+.wallet-address { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; padding-block: 12px; border-block: 1px solid var(--rule); font-size: 1.0625rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.wallet-address span:nth-child(even) { color: var(--ink-2); }
+.wallet-warn { margin: 0; font-size: 0.8125rem; color: var(--ink-2); }
+.wallet-note { margin: 0; font-size: 0.9375rem; }
+@media (min-width: 640px) {
+	.wallet { grid-template-columns: 200px minmax(0, 1fr); gap: 28px; align-items: start; }
+	.wallet-address { font-size: 1.125rem; }
+}
+.qr-code { display: block; width: 200px; max-width: 100%; height: auto; border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff; }
 .signin-steps { display: grid; margin: 20px 0 0; padding: 0; list-style: none; counter-reset: signin; }
 .signin-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding-block: 18px; border-top: 1px solid var(--rule); counter-increment: signin; transition: opacity 0.15s; }
 .signin-step::before {

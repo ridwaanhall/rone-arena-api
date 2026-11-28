@@ -5,7 +5,7 @@
  *   - mobile navigation drawer and the endpoint search box ("/" or Ctrl K)
  *   - home page code samples, release filters, footer service status
  *   - player session: JWT cache, navbar state, sign-in / sign-out modals
- *   - copy-to-clipboard buttons, the QR modal on /support, and the GitHub star count
+ *   - copy-to-clipboard buttons, the wallet tabs on /support, and the GitHub star count
  * Exposes window.ArenaWebAuth for page scripts (the playground).
  */
 (() => {
@@ -727,24 +727,36 @@
 		});
 	});
 
-	// --------------------------------------------------------------- QR dialogs
+	// ------------------------------------------------------------ wallet tabs
 
-	// /support: each wallet's QR button opens its own dialog; Escape or the backdrop closes it.
-	const qrModals = [...document.querySelectorAll("[data-qr-modal]")];
-	document.querySelectorAll("[data-open-qr]").forEach((button) => {
-		button.addEventListener("click", () => {
-			const modal = $(`qr-${button.getAttribute("data-open-qr")}`);
-			openModal(modal, modal?.querySelector("[data-close-qr]"));
+	// /support: the wallets are a plain list in the HTML; with scripts they become tabs, one wallet at a time.
+	const walletBox = document.querySelector("[data-wallets]");
+	if (walletBox) {
+		const tablist = walletBox.querySelector("[role='tablist']");
+		const tabs = [...walletBox.querySelectorAll("[role='tab']")];
+		const panels = [...walletBox.querySelectorAll("[role='tabpanel']")];
+		const select = (index, focus) => {
+			tabs.forEach((tab, i) => {
+				tab.setAttribute("aria-selected", String(i === index));
+				tab.tabIndex = i === index ? 0 : -1;
+				panels[i].hidden = i !== index;
+			});
+			if (focus) tabs[index].focus();
+		};
+		tablist.hidden = false;
+		walletBox.classList.add("is-tabbed");
+		select(0, false);
+		tabs.forEach((tab, i) => {
+			tab.addEventListener("click", () => select(i, false));
+			tab.addEventListener("keydown", (event) => {
+				const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+				if (step) {
+					event.preventDefault();
+					select((i + step + tabs.length) % tabs.length, true);
+				}
+			});
 		});
-	});
-	qrModals.forEach((modal) => {
-		modal.addEventListener("click", (event) => {
-			if (event.target === modal || event.target.closest("[data-close-qr]")) closeModal(modal);
-		});
-	});
-	document.addEventListener("keydown", (event) => {
-		if (event.key === "Escape") qrModals.forEach(closeModal);
-	});
+	}
 
 	// ------------------------------------------------------------ GitHub stars
 
