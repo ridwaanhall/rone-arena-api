@@ -1,6 +1,7 @@
 /*
  * Rone Arena: site-wide behaviour shared by every page.
  *   - theme toggle (system / light / dark, remembered per browser)
+ *   - the support bar that slides away on scroll down and back on scroll up
  *   - mobile navigation drawer and the endpoint search box ("/" or Ctrl K)
  *   - home page code samples, release filters, footer service status
  *   - player session: JWT cache, navbar state, sign-in / sign-out modals
@@ -136,6 +137,33 @@
 		navToggle.setAttribute("aria-expanded", String(open));
 		navToggle.textContent = open ? "Close" : "Menu";
 	});
+
+	// ------------------------------------------------------------ support bar
+
+	// The support bar, top bar and section tabs are one sticky block. Scrolling down slides the bar out of view;
+	// any scroll up, the top of the page, or keyboard focus inside the block brings it back.
+	const chrome = document.querySelector("[data-chrome]");
+	const supportBar = chrome?.querySelector(".support-bar");
+	if (chrome && supportBar) {
+		let lastY = 0;
+		let travel = 0;
+		const measure = () => document.documentElement.style.setProperty("--bar-h", `${supportBar.offsetHeight}px`);
+		const setBarHidden = (hide) => chrome.classList.toggle("is-bar-hidden", hide);
+		measure();
+		chrome.classList.add("is-live");
+		window.addEventListener("resize", measure, { passive: true });
+		window.addEventListener("scroll", () => {
+			const y = Math.max(0, window.scrollY);
+			const delta = y - lastY;
+			lastY = y;
+			if (delta === 0) return;
+			if (delta > 0 !== travel > 0) travel = 0;
+			travel += delta;
+			if (y <= 4 || travel < -12) setBarHidden(false);
+			else if (travel > 24 && y > supportBar.offsetHeight + 8) setBarHidden(true);
+		}, { passive: true });
+		chrome.addEventListener("focusin", () => setBarHidden(false));
+	}
 
 	// ----------------------------------------------------------------- search
 

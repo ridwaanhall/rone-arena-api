@@ -20,8 +20,9 @@
   `/sitemap.xml` (in `routers/root.py`) lists home, docs, esports, guides, showcase, what's new,
   support and every endpoint page; `robots.txt` points at it and keeps crawlers off `/api/`
   (each hit costs an upstream call).
-- **Page chrome**: the support bar at the very top (scrolls away, no close button), then the top bar (sticky), then the
-  section tabs (`{% block subnav %}`, sticky under the top bar), then content. Search (`/`, Ctrl K)
+- **Page chrome**: one sticky `.chrome` block holding the support bar (no close button), the top bar and the section tabs
+  (`{% block subnav %}`), then content. `arena.js` slides the bar out on scroll down and back on any scroll up, at the top of
+  the page and on keyboard focus; without scripts the bar scrolls away and the rest stays. Search (`/`, Ctrl K)
   reads `/search-index.json`. The footer status follows `SERVICE_STATUS_KEY`.
 - **Guides** (`web/guides.py`): each step may show `public/images/guides/<image>.png` with numbered marks
   explained below it. `scripts/guide_screenshots.py` takes the pictures; after changing a pictured page,

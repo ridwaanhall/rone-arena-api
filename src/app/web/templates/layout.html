@@ -97,9 +97,12 @@
 </head>
 <body>
 	<a class="skip-link" href="#content">Skip to content</a>
-	{% include "partials/support_bar.html" %}
-	{% include "navbar.html" %}
-	{% block subnav %}{% endblock %}
+	{# The support bar, top bar and section tabs travel together; the bar slides away on scroll down and back on scroll up (arena.js). #}
+	<div class="chrome" data-chrome>
+		{% include "partials/support_bar.html" %}
+		{% include "navbar.html" %}
+		{% block subnav %}{% endblock %}
+	</div>
 
 	<main id="content">
 		<div class="wrap">

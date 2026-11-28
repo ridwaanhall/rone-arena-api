@@ -20,6 +20,15 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.8.4",
+        "date": "2026-11-29",
+        "summary": "The donation bar now comes back when you scroll up.",
+        "improved": [
+            "The donation bar slides away as you scroll down and returns as soon as you scroll up.",
+            "The menu and section tabs stay in place while the bar moves.",
+        ],
+    },
+    {
         "version": "1.8.3",
         "date": "2026-11-29",
         "summary": "The donation bar moved to the top of the page.",
