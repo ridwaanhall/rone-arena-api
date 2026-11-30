@@ -50,6 +50,7 @@ KEY_FACTS: list[str] = [
     "Image URLs in responses go through the wsrv.nl image proxy.",
     "A 503 response means maintenance or high traffic; read `alternative_endpoint` in the body for a fallback host.",
     "A 429 `UPSTREAM_RATE_LIMITED` means the game service is throttling; back off for a few minutes instead of retrying in parallel.",
+    "Hero and academy answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
     "If one host answers 5xx or times out, call the other: both run the same code and data.",
     "The full machine-readable schema is the OpenAPI document at `{openapi}`.",
     "Any page of the website also answers markdown at its own URL when asked with `Accept: text/markdown`.",

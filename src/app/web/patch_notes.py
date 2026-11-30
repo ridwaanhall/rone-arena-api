@@ -20,6 +20,18 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.8.4",
+        "date": "2026-11-30",
+        "summary": "Hero and academy data keeps working when the game's server is busy.",
+        "improved": [
+            "Hero and academy information comes back faster.",
+        ],
+        "fixed": [
+            "When the game's server refuses us, you now see recently saved information instead of an error.",
+            "Saved answers on arena.rone.dev can now be read by other websites.",
+        ],
+    },
+    {
         "version": "1.8.3",
         "date": "2026-11-29",
         "summary": "The donation bar moved to the top of the page.",

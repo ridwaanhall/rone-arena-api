@@ -5,6 +5,7 @@ from typing import Any
 from app.core import config
 from app.core.http import UpstreamHeaderBuilder, request_json
 from app.core.security import BasePathProvider, UpstreamProvider
+from app.core.upstream_cache import upstream_cache
 from app.services.source import post_source
 from app.utils.client_ip import get_bound_client_ip
 
@@ -39,5 +40,9 @@ def fetch_ratings(lang: str, subject: str | None = None) -> Any:
     base_path = BasePathProvider.get_base_path_ratings()
     suffix = f"/{subject}" if subject is not None else "?offset=0"
     url = f"{config.require_access_key(config.RONE_DEV_ACCESS_KEY_V2, 'RONE_DEV_ACCESS_KEY_V2')}{base_path}{suffix}"
-    headers = UpstreamHeaderBuilder.get_academy_header(lang, client_ip=get_bound_client_ip())
-    return request_json(method="GET", url=url, headers=headers)
+
+    def load() -> Any:
+        headers = UpstreamHeaderBuilder.get_academy_header(lang, client_ip=get_bound_client_ip())
+        return request_json(method="GET", url=url, headers=headers)
+
+    return upstream_cache.get(("ratings", base_path, subject, lang), load)

@@ -76,6 +76,9 @@ def _edge_answer(hit):
     try:
         answer = js.Response.new(hit.body, hit)
         answer.headers.set("Cache-Control", EDGE_BROWSER_CACHE_CONTROL)
+        # One stored answer serves every caller, and it may come from a request without an Origin (no CORS header at
+        # all) or from another site's. The API is open to every origin, so say that on each hit.
+        answer.headers.set("Access-Control-Allow-Origin", "*")
         return answer
     except Exception:
         return hit

@@ -39,7 +39,9 @@ def redirect_headers(location: str, reason: str) -> dict[str, str]:
 EDGE_CACHE_SECONDS = 300
 # What a browser is told about an answer served from that cache: the same as a fresh answer.
 EDGE_BROWSER_CACHE_CONTROL = PUBLIC_CACHE_CONTROL
-EDGE_CACHE_PREFIXES = ("/api/esports/",)
+# Hero and academy answers too (1.8.4): the same for every caller, and each one saved is a call the game's firewall
+# never counts against the Worker's address.
+EDGE_CACHE_PREFIXES = ("/api/esports/", "/api/heroes", "/api/academy")
 
 
 def edge_cacheable(method: str, url: str) -> bool:
