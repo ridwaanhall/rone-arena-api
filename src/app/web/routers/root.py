@@ -460,7 +460,7 @@ def support_page(request: Request) -> HTMLResponse:
         schema="WebPage",
         intro=support.INTRO,
         links=support.LINKS,
-        wallets=support.WALLETS,
+        wallets=[{**wallet, "groups": support.address_groups(wallet["address"])} for wallet in support.WALLETS],
         crypto_note=support.CRYPTO_NOTE,
     )
 

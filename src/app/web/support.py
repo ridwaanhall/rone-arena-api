@@ -9,6 +9,7 @@ from __future__ import annotations
 
 REPOSITORY_URL = "https://github.com/ridwaanhall/rone-arena-api"
 
+# The first link is the monthly one (GitHub Sponsors); the rest are one-time. The page gives the first its own button.
 LINKS: list[tuple[str, str]] = [
     ("GitHub Sponsors", "https://github.com/sponsors/ridwaanhall"),
     ("PayPal", "https://paypal.me/ridwaanhall"),
@@ -29,3 +30,8 @@ WALLETS: list[dict[str, str]] = [
 
 INTRO = "Rone Arena is free to use, with no key and no account. Support pays for hosting and the time spent keeping it running; it buys no extra access."
 CRYPTO_NOTE = "Send only on the network named beside the address. A coin sent on another network, or to a mistyped address, cannot be recovered or refunded."
+
+
+def address_groups(address: str) -> list[str]:
+    """An address in groups of four, so a person can check it by eye against their wallet."""
+    return [address[i : i + 4] for i in range(0, len(address), 4)]

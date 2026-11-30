@@ -20,7 +20,7 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
-        "version": "1.8.4",
+        "version": "1.8.7",
         "date": "2026-11-30",
         "summary": "Hero and academy data keeps working when the game's server is busy.",
         "improved": [
@@ -29,6 +29,40 @@ PATCH_NOTES: list[dict[str, Any]] = [
         "fixed": [
             "When the game's server refuses us, you now see recently saved information instead of an error.",
             "Saved answers on arena.rone.dev can now be read by other websites.",
+        ],
+    },
+    {
+        "version": "1.8.6",
+        "date": "2026-11-29",
+        "summary": "Long pages keep their contents in view while you scroll.",
+        "new": [
+            "Guides, What's new and Showcase now have a bar under the menu that shows where you are and lets you jump.",
+        ],
+        "improved": [
+            "On phones and tablets the endpoint menu on the docs pages stays in view while you scroll.",
+            "Tabs that scroll sideways now fade at the edge, so you can tell there are more.",
+            "The side lists no longer slide under the donation bar when it comes back.",
+        ],
+    },
+    {
+        "version": "1.8.5",
+        "date": "2026-11-29",
+        "summary": "The Support page is easier to use on a phone.",
+        "improved": [
+            "Crypto wallets now show one at a time, with a big QR code and an address you can read.",
+            "Monthly and one-time donation links are now large buttons that never wrap.",
+        ],
+        "removed": [
+            "The QR pop-up is gone. The QR code now sits right on the page.",
+        ],
+    },
+    {
+        "version": "1.8.4",
+        "date": "2026-11-29",
+        "summary": "The donation bar now comes back when you scroll up.",
+        "improved": [
+            "The donation bar slides away as you scroll down and returns as soon as you scroll up.",
+            "The menu and section tabs stay in place while the bar moves.",
         ],
     },
     {

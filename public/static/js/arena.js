@@ -1,10 +1,12 @@
 /*
  * Rone Arena: site-wide behaviour shared by every page.
  *   - theme toggle (system / light / dark, remembered per browser)
+ *   - the support bar that slides away on scroll down and back on scroll up
+ *   - the contents bar and list that follow the section being read on long pages
  *   - mobile navigation drawer and the endpoint search box ("/" or Ctrl K)
  *   - home page code samples, release filters, footer service status
  *   - player session: JWT cache, navbar state, sign-in / sign-out modals
- *   - copy-to-clipboard buttons, the QR modal on /support, and the GitHub star count
+ *   - copy-to-clipboard buttons, the wallet tabs on /support, and the GitHub star count
  * Exposes window.ArenaWebAuth for page scripts (the playground).
  */
 (() => {
@@ -136,6 +138,39 @@
 		navToggle.setAttribute("aria-expanded", String(open));
 		navToggle.textContent = open ? "Close" : "Menu";
 	});
+
+	// ------------------------------------------------------------ support bar
+
+	// The support bar, top bar and section tabs are one sticky block. Scrolling down slides the bar out of view;
+	// any scroll up, the top of the page, or keyboard focus inside the block brings it back.
+	const chrome = document.querySelector("[data-chrome]");
+	const supportBar = chrome?.querySelector(".support-bar");
+	if (chrome && supportBar) {
+		let lastY = 0;
+		let travel = 0;
+		const measure = () => document.documentElement.style.setProperty("--bar-h", `${supportBar.offsetHeight}px`);
+		const root = document.documentElement;
+		const setBarHidden = (hide) => {
+			chrome.classList.toggle("is-bar-hidden", hide);
+			// Side columns stick below the header; while the bar is on screen they stick below it too.
+			root.style.setProperty("--bar-shown", hide ? "0px" : `${supportBar.offsetHeight}px`);
+		};
+		measure();
+		setBarHidden(false);
+		chrome.classList.add("is-live");
+		window.addEventListener("resize", measure, { passive: true });
+		window.addEventListener("scroll", () => {
+			const y = Math.max(0, window.scrollY);
+			const delta = y - lastY;
+			lastY = y;
+			if (delta === 0) return;
+			if (delta > 0 !== travel > 0) travel = 0;
+			travel += delta;
+			if (y <= 4 || travel < -12) setBarHidden(false);
+			else if (travel > 24 && y > supportBar.offsetHeight + 8) setBarHidden(true);
+		}, { passive: true });
+		chrome.addEventListener("focusin", () => setBarHidden(false));
+	}
 
 	// ----------------------------------------------------------------- search
 
@@ -290,33 +325,102 @@
 		});
 	});
 
-	// Guides: mark the step being read in the list beside the text.
-	const stepLinks = [...document.querySelectorAll("[data-step-link]")];
-	if (stepLinks.length) {
-		const steps = stepLinks.map((link) => document.getElementById(link.hash.slice(1))).filter(Boolean);
+	// Long pages: mark the section being read in the contents list and in the bar under the header. A section is "being read" once its
+	// top has passed just under the header; the last one when the page ends. A list item that was clicked stays marked until the reader
+	// scrolls on their own, because the last sections can never reach the top.
+	const spyLinks = [...document.querySelectorAll("[data-step-link]")];
+	const cbar = document.querySelector("[data-cbar]");
+	const headerEdge = () => (document.querySelector("[data-chrome]") || document.querySelector(".masthead"))?.getBoundingClientRect().bottom ?? 0;
+	// Tell the style sheet how tall the header is below the support bar (top bar, tabs and the contents bar), so a jump to a
+	// section lands just under it.
+	const measureBar = () => {
+		const block = document.querySelector("[data-chrome]");
+		const bar = block?.querySelector(".support-bar");
+		if (block) document.documentElement.style.setProperty("--head-h", `${block.offsetHeight - (bar?.offsetHeight ?? 0)}px`);
+	};
+	measureBar();
+	window.addEventListener("resize", measureBar, { passive: true });
+	if (spyLinks.length) {
+		const targets = [...new Set(spyLinks.map((link) => link.hash))].map((hash) => document.getElementById(hash.slice(1))).filter(Boolean);
+		const word = cbar?.dataset.word || "Step";
+		const barText = cbar?.querySelector("[data-cbar-n]");
+		const barTitle = cbar?.querySelector("[data-cbar-t]");
+		const barLine = cbar?.querySelector("[data-cbar-prog]");
+		let clicked = null;
 		let waiting = false;
 		const markStep = () => {
 			waiting = false;
-			// The last step whose top has passed the upper third of the screen; the last one at the page end.
+			const visible = targets.filter((node) => node.offsetParent !== null);
+			if (!visible.length) return;
 			const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-			let current = steps[0];
-			steps.forEach((step) => {
-				if (step.getBoundingClientRect().top <= window.innerHeight / 3) current = step;
-			});
-			if (atEnd) current = steps[steps.length - 1];
-			stepLinks.forEach((link) => {
+			const line = headerEdge() + 24;
+			let current = clicked && visible.includes(clicked) ? clicked : visible[0];
+			if (!clicked || !visible.includes(clicked)) {
+				visible.forEach((node) => {
+					if (node.getBoundingClientRect().top <= line) current = node;
+				});
+				if (atEnd) current = visible[visible.length - 1];
+			}
+			spyLinks.forEach((link) => {
 				if (link.hash === `#${current.id}`) link.setAttribute("aria-current", "true");
 				else link.removeAttribute("aria-current");
 			});
+			if (cbar) {
+				const link = spyLinks.find((node) => cbar.contains(node) && node.hash === `#${current.id}`);
+				if (barText) barText.textContent = `${word} ${visible.indexOf(current) + 1} of ${visible.length}`;
+				if (barTitle && link) barTitle.textContent = link.dataset.label || link.textContent.trim();
+				const room = document.documentElement.scrollHeight - window.innerHeight;
+				if (barLine) barLine.style.transform = `scaleX(${room > 0 ? Math.min(1, window.scrollY / room) : 0})`;
+			}
 		};
-		window.addEventListener("scroll", () => {
+		const queue = () => {
 			if (!waiting) {
 				waiting = true;
 				requestAnimationFrame(markStep);
 			}
-		}, { passive: true });
+		};
+		window.addEventListener("scroll", queue, { passive: true });
+		window.addEventListener("resize", queue, { passive: true });
+		["wheel", "touchstart", "keydown"].forEach((name) => window.addEventListener(name, () => {
+			clicked = null;
+		}, { passive: true }));
+		spyLinks.forEach((link) => link.addEventListener("click", () => {
+			clicked = document.getElementById(link.hash.slice(1));
+			queue();
+		}));
 		markStep();
+
+		// The bar: tap to open the list, pick a section to go there; Escape, a tap outside or a pick closes it.
+		if (cbar) {
+			const button = cbar.querySelector(".cbar-btn");
+			const sheet = cbar.querySelector(".cbar-sheet");
+			const toggle = (open) => {
+				sheet.hidden = !open;
+				button.setAttribute("aria-expanded", String(open));
+			};
+			button.addEventListener("click", () => toggle(sheet.hidden));
+			sheet.addEventListener("click", (event) => {
+				if (event.target.closest("a")) toggle(false);
+			});
+			document.addEventListener("click", (event) => {
+				if (!sheet.hidden && !cbar.contains(event.target)) toggle(false);
+			});
+			document.addEventListener("keydown", (event) => {
+				if (event.key === "Escape" && !sheet.hidden) {
+					toggle(false);
+					button.focus();
+				}
+			});
+		}
 	}
+
+	// Tabs that scroll sideways fade at the edge that has more behind it.
+	document.querySelectorAll(".subnav-tabs").forEach((strip) => {
+		const update = () => strip.toggleAttribute("data-more", strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2);
+		update();
+		strip.addEventListener("scroll", update, { passive: true });
+		window.addEventListener("resize", update, { passive: true });
+	});
 
 	// On narrow screens the section tabs scroll sideways; keep the current one in view.
 	const currentTab = document.querySelector(".subnav-tabs [aria-current='page']");
@@ -699,24 +803,36 @@
 		});
 	});
 
-	// --------------------------------------------------------------- QR dialogs
+	// ------------------------------------------------------------ wallet tabs
 
-	// /support: each wallet's QR button opens its own dialog; Escape or the backdrop closes it.
-	const qrModals = [...document.querySelectorAll("[data-qr-modal]")];
-	document.querySelectorAll("[data-open-qr]").forEach((button) => {
-		button.addEventListener("click", () => {
-			const modal = $(`qr-${button.getAttribute("data-open-qr")}`);
-			openModal(modal, modal?.querySelector("[data-close-qr]"));
+	// /support: the wallets are a plain list in the HTML; with scripts they become tabs, one wallet at a time.
+	const walletBox = document.querySelector("[data-wallets]");
+	if (walletBox) {
+		const tablist = walletBox.querySelector("[role='tablist']");
+		const tabs = [...walletBox.querySelectorAll("[role='tab']")];
+		const panels = [...walletBox.querySelectorAll("[role='tabpanel']")];
+		const select = (index, focus) => {
+			tabs.forEach((tab, i) => {
+				tab.setAttribute("aria-selected", String(i === index));
+				tab.tabIndex = i === index ? 0 : -1;
+				panels[i].hidden = i !== index;
+			});
+			if (focus) tabs[index].focus();
+		};
+		tablist.hidden = false;
+		walletBox.classList.add("is-tabbed");
+		select(0, false);
+		tabs.forEach((tab, i) => {
+			tab.addEventListener("click", () => select(i, false));
+			tab.addEventListener("keydown", (event) => {
+				const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+				if (step) {
+					event.preventDefault();
+					select((i + step + tabs.length) % tabs.length, true);
+				}
+			});
 		});
-	});
-	qrModals.forEach((modal) => {
-		modal.addEventListener("click", (event) => {
-			if (event.target === modal || event.target.closest("[data-close-qr]")) closeModal(modal);
-		});
-	});
-	document.addEventListener("keydown", (event) => {
-		if (event.key === "Escape") qrModals.forEach(closeModal);
-	});
+	}
 
 	// ------------------------------------------------------------ GitHub stars
 
