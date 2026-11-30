@@ -28,3 +28,13 @@ def _no_github(monkeypatch):
     monkeypatch.setattr(releases, "fetch_github", lambda: [])
     yield
     releases.clear_cache()
+
+
+@pytest.fixture(autouse=True)
+def _empty_upstream_cache():
+    """Each test sees the game's server afresh: no answer kept from another test."""
+    from app.core.upstream_cache import upstream_cache
+
+    upstream_cache.clear()
+    yield
+    upstream_cache.clear()

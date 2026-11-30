@@ -90,10 +90,17 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
 - **Backup host on the server**: `src/worker.py` answers 307 to the same path and query on `ALTERNATIVE_ENDPOINT_URL`
   when the app raises or returns 500/502/504 (`app/core/fallback.py`; 503 is left alone). It cannot help when the
   Worker dies before Python runs (Cloudflare 1102 CPU/memory limits).
-- **Shared edge cache**: `src/worker.py` keeps successful `GET /api/esports/...` answers in Cloudflare's Cache API
-  for 300s (`EDGE_CACHE_*` in `app/core/fallback.py`), so Worker copies in one data center share one scrape instead
-  of each paying the CPU of a cold parse. Hits carry `X-Rone-Edge-Cache: HIT`. The Cache API hands a hit back with the
-  zone's Browser Cache TTL (`max-age=14400`), so `_edge_answer` rebuilds it with `PUBLIC_CACHE_CONTROL` (1.7.2).
+- **Shared edge cache**: `src/worker.py` keeps successful `GET` answers under `/api/esports/`, `/api/heroes` and
+  `/api/academy` in Cloudflare's Cache API for 300s (`EDGE_CACHE_*` in `app/core/fallback.py`), so Worker copies in one
+  data center share one scrape or one upstream call. Hits carry `X-Rone-Edge-Cache: HIT`. The Cache API hands a hit back
+  with the zone's Browser Cache TTL (`max-age=14400`), so `_edge_answer` rebuilds it with `PUBLIC_CACHE_CONTROL` (1.7.2)
+  and sets `Access-Control-Allow-Origin: *`: the stored answer may come from a request without an `Origin`.
+- **Server cache for hero and academy data** (1.8.7, `core/upstream_cache.py`): `services/source.post_source` and the
+  academy ratings reuse an answer for 10 minutes, and when the game's server answers 429 or 5xx they serve the last good
+  one for up to 24 hours (header `X-Rone-Upstream-Cache: STALE`), leaving a blocked address alone for 60s between tries.
+  Kept per process, at most 512 answers (32 on the Worker), never `code != 0`, never user or addon calls. It exists
+  because the upstream firewall blocked FastAPI Cloud's address for most of a day. Cached answers are shared objects:
+  do not edit them in place.
 - **Browser and shared caching**: `core/cache_headers.py` (`PublicCacheHeaders`) adds `Cache-Control: public, max-age=300,
   stale-while-revalidate=60` to successful `GET` answers under `/api/heroes`, `/api/academy` and `/api/esports/`, so callers'
   browsers and CDNs reuse them. Never on `/api/user` or `/api/addon` (the IP lookup is per visitor), on requests with an

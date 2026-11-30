@@ -1,0 +1,135 @@
+"""Keep hero and academy answers on the server, and fall back on them when the game's server blocks us.
+
+Every hero and academy endpoint used to call the game's server on every request. Hosting providers send all of
+that from a few addresses, and the game's firewall blocks an address that asks too often (an HTML 405, reported as
+429 ``UPSTREAM_RATE_LIMITED`` by `core/http.py`). In Nov 2026 it blocked the backup host's address for most of a day.
+
+So `services/source.post_source` and the academy ratings go through `upstream_cache`:
+
+- an answer is reused for ``FRESH_SECONDS`` (the data changes a few times a day at most);
+- when the game's server refuses (429) or fails (5xx), the last good answer is served for up to ``STALE_SECONDS``;
+- after a 429, the game's server is left alone for ``BLOCK_BACKOFF_SECONDS`` while stale answers exist, since every
+  extra request from a blocked address keeps the block going;
+- at most ``MAX_ENTRIES`` answers are kept, the least recently used dropped first.
+
+State lives in the process: one FastAPI Cloud process shares it between all callers, each Worker copy has its own
+(the Worker also keeps finished answers in Cloudflare's edge cache, `core/fallback.py`). Cached answers are shared
+objects: callers must treat them as read-only.
+"""
+from __future__ import annotations
+
+import sys
+from collections import OrderedDict
+from collections.abc import Callable, Hashable
+from contextvars import ContextVar
+from threading import Lock
+from time import monotonic
+from typing import Any
+
+from app.core.exceptions import AppError
+
+FRESH_SECONDS = 600
+STALE_SECONDS = 24 * 3600
+BLOCK_BACKOFF_SECONDS = 60
+# A Worker copy has 128 MB in all; a long-lived server can hold more.
+MAX_ENTRIES = 32 if sys.platform == "emscripten" else 512
+
+# `PublicCacheHeaders` puts a fresh list here per request and reports a stale answer as a header. A list, not a
+# flag: sync routes run in a thread with a copy of the context, where setting a ContextVar would not reach the
+# middleware, but appending to the same list does.
+_stale_marks: ContextVar[list[bool] | None] = ContextVar("upstream_stale_marks", default=None)
+
+
+def track_stale() -> tuple[list[bool], Any]:
+    """Start watching the current request; returns the marks list and the token to reset with."""
+    marks: list[bool] = []
+    return marks, _stale_marks.set(marks)
+
+
+def stop_tracking(token: Any) -> None:
+    _stale_marks.reset(token)
+
+
+def _mark_stale() -> None:
+    marks = _stale_marks.get()
+    if marks is not None:
+        marks.append(True)
+
+
+def _is_upstream_failure(error: AppError) -> bool:
+    """A refusal or failure of the game's server that an older answer can stand in for."""
+    return error.status_code == 429 or error.status_code >= 500
+
+
+def _is_good_answer(value: Any) -> bool:
+    # The game's server reports some errors with HTTP 200 and a non-zero `code`; never keep those.
+    return not (isinstance(value, dict) and value.get("code") not in (None, 0))
+
+
+class UpstreamCache:
+    def __init__(
+        self,
+        *,
+        fresh_seconds: float = FRESH_SECONDS,
+        stale_seconds: float = STALE_SECONDS,
+        backoff_seconds: float = BLOCK_BACKOFF_SECONDS,
+        max_entries: int = MAX_ENTRIES,
+        clock: Callable[[], float] = monotonic,
+    ) -> None:
+        self.fresh_seconds = fresh_seconds
+        self.stale_seconds = stale_seconds
+        self.backoff_seconds = backoff_seconds
+        self.max_entries = max_entries
+        self._clock = clock
+        self._entries: OrderedDict[Hashable, tuple[float, Any]] = OrderedDict()
+        self._blocked_until = 0.0
+        self._lock = Lock()
+
+    def _lookup(self, key: Hashable) -> tuple[float, Any] | None:
+        with self._lock:
+            entry = self._entries.get(key)
+            if entry is not None:
+                self._entries.move_to_end(key)
+            return entry
+
+    def _store(self, key: Hashable, value: Any) -> None:
+        with self._lock:
+            self._entries[key] = (self._clock(), value)
+            self._entries.move_to_end(key)
+            while len(self._entries) > self.max_entries:
+                self._entries.popitem(last=False)
+
+    def get(self, key: Hashable, load: Callable[[], Any]) -> Any:
+        """The answer for ``key``: cached while fresh, else ``load()``, else a stale copy if the game's server fails."""
+        now = self._clock()
+        entry = self._lookup(key)
+        age = now - entry[0] if entry is not None else None
+        if entry is not None and age < self.fresh_seconds:
+            return entry[1]
+        usable_stale = entry is not None and age < self.stale_seconds
+        if usable_stale and now < self._blocked_until:
+            _mark_stale()
+            return entry[1]
+        try:
+            value = load()
+        except AppError as error:
+            if error.status_code == 429:
+                self._blocked_until = self._clock() + self.backoff_seconds
+            if usable_stale and _is_upstream_failure(error):
+                _mark_stale()
+                return entry[1]
+            raise
+        if _is_good_answer(value):
+            self._store(key, value)
+        return value
+
+    def clear(self) -> None:
+        with self._lock:
+            self._entries.clear()
+            self._blocked_until = 0.0
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+
+upstream_cache = UpstreamCache()

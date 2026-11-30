@@ -173,7 +173,8 @@ def test_an_edge_cache_hit_tells_browsers_five_minutes_whatever_the_cache_says(w
 @pytest.mark.parametrize(
     ("url", "method", "status"),
     [
-        ("https://arena.rone.dev/api/heroes/rank", "GET", 200),  # not esports
+        ("https://arena.rone.dev/api/addon/ip", "GET", 200),  # per visitor
+        ("https://arena.rone.dev/api/user/info", "GET", 200),  # personal
         ("https://arena.rone.dev/api/esports/id/standings/simulate", "POST", 200),  # not a GET
         ("https://arena.rone.dev/api/esports/id/standings", "GET", 404),  # not a success
     ],
@@ -187,10 +188,23 @@ def test_other_requests_are_not_edge_cached(worker, url: str, method: str, statu
     assert worker.outcome["cache"].stored == {}
 
 
+@pytest.mark.parametrize("stored", [{}, {"Access-Control-Allow-Origin": "https://someone-else.test"}])
+def test_an_edge_cache_hit_is_readable_from_every_site(worker, stored: dict[str, str]) -> None:
+    url = "https://arena.rone.dev/api/heroes/rank"
+    worker.outcome["cache"].stored[url] = _Response("{}", 200, stored)
+
+    assert _call(worker, url).headers["Access-Control-Allow-Origin"] == "*"
+
+
 def test_edge_cacheable() -> None:
     from app.core.fallback import edge_cacheable
 
     assert edge_cacheable("GET", "https://arena.rone.dev/api/esports/ph/schedule?week=2")
     assert edge_cacheable("get", "https://arena.rone.dev/api/esports/id/matches/1036")
     assert not edge_cacheable("POST", "https://arena.rone.dev/api/esports/standings/calculate")
-    assert not edge_cacheable("GET", "https://arena.rone.dev/api/heroes/rank")
+    assert edge_cacheable("GET", "https://arena.rone.dev/api/heroes/rank")
+    assert edge_cacheable("GET", "https://arena.rone.dev/api/heroes/133?lang=id")
+    assert edge_cacheable("GET", "https://arena.rone.dev/api/academy/equipment")
+    assert not edge_cacheable("GET", "https://arena.rone.dev/api/user/info")
+    assert not edge_cacheable("GET", "https://arena.rone.dev/api/addon/ip")
+    assert not edge_cacheable("GET", "https://arena.rone.dev/heroes")
