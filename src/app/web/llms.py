@@ -18,11 +18,11 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from app.core.config import IS_AVAILABLE, PROJECT_VERSION, PUBLIC_API_HOSTS
+from app.core.config import API_URL, IS_AVAILABLE, PROJECT_VERSION, PUBLIC_API_HOSTS
 from app.web.guides import GUIDE_TOPICS, GUIDES
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
-from app.web import support
+from app.core import support
 from app.web.routers.root import LEAGUES, SITE_NAME, absolute_url, donation, markdown_path
 from app.web.credits import DATA_CREDITS
 from app.web.showcase import SHOWCASE, SUBMIT_URL
@@ -435,7 +435,7 @@ def support_markdown() -> str:
     lines += [f"- [{name}]({href})" for name, href in support.LINKS]
     lines += ["", "## Crypto", "", "Scan a wallet's QR code on the page, or copy its address.", ""]
     lines += [f"- **{w['network']}** ({w['ticker']}): `{w['address']}`" for w in support.WALLETS]
-    lines += ["", support.CRYPTO_NOTE]
+    lines += ["", support.CRYPTO_NOTE, "", f"The same goal, links and wallets as JSON: {API_URL}support"]
     return "\n".join(lines) + "\n"
 
 

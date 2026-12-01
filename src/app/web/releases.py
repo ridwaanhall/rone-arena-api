@@ -16,7 +16,7 @@ from typing import Any
 
 from app.core.http import _get_client
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
-from app.web.support import REPOSITORY_URL
+from app.core.support import REPOSITORY_URL
 
 RELEASES_API = "https://api.github.com/repos/ridwaanhall/rone-arena-api/releases?per_page=100"
 FEED_URL = f"{REPOSITORY_URL}/releases.atom"

@@ -39,8 +39,12 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   automatically calls its own host and the playground avoids CORS errors locally. There is no
   request-volume host switch.
 
-- **Donations**: `DONATION_NOW`, `DONATION_TARGET` and `DONATION_PERIOD` (`core/config.py`, 20 of 500 USD a month)
+- **Donations**: `DONATION_NOW`, `DONATION_TARGET` and `DONATION_PERIOD` (`core/config.py`, 0 of 500 USD for December 2026; `DONATION_SINCE` is the period's first day, reset `DONATION_NOW` to 0 each month)
   are the only place the numbers live; the support bar, `/support`, `/api` and llms.txt read them. The bar has no close button.
+- **Support data is shared with Arena Academy**: the donation links and crypto wallets live only in `core/support.py`.
+  `GET /api/support` (`api_support`, hidden from the schema, open in maintenance, public 300 s cache) serves them with
+  the goal; Arena Academy's `/support` page and its `.md` twin read it and keep no copy. Change a link or address here,
+  rerun `scripts/support_qr.py`, and both sites follow.
 
 ## Layout & Deploy
 

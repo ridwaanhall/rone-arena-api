@@ -1,6 +1,6 @@
 """Let browsers and shared caches keep public API answers for a few minutes.
 
-Hero, academy and esports data is the same for every caller and changes at most a few times a day, so a
+Hero, academy, esports and support data is the same for every caller and changes at most a few times a day, so a
 successful GET answer carries ``Cache-Control: public, max-age=300``. A site that calls the API from the
 browser then asks once per page and visitor instead of on every reload, and Cloudflare in front of a
 caller's own site can share one answer between its visitors.
@@ -18,7 +18,7 @@ from app.core.upstream_cache import stop_tracking, track_stale
 PUBLIC_MAX_AGE = 300
 # A stale answer may be shown for this long while a fresh one is fetched in the background.
 STALE_WHILE_REVALIDATE = 60
-PUBLIC_PREFIXES = ("/api/heroes", "/api/academy", "/api/esports/")
+PUBLIC_PREFIXES = ("/api/heroes", "/api/academy", "/api/esports/", "/api/support")
 PUBLIC_CACHE_CONTROL = f"public, max-age={PUBLIC_MAX_AGE}, stale-while-revalidate={STALE_WHILE_REVALIDATE}"
 # Says an answer is an older copy kept on the server, sent because the game's server refused (`core/upstream_cache.py`).
 STALE_HEADER = b"x-rone-upstream-cache"

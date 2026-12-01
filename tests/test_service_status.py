@@ -25,6 +25,7 @@ client = TestClient(app)
 home = client.get("/")
 api = client.get("/api/heroes")
 stylesheet = client.get("/static/css/arena.css", follow_redirects=False)
+support = client.get("/api/support")
 try:
     body = api.json()
 except ValueError:
@@ -36,6 +37,7 @@ print(json.dumps({
     "high_traffic_panel": "503 Service Unavailable" in home.text,
     "api_status": api.status_code,
     "stylesheet_status": stylesheet.status_code,
+    "support_status": support.status_code,
     "message": body.get("message", ""),
     "alternative": (body.get("details") or {}).get("alternative_endpoint"),
 }))
@@ -62,6 +64,8 @@ def test_maintenance_shows_maintenance_page_and_offers_no_alternative() -> None:
 
     assert state["home_status"] == 503
     assert state["maintenance_panel"] is True
+    # Arena Academy's support page still finds its links and wallets.
+    assert state["support_status"] == 200
     assert state["api_status"] == 503
     # The status page must still load its stylesheet.
     assert state["stylesheet_status"] == 200

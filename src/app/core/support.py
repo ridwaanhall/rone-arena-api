@@ -1,4 +1,8 @@
-"""Ways to support the project: shown on `/support` and in its `.md` twin.
+"""Ways to support the project: the one copy of the donation links and crypto wallets.
+
+Rone Arena's `/support` page and its `.md` twin read it, and so does Arena Academy, through
+`GET /api/support` (`api_support` in `app/api/routers/root.py`), so a link or address is changed
+here and nowhere else. The goal's figures live in `core/config.py` (`DONATION_*`).
 
 The wallets are the same ones listed on rone.dev/support-us. Their QR codes are
 static SVGs in `public/images/support/`, drawn by `scripts/support_qr.py`; rerun
@@ -30,6 +34,27 @@ WALLETS: list[dict[str, str]] = [
 
 INTRO = "Rone Arena is free to use, with no key and no account. Support pays for hosting and the time spent keeping it running; it buys no extra access."
 CRYPTO_NOTE = "Send only on the network named beside the address. A coin sent on another network, or to a mistyped address, cannot be recovered or refunded."
+
+
+def payload() -> dict[str, object]:
+    """The `data` of `GET /api/support`: the goal, the links (monthly first) and the wallets."""
+    from app.core.config import DONATION_CURRENCY, DONATION_MIN, DONATION_NOW, DONATION_PERIOD, DONATION_SINCE, DONATION_TARGET
+
+    return {
+        "goal": {
+            "now": DONATION_NOW,
+            "target": DONATION_TARGET,
+            "min": DONATION_MIN,
+            "currency": DONATION_CURRENCY,
+            "period": DONATION_PERIOD,
+            "since": DONATION_SINCE,
+        },
+        "links": [{"name": name, "url": url, "kind": "monthly" if i == 0 else "once"} for i, (name, url) in enumerate(LINKS)],
+        "wallets": [dict(wallet) for wallet in WALLETS],
+        "intro": INTRO,
+        "crypto_note": CRYPTO_NOTE,
+        "repository_url": REPOSITORY_URL,
+    }
 
 
 def address_groups(address: str) -> list[str]:

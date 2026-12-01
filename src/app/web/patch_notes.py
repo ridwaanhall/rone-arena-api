@@ -20,6 +20,17 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.0",
+        "date": "2026-12-01",
+        "summary": "A new month for the donation goal, and one list of ways to support for both sites.",
+        "new": [
+            "The donation goal, the donation links and the crypto wallets are now one list that Arena Academy reads too, so both sites always show the same ones.",
+        ],
+        "improved": [
+            "The donation goal starts again from $0 for December. The goal is still $500 a month.",
+        ],
+    },
+    {
         "version": "1.8.7",
         "date": "2026-11-30",
         "summary": "Hero and academy data keeps working when the game's server is busy.",

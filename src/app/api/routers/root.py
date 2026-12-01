@@ -24,6 +24,8 @@ from app.core.config import (
 )
 
 
+from app.core import support
+
 from fastapi.routing import APIRoute
 from fastapi import Request
 
@@ -134,6 +136,8 @@ async def api_index(request: Request) -> dict:
                     "github_sponsors": SUPPORT_DETAILS["github_sponsors"],
                     "buymeacoffee": SUPPORT_DETAILS["buymeacoffee"],
                 },
+                # Every link, every wallet and the whole goal: GET /api/support.
+                "details": f"{base_api_url}/support",
                 "message": SUPPORT_STATUS_MESSAGES[status_key],
             },
         },
@@ -143,6 +147,21 @@ async def api_index(request: Request) -> dict:
             "docs": docs_url,
         },
     }
+
+
+@router.get(
+    path="/api/support",
+    name="api.support",
+    summary="Ways to support the project",
+    include_in_schema=False,
+    description=(
+        "The donation goal, the donation links and the crypto wallets, in one answer. Rone Arena's "
+        "`/support` page and Arena Academy's both read this data, so it is kept in one place "
+        "(`app/core/support.py` and the `DONATION_*` settings). It stays available in maintenance."
+    ),
+)
+async def api_support() -> dict:
+    return {"code": 200, "status": "success", "message": "Request processed successfully", "data": support.payload()}
 
 
 @router.get(
