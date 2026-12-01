@@ -43,7 +43,7 @@ from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.page_cache import page_cached
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
 from app.web.releases import FEED_URL, releases
-from app.web import support
+from app.core import support
 from app.web.showcase import ENTRY_KEYS, SHOWCASE, SUBMIT_URL, format_entry, llm_prompt, with_playground_links
 
 router = APIRouter(tags=["web"])

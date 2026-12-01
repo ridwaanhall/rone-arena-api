@@ -614,7 +614,7 @@ def test_public_pages_never_name_the_hosting_providers() -> None:
 def test_support_page_lists_every_wallet_with_its_qr_code() -> None:
     from pathlib import Path
 
-    from app.web.support import LINKS, WALLETS
+    from app.core.support import LINKS, WALLETS
 
     page = client.get("/support")
     assert page.status_code == 200
@@ -679,6 +679,26 @@ def test_donation_numbers_have_one_source() -> None:
     assert (support["donation_now"], support["donation_target"], support["donation_period"]) == (DONATION_NOW, DONATION_TARGET, DONATION_PERIOD)
     assert f"${DONATION_TARGET} USD per {DONATION_PERIOD}" in SUPPORT_DETAILS["support_message"]
     assert f"${DONATION_NOW} of ${DONATION_TARGET}" in client.get("/support.md").text
+
+
+def test_support_data_is_served_once_for_both_sites() -> None:
+    """Arena Academy's /support page reads this answer instead of keeping its own copy."""
+    from app.core.config import DONATION_NOW, DONATION_SINCE, DONATION_TARGET
+    from app.core.support import LINKS, WALLETS
+
+    response = client.get("/api/support")
+    assert response.status_code == 200
+    assert response.headers["cache-control"].startswith("public, max-age=300")
+    data = response.json()["data"]
+    assert data["goal"]["now"] == DONATION_NOW and data["goal"]["target"] == DONATION_TARGET
+    assert data["goal"]["since"] == DONATION_SINCE and data["goal"]["currency"] == "USD"
+    assert [(link["name"], link["url"]) for link in data["links"]] == LINKS
+    assert [link["kind"] for link in data["links"]] == ["monthly"] + ["once"] * (len(LINKS) - 1)
+    assert [wallet["address"] for wallet in data["wallets"]] == [wallet["address"] for wallet in WALLETS]
+    assert data["intro"] and data["crypto_note"] and data["repository_url"].startswith("https://github.com/")
+    # /api's short list of links agrees with the full one.
+    links = client.get("/api").json()["meta"]["support"]["donation_links"]
+    assert set(links.values()) <= {url for _, url in LINKS}
 
 
 def test_footer_credits_the_data_sources() -> None:

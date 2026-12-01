@@ -1,4 +1,4 @@
-"""Draw the QR code of every wallet in app/web/support.py into public/images/support/.
+"""Draw the QR code of every wallet in app/core/support.py into public/images/support/.
 
     uv run --with segno python scripts/support_qr.py
 """
@@ -10,7 +10,7 @@ import segno
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-from app.web.support import WALLETS  # noqa: E402
+from app.core.support import WALLETS  # noqa: E402
 
 out = ROOT / "public" / "images" / "support"
 out.mkdir(parents=True, exist_ok=True)

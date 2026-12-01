@@ -274,7 +274,7 @@ class ServiceStatusGuard:
     request in a task group; this one only runs when the service is restricted.
     """
 
-    _ALLOWED_PREFIXES = ("/guides", "/whats-new", "/blog", "/patch-notes", "/images", "/favicon.ico", "/static", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/index.md")
+    _ALLOWED_PREFIXES = ("/guides", "/whats-new", "/blog", "/patch-notes", "/images", "/favicon.ico", "/static", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/index.md", "/api/support")
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
