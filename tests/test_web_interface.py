@@ -1000,3 +1000,42 @@ def test_rate_limit_and_commercial_terms_agree_everywhere() -> None:
     assert client.get("/api/openapi.json").json()["info"]["termsOfService"].endswith("HOSTED_API_TERMS.md")
     assert f"{n} requests every {s} seconds per IP" in client.get("/llms.txt").text
     assert f"more than {n} requests in {s} seconds" in client.get("/guides/choose-a-host").text
+
+
+def test_permission_register_is_public_but_never_private() -> None:
+    """/permissions lists every written permission for commercial use (HOSTED_API_TERMS.md), with nothing private."""
+    from pathlib import Path
+
+    from app.web.permissions import CONDITIONS, PERMISSIONS, STATUSES
+
+    refs = [entry["ref"] for entry in PERMISSIONS]
+    assert len(refs) == len(set(refs)) and all(re.fullmatch(r"P-\d{4}-\d{3}", ref) for ref in refs)
+    email = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+    phone = re.compile(r"\+?\d[\d\s-]{8,}\d")
+    for entry in PERMISSIONS:
+        assert entry["status"] in STATUSES and set(entry["conditions"]) <= set(CONDITIONS)
+        assert entry["url"].startswith("https://")
+        text = " ".join(str(value) for key, value in entry.items() if key not in ("granted",))
+        assert not email.search(text) and not phone.search(text), entry["ref"]
+        # A person's name is published only with their consent (Law 27/2022).
+        assert entry["contact"] is None or entry["contact_consent"] is True, entry["ref"]
+
+    page = client.get("/permissions")
+    assert page.status_code == 200
+    data = client.get("/permissions.json").json()
+    assert [p["ref"] for p in data["permissions"]] == refs
+    assert client.get("/permissions.md").status_code == 200
+    for entry in PERMISSIONS:
+        assert entry["ref"] in page.text and entry["url"] in page.text
+        if not entry["contact_consent"] and entry["contact"]:
+            assert entry["contact"] not in page.text
+    assert "/permissions</loc>" in client.get("/sitemap.xml").text
+    assert "arena.rone.dev/permissions" in (Path(__file__).resolve().parent.parent / "HOSTED_API_TERMS.md").read_text()
+
+
+def test_every_page_offers_the_updates_channel() -> None:
+    from app.core.config import UPDATES_CHANNEL_URL
+
+    assert UPDATES_CHANNEL_URL.startswith("https://whatsapp.com/channel/")
+    for path in ("/", "/whats-new", "/permissions"):
+        assert UPDATES_CHANNEL_URL in client.get(path).text, path

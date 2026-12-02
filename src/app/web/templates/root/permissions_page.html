@@ -1,0 +1,82 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<header class="page-head">
+	<h1>Permissions</h1>
+	<p class="lede">
+		Every written permission to use the Rone Arena API for something that earns money. Free, not-for-profit use needs no
+		permission and is not listed here.
+	</p>
+	<p class="page-meta">
+		<span><strong class="mono">{{ active_count }}</strong> active</span>
+		<a class="link ext" href="{{ repository_url }}/blob/main/HOSTED_API_TERMS.md#use-free-and-not-for-profit" target="_blank" rel="noreferrer noopener">Hosted API terms</a>
+		<a class="link" href="/permissions.json">As JSON</a>
+	</p>
+</header>
+
+{% for entry in permissions %}
+	<section class="section" id="{{ entry.ref | lower }}">
+		<div class="section-aside">
+			<h2 class="section-title">{{ entry.project }}</h2>
+			<p class="mono">{{ entry.ref }}, <strong class="permission-status permission-status--{{ entry.status | lower }}">{{ entry.status }}</strong></p>
+			<a class="link ext" href="{{ entry.url }}" target="_blank" rel="noreferrer noopener">{{ entry.url | replace("https://", "") | trim("/") }}</a>
+			<p>{{ entry.scope }}</p>
+		</div>
+		<div class="table-scroll">
+			<table class="ruled">
+				<tbody>
+					<tr><th scope="row">Holder</th><td>{{ entry.holder }}{% if entry.contact %} ({{ entry.contact }}){% endif %}</td></tr>
+					<tr><th scope="row">Country</th><td>{{ entry.country }}</td></tr>
+					<tr><th scope="row">User-Agent</th><td>{% if entry.user_agent %}<code>{{ entry.user_agent }}</code>{% else %}Not registered yet{% endif %}</td></tr>
+					<tr><th scope="row">Granted</th><td>{{ entry.granted | long_date }}</td></tr>
+					<tr><th scope="row">Ends</th><td>{{ entry.ends }}</td></tr>
+					<tr>
+						<th scope="row">Conditions</th>
+						<td>
+							<ul class="permission-conditions">
+								{% for condition in entry.conditions %}<li><span class="mono">{{ condition.key }}</span> {{ condition.name }}</li>{% endfor %}
+								{% for extra in entry.extra %}<li>{{ extra }}</li>{% endfor %}
+							</ul>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</section>
+{% endfor %}
+
+<section class="section" id="conditions">
+	<div class="section-aside">
+		<h2 class="section-title">The conditions</h2>
+		<p>Every permission carries these. A permission can be withdrawn with 30 days' notice, or at once if a condition is broken; it then stays listed with its new status.</p>
+	</div>
+	<div class="table-scroll">
+		<table class="ruled">
+			<tbody>
+				{% for key, (name, text) in conditions.items() %}
+					<tr><td class="mono">{{ key }}</td><td><strong>{{ name }}.</strong> {{ text }}</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+</section>
+
+<section class="section" id="ask">
+	<div class="section-aside">
+		<h2 class="section-title">Ask for permission</h2>
+		<p>Asking costs nothing, and we answer within three business days.</p>
+	</div>
+	<div class="prose">
+		<p>
+			Write to <strong>hello@rone.dev</strong> with the project's name and address, what it does, how it earns money, roughly how many
+			requests a day it will send, and the User-Agent it will use. Selling, ads in an app or site, paid tournaments, sponsored or company
+			shows and trading all need permission; personal projects, community tools and your own stream do not.
+		</p>
+		<p>
+			We publish the project, its holder, country, use, User-Agent, dates and conditions. We never publish an email address, a phone
+			number or traffic figures, and a person's name only if they agree.
+		</p>
+		<p>Know a site that uses the API for profit and is not listed here? Tell us at the same address.</p>
+	</div>
+</section>
+{% endblock %}

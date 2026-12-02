@@ -1077,3 +1077,9 @@ kbd { padding: 0 4px; border: 1px solid var(--rule); border-radius: var(--radius
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after { transition: none !important; }
 }
+
+/* Permissions register (/permissions) */
+.permission-status--active { color: var(--win, var(--ink)); }
+.permission-status--withdrawn, .permission-status--ended { color: var(--loss, var(--ink-2)); }
+.permission-conditions { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.permission-conditions .mono { color: var(--ink-3); margin-right: 6px; }

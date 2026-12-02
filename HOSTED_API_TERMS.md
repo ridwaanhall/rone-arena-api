@@ -120,7 +120,10 @@ charges anyone. In return, it is for use that does not make a profit from it.
 how it earns money, and roughly how many requests a day it will send. We answer
 within three business days, and asking costs nothing. A community tournament
 that makes no profit is always given permission. Permission is given in writing, for the project it
-names, and may carry conditions. We may withdraw it with 30 days' notice, or at
+names, and may carry conditions. Every permission is listed publicly at
+<https://arena.rone.dev/permissions>: the project, holder, country, use, User-Agent,
+dates and conditions, never an email address, phone number or traffic figure, and a
+person's name only if they agree. We may withdraw it with 30 days' notice, or at
 once if its conditions are broken.
 
 **If these terms are broken**, we may block the traffic or ask for the use to

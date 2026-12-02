@@ -118,7 +118,10 @@ pemakaian yang tidak mencari untung darinya.
 dilakukannya, bagaimana proyek itu menghasilkan uang, dan perkiraan jumlah permintaan per
 hari. Kami menjawab dalam tiga hari kerja, dan meminta izin tidak dipungut biaya. Turnamen
 komunitas yang tidak mencari untung selalu diberi izin. Izin diberikan secara tertulis,
-untuk proyek yang disebut, dan bisa disertai syarat. Kami dapat mencabutnya dengan
+untuk proyek yang disebut, dan bisa disertai syarat. Setiap izin dicantumkan secara publik di
+<https://arena.rone.dev/permissions>: proyek, pemegang, negara, pemakaian, User-Agent,
+tanggal, dan syaratnya, tidak pernah alamat email, nomor telepon, atau angka lalu lintas, dan
+nama seseorang hanya jika orang itu setuju. Kami dapat mencabutnya dengan
 pemberitahuan 30 hari, atau seketika jika syaratnya dilanggar.
 
 **Jika ketentuan ini dilanggar**, kami dapat memblokir lalu lintasnya atau meminta
