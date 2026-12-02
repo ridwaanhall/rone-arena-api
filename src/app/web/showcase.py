@@ -63,6 +63,33 @@ SHOWCASE: list[dict[str, Any]] = [
             ("Sign out", [("POST", "/api/user/auth/logout")]),
         ],
     },
+    {
+        "name": "MLA",
+        "url": "https://mlakh.pages.dev",
+        "about": "Khmer-first Mobile Legends: Bang Bang companion web app for Cambodian players with Patch 2.2.23 hero stats across ranks, lane-based counters, tier lists, 1v1 comparisons, and a lobby-screenshot draft counter, powered by scheduled static exports from Rone Arena API.",
+        "shows": "How to sync Rone Arena endpoints into SQLite on a schedule and ship a fully static, bilingual (Khmer/English) Nuxt site with zero runtime API calls.",
+        "contributors": [("Ucca Kool Thol", "https://github.com/TholUccaKool")],
+        "features": [
+            ("Home & Tier List: Patch 2.2.23 hero stats across ranks", [("GET", "/api/heroes"), ("GET", "/api/heroes/rank")]),
+            ("Hero page: skills, relations, lane-based counters, and recommended builds", [
+                ("GET", "/api/heroes/{hero_identifier}"),
+                ("GET", "/api/heroes/{hero_identifier}/counters"),
+                ("GET", "/api/heroes/{hero_identifier}/compatibility"),
+                ("GET", "/api/academy/heroes/{hero_identifier}/counters"),
+                ("GET", "/api/academy/heroes/{hero_identifier}/builds"),
+            ]),
+            ("1v1 Hero Comparison & Draft Helper (with lobby-screenshot counter scanner)", [
+                ("GET", "/api/academy/heroes/{hero_identifier}/counters"),
+                ("GET", "/api/heroes/rank"),
+            ]),
+            ("Items & Emblems catalog pages", [
+                ("GET", "/api/academy/equipment"),
+                ("GET", "/api/academy/equipment/expanded"),
+                ("GET", "/api/academy/emblems"),
+                ("GET", "/api/academy/spells"),
+            ]),
+        ],
+    },
 ]
 
 

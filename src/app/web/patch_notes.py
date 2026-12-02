@@ -27,6 +27,9 @@ PATCH_NOTES: list[dict[str, Any]] = [
             "The Permissions page now shows a filled-in example request under the blank one, and an example of the User-Agent we assign.",
             "A permission still on its old User-Agent now reads \"switching to the assigned User-Agent now\" instead of a date.",
         ],
+        "new": [
+            "MLA, a Khmer and English companion site for Cambodian players, joins the showcase.",
+        ],
     },
     {
         "version": "1.9.4",
