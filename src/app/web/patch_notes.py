@@ -20,6 +20,18 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.5",
+        "date": "2026-12-02",
+        "summary": "A filled-in example of the permission request.",
+        "improved": [
+            "The Permissions page now shows a filled-in example request under the blank one, and an example of the User-Agent we assign.",
+            "A permission still on its old User-Agent now reads \"switching to the assigned User-Agent now\" instead of a date.",
+        ],
+        "new": [
+            "MLA, a Khmer and English companion site for Cambodian players, joins the showcase.",
+        ],
+    },
+    {
         "version": "1.9.4",
         "date": "2026-12-02",
         "summary": "A public list of who may use the API commercially, and release news on WhatsApp.",

@@ -29,6 +29,9 @@
 		</ol>
 		<pre class="permission-email">{{ request_email }}</pre>
 		<div><button type="button" class="button button--mark" data-copy-command="{{ request_email }}"><span data-label>Copy this email</span></button></div>
+		<h3 class="permission-example">Example (made-up details)</h3>
+		<pre class="permission-email">{{ example_email }}</pre>
+		<p>We would reply with a User-Agent such as <code>{{ example_user_agent }}</code>: the project, its address and the permission number.</p>
 		<p class="note">
 			<strong>About the User-Agent:</strong> send exactly the one we assign. It names your project and contains your permission number,
 			so your traffic can be told apart and checked. Do not put an email address in it: User-Agents are shown on this page.
@@ -54,7 +57,7 @@
 						<th scope="row">Seen in traffic</th>
 						<td>
 							{% if entry.seen %}{{ (entry.seen ~ "-01") | month_name }}{% else %}Not yet{% endif %}
-							{% if entry.switching %}<br><span class="permission-switch">Seen as <code>{{ entry.user_agent }}</code>; switching to the assigned User-Agent by {{ entry.switch_by | long_date }}.</span>{% endif %}
+							{% if entry.switching %}<br><span class="permission-switch">Seen as <code>{{ entry.user_agent }}</code>; switching to the assigned User-Agent now.</span>{% endif %}
 						</td>
 					</tr>
 					<tr><th scope="row">Granted</th><td>{{ entry.granted | long_date }}</td></tr>

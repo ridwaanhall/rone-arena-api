@@ -410,6 +410,14 @@ def permissions_markdown() -> str:
         permissions.REQUEST_EMAIL,
         "```",
         "",
+        "Example (made-up details):",
+        "",
+        "```text",
+        permissions.EXAMPLE_EMAIL,
+        "```",
+        "",
+        f"We would reply with a User-Agent such as `{permissions.EXAMPLE_USER_AGENT}`: the project, its address and the permission number.",
+        "",
         "Send exactly the User-Agent we assign: it names your project and contains your permission number. Never put an email address in it, because User-Agents are published here.",
     ]
     for entry in (permissions.public_record(item) for item in permissions.PERMISSIONS):
@@ -428,7 +436,7 @@ def permissions_markdown() -> str:
             f"- Seen in traffic: {seen}",
         ]
         if entry["switching"]:
-            lines.append(f"- Seen as `{entry['user_agent']}`; switching to the assigned User-Agent by {long_date(entry['switch_by'])}")
+            lines.append(f"- Seen as `{entry['user_agent']}`; switching to the assigned User-Agent now")
         lines += [
             f"- Granted: {long_date(entry['granted'])}",
             f"- Ends: {entry['ends']}",
