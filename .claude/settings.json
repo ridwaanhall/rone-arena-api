@@ -1,4 +1,10 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(npm install)",
+      "Bash(npx install)"
+    ]
+  },
   "attribution": {
     "commit": "",
     "pr": "",
