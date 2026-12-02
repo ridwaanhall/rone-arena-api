@@ -346,6 +346,8 @@ def permissions_page(request: Request) -> HTMLResponse:
         statuses=permissions.STATUSES,
         conditions=permissions.CONDITIONS,
         request_email=permissions.REQUEST_EMAIL,
+        example_email=permissions.EXAMPLE_EMAIL,
+        example_user_agent=permissions.EXAMPLE_USER_AGENT,
     )
 
 

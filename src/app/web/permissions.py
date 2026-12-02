@@ -62,6 +62,26 @@ Contact name:
 Contact email:
 May we show the contact name on /permissions? (yes/no):"""
 
+# A filled-in request with made-up details, shown under the blank one.
+EXAMPLE_EMAIL = """To: hello@rone.dev
+Subject: Permission to use the Rone Arena API
+
+Project name: Hero Guide ID
+Address (URL): https://heroguide.example.com
+Holder (business or project name to show): Hero Guide ID
+Country: Indonesia
+What it does: Hero builds and counters in Indonesian
+How it earns money (ads, sales, top-up links, paid entry...): Display ads
+Requests per day (about): 2,000, cached 1 hour
+
+Private, never published:
+Contact name: Budi Santoso
+Contact email: budi@example.com
+May we show the contact name on /permissions? (yes/no): no"""
+
+# What we would assign that example: the project, its address and the permission number, never an email.
+EXAMPLE_USER_AGENT = "HeroGuide/1.0 (+https://heroguide.example.com; P-2026-003)"
+
 PERMISSIONS: list[dict[str, Any]] = [
     {
         "ref": "P-2026-001",

@@ -1091,3 +1091,5 @@ kbd { padding: 0 4px; border: 1px solid var(--rule); border-radius: var(--radius
 .permission-switch { font-size: 0.875rem; color: var(--ink-2); }
 .permission-conditions { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .permission-conditions .mono { color: var(--ink-3); margin-right: 6px; }
+
+.permission-example { margin-top: 1.5rem; }
