@@ -20,6 +20,16 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.6",
+        "date": "2026-12-02",
+        "summary": "Google Analytics only if you allow it.",
+        "improved": [
+            "The site now asks whether Google Analytics may count your visit. It does not load unless you choose Allow, browsers that send Global Privacy Control are never asked, and Analytics settings in the footer changes your answer.",
+            "When allowed, Google Analytics keeps its cookies on arena.rone.dev only, and never for advertising.",
+            "The footer links to the privacy notice.",
+        ],
+    },
+    {
         "version": "1.9.5",
         "date": "2026-12-02",
         "summary": "A filled-in example of the permission request.",

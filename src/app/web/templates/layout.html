@@ -84,17 +84,8 @@
 	{# Every API call the scripts make goes through this: it sends them to the host picked on the base URL switch and falls back to the other. #}
 	<script src="/static/js/api.js?v={{ asset_version }}" data-api-base="{{ api_url }}" data-api-hosts='{{ api_hosts | tojson }}'></script>
 
-	{% if is_analytics_host %}
-	<script async src="https://www.googletagmanager.com/gtag/js?id=G-CPMYRKG5XQ"></script>
-	<script>
-		window.dataLayer = window.dataLayer || [];
-		function gtag() {
-			dataLayer.push(arguments);
-		}
-		gtag("js", new Date());
-		gtag("config", "G-CPMYRKG5XQ");
-	</script>
-	{% endif %}
+	{# Google Analytics loads only after the visitor allows it (consent.js); never on other hosts. #}
+	{% if is_analytics_host %}<script src="/static/js/consent.js?v={{ asset_version }}" data-ga-id="G-CPMYRKG5XQ" defer></script>{% endif %}
 </head>
 <body>
 	<a class="skip-link" href="#content">Skip to content</a>
