@@ -114,15 +114,28 @@ pemakaian yang tidak mencari untung darinya.
   organisasi;
 - jual beli dalam bentuk apa pun lewat layanan ini, misalnya akun, item, atau jasa.
 
-**Cara meminta izin.** Kirim email ke <hello@rone.dev> berisi nama proyek, apa yang
-dilakukannya, bagaimana proyek itu menghasilkan uang, dan perkiraan jumlah permintaan per
-hari. Kami menjawab dalam tiga hari kerja, dan meminta izin tidak dipungut biaya. Turnamen
+**Cara meminta izin.** Kirim email ke <hello@rone.dev> memakai format email di
+<https://arena.rone.dev/permissions>: nama dan alamat proyek, pemegang dan negara yang
+ditampilkan, apa yang dilakukannya, bagaimana proyek itu menghasilkan uang, dan perkiraan
+jumlah permintaan per hari, serta nama dan email kontak yang tidak dipublikasikan. Kami menjawab dalam tiga hari kerja, dan meminta izin tidak dipungut biaya. Turnamen
 komunitas yang tidak mencari untung selalu diberi izin. Izin diberikan secara tertulis,
 untuk proyek yang disebut, dan bisa disertai syarat. Setiap izin dicantumkan secara publik di
 <https://arena.rone.dev/permissions>: proyek, pemegang, negara, pemakaian, User-Agent,
 tanggal, dan syaratnya, tidak pernah alamat email, nomor telepon, atau angka lalu lintas, dan
 nama seseorang hanya jika orang itu setuju. Kami dapat mencabutnya dengan
 pemberitahuan 30 hari, atau seketika jika syaratnya dilanggar.
+
+**User-Agent Anda.** Bersama izin itu kami menetapkan User-Agent, misalnya
+`MyProject/1.0 (+https://example.com; P-2026-001)`. User-Agent itu menyebut proyek Anda dan
+memuat nomor izin Anda, sehingga lalu lintas Anda dapat dibedakan dan diperiksa setiap bulan.
+Kirim persis seperti itu pada setiap permintaan, dan jangan pernah memasukkan alamat email:
+User-Agent dipublikasikan. Izin tercantum sebagai Pending sampai User-Agent itu terlihat di
+lalu lintas kami, lalu Active; jika tidak terlihat dalam 30 hari, izin berakhir.
+
+**Mohon dukung proyek ini.** Jika situs Anda menghasilkan uang dengan API ini, kami dengan
+hangat meminta Anda mendukungnya, lewat salah satu cara di <https://arena.rone.dev/support>.
+Dukungan itu membiayai hosting dan waktu yang membuat API tetap gratis untuk semua orang. Izin
+Anda tidak pernah bergantung padanya.
 
 **Jika ketentuan ini dilanggar**, kami dapat memblokir lalu lintasnya atau meminta
 pemakaian itu dihentikan atau dihapus. Biasanya kami menulis lebih dulu.

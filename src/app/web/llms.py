@@ -23,7 +23,7 @@ from app.web.guides import GUIDE_TOPICS, GUIDES
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
 from app.core import support
-from app.web.routers.root import LEAGUES, SITE_NAME, absolute_url, donation, long_date, markdown_path
+from app.web.routers.root import LEAGUES, SITE_NAME, absolute_url, donation, long_date, markdown_path, month_name
 from app.web.credits import DATA_CREDITS
 from app.web import permissions
 from app.web.showcase import SHOWCASE, SUBMIT_URL
@@ -389,16 +389,32 @@ def standings_markdown() -> str:
 
 
 def permissions_markdown() -> str:
-    """The `.md` twin of /permissions: the register, the conditions and how to ask."""
+    """The `.md` twin of /permissions: how to ask, the register, statuses and conditions."""
+    counts = permissions.counts()
     lines = [
         "# Permissions: commercial use of the Rone Arena API",
         "",
         "> Every written permission to use the Rone Arena API for something that earns money. Free, not-for-profit use needs no permission and is not listed.",
         "",
-        f"Active: {len(permissions.active())}. Machine-readable: {absolute_url('/permissions.json')}",
+        f"Active: {counts['Active']}, pending: {counts['Pending']}. Machine-readable: {absolute_url('/permissions.json')}",
+        "",
+        "## How to get permission",
+        "",
+        "1. Email hello@rone.dev, filling in the email below. Each line becomes a line of your entry.",
+        "2. We reply within three business days with your permission number, the User-Agent to send and the conditions. The reply is your written permission.",
+        "3. Send that exact User-Agent on every request, and show the credit on every page with the data.",
+        "4. Your entry is listed as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends.",
+        "5. We check every month that each User-Agent is still seen and within the rate limit. A permission can be withdrawn with 30 days' notice, and stays listed with its status.",
+        "",
+        "```text",
+        permissions.REQUEST_EMAIL,
+        "```",
+        "",
+        "Send exactly the User-Agent we assign: it names your project and contains your permission number. Never put an email address in it, because User-Agents are published here.",
     ]
     for entry in (permissions.public_record(item) for item in permissions.PERMISSIONS):
         holder = entry["holder"] + (f" ({entry['contact']})" if entry["contact"] else "")
+        seen = month_name(entry["seen"] + "-01") if entry["seen"] else "not yet"
         lines += [
             "",
             f"## {entry['ref']}: {entry['project']} ({entry['status']})",
@@ -408,23 +424,30 @@ def permissions_markdown() -> str:
             f"- Site: {entry['url']}",
             f"- Holder: {holder}",
             f"- Country: {entry['country']}",
-            f"- User-Agent: {'`' + entry['user_agent'] + '`' if entry['user_agent'] else 'not registered yet'}",
+            f"- User-Agent: `{entry['assigned_user_agent']}`",
+            f"- Seen in traffic: {seen}",
+        ]
+        if entry["switching"]:
+            lines.append(f"- Seen as `{entry['user_agent']}`; switching to the assigned User-Agent by {long_date(entry['switch_by'])}")
+        lines += [
             f"- Granted: {long_date(entry['granted'])}",
             f"- Ends: {entry['ends']}",
             "- Conditions: " + ", ".join(f"{c['key']} {c['name']}" for c in entry["conditions"]),
         ]
         lines += [f"- Extra: {extra}" for extra in entry["extra"]]
+    lines += ["", "## What the statuses mean", ""]
+    lines += [f"- **{status}:** {text}" for status, text in permissions.STATUSES.items()]
     lines += ["", "## The conditions", ""]
     lines += [f"- **{key} {name}.** {text}" for key, (name, text) in permissions.CONDITIONS.items()]
     lines += [
         "",
-        "A permission can be withdrawn with 30 days' notice, or at once if a condition is broken; it then stays listed with its new status.",
+        "## What we publish",
         "",
-        "## Ask for permission",
+        "The project, holder, country, use, User-Agent, dates, status and conditions. Never an email address, a phone number or traffic "
+        "figures, and a person's name only if they agree.",
         "",
-        "Write to hello@rone.dev with the project's name and address, what it does, how it earns money, roughly how many requests a day it "
-        "will send, and its User-Agent. Asking costs nothing; we answer within three business days. We never publish an email address, a phone "
-        "number or traffic figures, and a person's name only if they agree.",
+        f"If your site earns money with the API, we warmly ask you to support the project ({absolute_url('/support')}). It keeps the API free "
+        "for everyone; your permission never depends on it.",
     ]
     return "\n".join(lines) + "\n"
 

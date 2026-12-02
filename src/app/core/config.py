@@ -105,10 +105,6 @@ ALTERNATIVE_ENDPOINT_URL: str = env_str(
 EDGE_RATE_LIMIT_REQUESTS: int = 50
 EDGE_RATE_LIMIT_SECONDS: int = 10
 
-# RoneAI's WhatsApp channel ("RoneAI Updates"): one-way release notes and status for every RoneAI project. Followers
-# cannot reply and admins cannot see their numbers, so it is offered for updates, never for support.
-UPDATES_CHANNEL_URL: str = "https://whatsapp.com/channel/0029VbBQnBf5a241SygI5Y3o"
-
 # =========================
 # Support & Donation Details
 # =========================

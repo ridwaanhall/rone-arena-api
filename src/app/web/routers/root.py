@@ -31,7 +31,6 @@ from app.core.config import (
     API_URL,
     PUBLIC_API_HOSTS,
     TWITTER_HANDLE,
-    UPDATES_CHANNEL_URL,
 )
 from app.core.enums import LanguageEnum, LeagueEnum
 from app.core.images import wsrv_url
@@ -204,7 +203,7 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "twitter_handle": TWITTER_HANDLE,
         "crumbs": [],
         "repository_url": support.REPOSITORY_URL,
-        "updates_channel_url": UPDATES_CHANNEL_URL,
+        "updates_channel_url": support.UPDATES["url"],
     }
 
 
@@ -343,8 +342,10 @@ def permissions_page(request: Request) -> HTMLResponse:
         card="showcase",
         schema="CollectionPage",
         permissions=[permissions.public_record(entry) for entry in permissions.PERMISSIONS],
-        active_count=len(permissions.active()),
+        counts=permissions.counts(),
+        statuses=permissions.STATUSES,
         conditions=permissions.CONDITIONS,
+        request_email=permissions.REQUEST_EMAIL,
     )
 
 

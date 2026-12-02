@@ -32,6 +32,11 @@ WALLETS: list[dict[str, str]] = [
     {"slug": "tron", "network": "Tron", "ticker": "TRC20", "address": "TT7wAE2Ks6MLQCZdBauaanpBPZNfS2iM8n"},
 ]
 
+# RoneAI's WhatsApp channel: one-way release notes and status for every RoneAI project. Followers cannot reply and
+# admins cannot see their numbers, so every site offers it as updates, never as support. Served by GET /api/support
+# ("updates"), so Arena Academy and rone.dev follow a change made here.
+UPDATES: dict[str, str] = {"name": "RoneAI Updates", "url": "https://whatsapp.com/channel/0029VbBQnBf5a241SygI5Y3o"}
+
 INTRO = "Rone Arena is free to use, with no key and no account. Support pays for hosting and the time spent keeping it running; it buys no extra access."
 CRYPTO_NOTE = "Send only on the network named beside the address. A coin sent on another network, or to a mistyped address, cannot be recovered or refunded."
 
@@ -54,6 +59,7 @@ def payload() -> dict[str, object]:
         "intro": INTRO,
         "crypto_note": CRYPTO_NOTE,
         "repository_url": REPOSITORY_URL,
+        "updates": dict(UPDATES),
     }
 
 

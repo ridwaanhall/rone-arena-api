@@ -1014,14 +1014,21 @@ def test_permission_register_is_public_but_never_private() -> None:
     phone = re.compile(r"\+?\d[\d\s-]{8,}\d")
     for entry in PERMISSIONS:
         assert entry["status"] in STATUSES and set(entry["conditions"]) <= set(CONDITIONS)
+        # Every permission can be tracked: the assigned User-Agent carries the permission number.
+        assert entry["ref"] in entry["assigned_user_agent"], entry["ref"]
+        if entry["status"] == "Active":
+            assert entry["user_agent"] and re.fullmatch(r"\d{4}-\d{2}", entry["seen"] or ""), entry["ref"]
+        if entry["user_agent"] and entry["user_agent"] != entry["assigned_user_agent"]:
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", entry.get("switch_by") or ""), entry["ref"]
         assert entry["url"].startswith("https://")
-        text = " ".join(str(value) for key, value in entry.items() if key not in ("granted",))
+        text = " ".join(str(value) for key, value in entry.items() if key not in ("granted", "switch_by"))
         assert not email.search(text) and not phone.search(text), entry["ref"]
         # A person's name is published only with their consent (Law 27/2022).
         assert entry["contact"] is None or entry["contact_consent"] is True, entry["ref"]
 
     page = client.get("/permissions")
     assert page.status_code == 200
+    assert "Copy this email" in page.text and "P-2026-001" in page.text
     data = client.get("/permissions.json").json()
     assert [p["ref"] for p in data["permissions"]] == refs
     assert client.get("/permissions.md").status_code == 200
@@ -1034,8 +1041,11 @@ def test_permission_register_is_public_but_never_private() -> None:
 
 
 def test_every_page_offers_the_updates_channel() -> None:
-    from app.core.config import UPDATES_CHANNEL_URL
+    from app.core.support import UPDATES
 
+    UPDATES_CHANNEL_URL = UPDATES["url"]
     assert UPDATES_CHANNEL_URL.startswith("https://whatsapp.com/channel/")
+    # Served to the other sites, so a change here reaches Arena Academy and rone.dev.
+    assert client.get("/api/support").json()["data"]["updates"] == UPDATES
     for path in ("/", "/whats-new", "/permissions"):
         assert UPDATES_CHANNEL_URL in client.get(path).text, path

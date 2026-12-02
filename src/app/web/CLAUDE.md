@@ -62,8 +62,8 @@
   for commercial use of the Rone Arena API (only this API), as `HOSTED_API_TERMS.md` promises. Add one when a permission is
   granted (next `P-YYYY-NNN`); never delete one, change its `status` to Withdrawn or Ended. No email, phone or traffic figure
   in any field, and `contact` (a person's name) only with `contact_consent: True`; tests enforce both.
-- **Updates channel**: `UPDATES_CHANNEL_URL` (`core/config.py`, the RoneAI Updates WhatsApp channel) is linked in the footer
-  and on What's new as "updates", never "support": it is one-way. Drawn in ink, never WhatsApp green.
+- **Updates channel**: `UPDATES` (`core/support.py`, the RoneAI Updates WhatsApp channel; served as `updates` by `/api/support`,
+  which Arena Academy and rone.dev read) is linked in the footer and on What's new as "updates", never "support": it is one-way. Drawn in ink, never WhatsApp green.
 - **JavaScript**: Vanilla JS, no build tools. `public/static/js/arena.js` (theme, nav, session/JWT cache,
   modals; exposes `window.ArenaWebAuth`), `public/static/js/home.js` (live rankings table) and
   `public/static/js/playground.js` (endpoint forms, readable/raw/code response tabs). Asset URLs are
