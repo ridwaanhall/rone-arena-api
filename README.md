@@ -105,10 +105,11 @@ Attribution must be preserved to **Moonton (the creator of Mobile Legends: Bang 
 
 ### Notice
 
-All data is sourced from publicly available content. The hosted API is free and may be used only for projects that
-earn no money (no sales, ads, donations, monetized streams or trading), within its rate limit (50 requests every 10
-seconds per IP on `arena.rone.dev`) and with a visible credit. Commercial use needs written permission until paid plans
-open in 2027. The full rules are in [HOSTED_API_TERMS.md](HOSTED_API_TERMS.md); the code itself is under the licence below.
+All data is sourced from publicly available content. The hosted API is free and not for profit: personal projects,
+community tools and an individual's own stream are fine, with a visible credit and within the rate limit (50 requests
+every 10 seconds per IP on `arena.rone.dev`). Selling, ads in apps or sites, paid tournaments, sponsored or company
+shows and trading need written permission until paid plans open in 2027. The full rules are in
+[HOSTED_API_TERMS.md](HOSTED_API_TERMS.md); the code itself is under the licence below.
 
 **Data sources.** Esports data (schedules, standings, playoffs, match details and teams) comes from the official public sites
 of MPL Indonesia, MPL Philippines, MPL Malaysia and MPL Cambodia; game data comes from Moonton's publicly available

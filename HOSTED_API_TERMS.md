@@ -5,8 +5,9 @@ its second host, `arena.fastapicloud.dev`, which runs the same code.
 They are separate from the source-code licence in [LICENSE](LICENSE), which
 governs the code rather than the service.
 
-Site-wide terms are at <https://rone.dev/terms>. Where this document is more
-specific about the hosted API, it governs.
+Site-wide terms are at <https://rone.dev/terms>, including liability, governing
+law (the Republic of Indonesia) and how changes are made. Where this document is
+more specific about the hosted API, it governs.
 
 ## Independence and non-affiliation
 
@@ -85,30 +86,42 @@ the corner of an overlay. A shorter form ("Data: Rone Arena API") is fine where
 space is tight, as long as it links to <https://arena.rone.dev> or names it. The
 source-code licence asks for the same credit in projects built from the code.
 
-## Non-commercial use only
+## Use: free, and not for profit
 
 The hosted API, like every service RoneAI hosts, is free, and no RoneAI project
-charges anyone. In return, it may be used **only for projects that earn no
-money**: personal projects, community tools, study and research.
+charges anyone. In return, it is for use that does not make a profit from it.
 
-A project earns money, and is not allowed, if it involves any of these:
+**Allowed without asking**, with the credit above shown:
+
+- personal projects, community tools, study and research;
+- an individual's own live stream or video, even when the platform pays that
+  person gifts, ads or memberships;
+- donations or tips that pay a project's running costs, as long as they do not
+  buy any access, feature or reward.
+
+**Needs written permission from RoneAI:**
 
 - selling the data, access to it, or a product built on it (paid apps, bots,
   subscriptions, paid tiers);
-- advertising;
-- donations, tips or sponsorship for the project;
-- monetized streams or paid-entry tournaments that show the data;
-- buying and selling of any kind, such as accounts, items or services.
+- advertising in an app, website or bot that shows the data;
+- paid-entry tournaments, sponsored shows, and broadcasts run by a company or
+  organisation;
+- buying and selling of any kind through it, such as accounts, items or
+  services.
 
-The rate limit above and the credit above apply to every project.
+**How to ask.** Write to <hello@rone.dev> with the project's name, what it does,
+how it earns money, and roughly how many requests a day it will send. We answer
+within three business days. A community tournament that makes no profit gets
+permission at no charge. Permission is given in writing, for the project it
+names, and may carry conditions. We may withdraw it with 30 days' notice, or at
+once if its conditions are broken.
 
-**Written permission.** If your team or event needs commercial use before 2027,
-write to <hello@rone.dev>. Commercial use is allowed only with written
-permission from RoneAI.
+**If these terms are broken**, we may block the traffic or ask for the use to
+stop or be removed. We usually write first.
 
-**Plans for 2027.** Commercial use will open in 2027 through paid plans. Free,
-non-commercial use stays. Before any limit for free use changes, it will be
-announced on <https://arena.rone.dev/whats-new> with notice in advance.
+**Plans for 2027.** Paid plans that allow commercial use are planned for 2027.
+Free use as described here stays. Before any limit for free use changes, it will
+be announced on <https://arena.rone.dev/whats-new> with notice in advance.
 
 **The source code is different.** These terms cover the hosted service. The code
 in this repository is under the BSD 3-Clause licence in [LICENSE](LICENSE), and
