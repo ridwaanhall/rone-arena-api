@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.2",
+        "date": "2026-12-02",
+        "summary": "Behind-the-scenes updates to keep the API secure and up to date.",
+        "improved": [
+            "Every library the API is built on is updated to its newest version, including security fixes.",
+        ],
+    },
+    {
         "version": "1.9.1",
         "date": "2026-12-02",
         "summary": "Clear rules for using the API: free, and not for profit.",
