@@ -1,6 +1,7 @@
 # Hosted API Terms of Service
 
-These are the service terms for calling the hosted API at `arena.rone.dev`.
+These are the service terms for calling the hosted API at `arena.rone.dev` and
+its second host, `arena.fastapicloud.dev`, which runs the same code.
 They are separate from the source-code licence in [LICENSE](LICENSE), which
 governs the code rather than the service.
 
@@ -43,6 +44,19 @@ This is a free public endpoint. There is no uptime commitment.
 - Handle a 503 properly and cache what you can. If your product cannot tolerate
   the endpoint being unavailable, talk to us before you depend on it.
 
+## Rate limit
+
+`arena.rone.dev` allows **50 requests every 10 seconds per IP address** on its
+API paths (`/api/...`). Web pages are not counted. A request over the limit is
+answered with HTTP 429 before it reaches the API: wait a few seconds and send it
+again, one request at a time. The limit may change; this section will say so.
+
+A 429 with the code `UPSTREAM_RATE_LIMITED` in a JSON body is different: the
+game's own service is throttling, and waiting a few minutes is the answer.
+
+Answers can be cached: most public data carries `Cache-Control: public,
+max-age=300`. Caching on your side is the simplest way to stay under the limit.
+
 ## Deprecation
 
 Endpoints are marked `deprecated` in the OpenAPI schema rather than removed
@@ -61,20 +75,32 @@ the flag is for.
 
 ## Attribution
 
-Attribution is requested rather than contractually required: a visible credit to
-Rone Arena, linking to <https://arena.rone.dev>, wherever you present data from
-this service.
+A visible credit is **required** wherever you show data from this service, in
+an app, a website, a stream overlay or a published dataset:
 
-Unlike Sivitas API, this service does not currently return a machine-readable
-credit line in its responses. If attribution should be mandatory, that credit
-field goes into the responses first — asking people to reproduce a line the API
-never gave them would be a term nobody could comply with reliably.
+> Data from [Rone Arena API](https://arena.rone.dev). Game data © Moonton.
+
+Put it where a reader of the data can see it, such as a footer, an about page or
+the corner of an overlay. A shorter form ("Data: Rone Arena API") is fine where
+space is tight, as long as it links to <https://arena.rone.dev> or names it. The
+source-code licence asks for the same credit in projects built from the code.
 
 ## Commercial use
 
-Using the hosted endpoint commercially, beyond what the source licence and this
-document already permit, is by arrangement — mostly so we know what load to
-expect. Contact us.
+Commercial use of the hosted API is **allowed** at no charge, under three
+conditions:
+
+1. Stay within the rate limit above.
+2. Show the credit above.
+3. Follow the acceptable use rules above.
+
+If you need more than the rate limit allows, or a product that cannot tolerate
+the endpoint being unavailable, write to <hello@rone.dev> first so we know what
+load to expect.
+
+**Plans for 2027.** Paid plans with higher limits are planned for 2027. The free
+use described here stays. Before any limit for free use changes, it will be
+announced on <https://arena.rone.dev/whats-new> with notice in advance.
 
 ## Takedown
 

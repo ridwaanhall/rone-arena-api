@@ -105,7 +105,9 @@ Attribution must be preserved to **Moonton (the creator of Mobile Legends: Bang 
 
 ### Notice
 
-All data is sourced from publicly available content and provided for educational, analytical, and community purposes only.
+All data is sourced from publicly available content. Anyone may use the hosted API, commercial use included, within
+its rate limit (50 requests every 10 seconds per IP on `arena.rone.dev`) and with a visible credit; the full rules are
+in [HOSTED_API_TERMS.md](HOSTED_API_TERMS.md).
 
 **Data sources.** Esports data (schedules, standings, playoffs, match details and teams) comes from the official public sites
 of MPL Indonesia, MPL Philippines, MPL Malaysia and MPL Cambodia; game data comes from Moonton's publicly available

@@ -46,6 +46,13 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   the goal; Arena Academy's `/support` page and its `.md` twin read it and keep no copy. Change a link or address here,
   rerun `scripts/support_qr.py`, and both sites follow.
 
+- **Rate limit and commercial use**: Cloudflare's dashboard rule on `arena.rone.dev` allows 50 requests per 10 s per IP
+  on `/api/*` (a plain 429 above it; `arena.fastapicloud.dev` has no such rule). `EDGE_RATE_LIMIT_*` in `core/config.py`
+  holds the numbers for the guide and llms.txt; `HOSTED_API_TERMS.md` states them too (a test keeps all three equal).
+  Commercial use is free within the limit with the required credit ("Data from Rone Arena API ... Game data © Moonton");
+  paid plans are planned for 2027 (arena-academy issue #47). When the rule changes, change all of these and rone.dev's
+  terms and FAQ.
+
 ## Layout & Deploy
 
 - App code lives in `src/app` (installable package, `[tool.fastapi] entrypoint = "app.main:app"`);

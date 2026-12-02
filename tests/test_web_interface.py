@@ -982,3 +982,16 @@ def test_long_pages_keep_their_contents_in_the_header_block() -> None:
     docs = client.get("/docs/heroes").text
     assert "data-endpoint-picker" in header_block(docs)  # the picker sticks with the header, not above the text
     assert docs.count("data-endpoint-picker") == 1
+
+
+def test_rate_limit_and_commercial_terms_agree_everywhere() -> None:
+    """The Cloudflare rule lives in the dashboard; every page that names it reads the same numbers."""
+    from pathlib import Path
+
+    from app.core.config import EDGE_RATE_LIMIT_REQUESTS as n, EDGE_RATE_LIMIT_SECONDS as s
+
+    terms = (Path(__file__).resolve().parent.parent / "HOSTED_API_TERMS.md").read_text()
+    assert f"{n} requests every {s} seconds per IP address" in terms
+    assert "Commercial use of the hosted API is **allowed**" in terms
+    assert f"{n} requests every {s} seconds per IP" in client.get("/llms.txt").text
+    assert f"more than {n} requests in {s} seconds" in client.get("/guides/choose-a-host").text

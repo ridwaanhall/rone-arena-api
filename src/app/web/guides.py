@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.core.config import PUBLIC_API_HOSTS
+from app.core.config import EDGE_RATE_LIMIT_REQUESTS, EDGE_RATE_LIMIT_SECONDS, PUBLIC_API_HOSTS
 
 _PRIMARY = PUBLIC_API_HOSTS[0][2]
 _MIRROR = PUBLIC_API_HOSTS[1][2]
@@ -220,7 +220,7 @@ GUIDES: list[dict[str, Any]] = [
             _step("The two hosts", f"Primary is {_PRIMARY} and is the one to use by default. Mirror is {_MIRROR}. They run the same code and give the same answers."),
             _step(
                 "When to switch",
-                "Switch when a request fails with a server error (500 or higher), times out, or returns a web page where you expected JSON. A 429 means the game service is busy: wait a few minutes instead of retrying quickly. Errors such as 404 or 422 mean the request itself is wrong, and the other host will say the same.",
+                f"Switch when a request fails with a server error (500 or higher), times out, or returns a web page where you expected JSON. A 429 is a request to slow down: on the mirror, more than {EDGE_RATE_LIMIT_REQUESTS} requests in {EDGE_RATE_LIMIT_SECONDS} seconds from one address gets one, so wait a few seconds. A 429 with the code UPSTREAM_RATE_LIMITED means the game service is busy: wait a few minutes instead of retrying quickly. Errors such as 404 or 422 mean the request itself is wrong, and the other host will say the same.",
             ),
             _step(
                 "Fall back in code",

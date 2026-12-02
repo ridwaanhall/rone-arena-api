@@ -20,6 +20,18 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.1",
+        "date": "2026-12-02",
+        "summary": "Clear rules for using the API in your own products, including for business.",
+        "new": [
+            "You may now use the API in commercial products for free, as long as you stay under the rate limit and show a credit to Rone Arena API and Moonton.",
+            "arena.rone.dev now allows 50 requests every 10 seconds from each address. Going over it returns error 429, so wait a few seconds before trying again.",
+        ],
+        "improved": [
+            "The hosted API terms, the guides and the information for AI tools now explain the rate limit, the credit to show, and the paid plans planned for 2027.",
+        ],
+    },
+    {
         "version": "1.9.0",
         "date": "2026-12-01",
         "summary": "A new month for the donation goal, and one list of ways to support for both sites.",
