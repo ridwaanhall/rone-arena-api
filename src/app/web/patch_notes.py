@@ -20,6 +20,15 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.3",
+        "date": "2026-12-02",
+        "summary": "Faster answers for game reference data, and clearer rules for apps that call the API.",
+        "improved": [
+            "Items, emblems, spells, roles, ranks, the hero list and hero positions are now kept for 6 hours, because they only change with a game patch. They load faster and the API stays available for everyone.",
+            "The hosted API terms now ask apps to send a name and contact in their User-Agent, and say that going over the rate limit blocks for 10 seconds.",
+        ],
+    },
+    {
         "version": "1.9.2",
         "date": "2026-12-02",
         "summary": "Behind-the-scenes updates to keep the API secure and up to date.",
