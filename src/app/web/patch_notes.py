@@ -22,13 +22,13 @@ PATCH_NOTES: list[dict[str, Any]] = [
     {
         "version": "1.9.1",
         "date": "2026-12-02",
-        "summary": "Clear rules for using the API in your own products, including for business.",
+        "summary": "Clear rules for using the API: free for projects that earn no money.",
         "new": [
-            "You may now use the API in commercial products for free, as long as you stay under the rate limit and show a credit to Rone Arena API and Moonton.",
+            "The API may be used for free in personal and community projects that earn no money. Selling, ads, donations, monetized streams and trading need written permission from RoneAI until paid plans open in 2027.",
             "arena.rone.dev now allows 50 requests every 10 seconds from each address. Going over it returns error 429, so wait a few seconds before trying again.",
         ],
         "improved": [
-            "The hosted API terms, the guides and the information for AI tools now explain the rate limit, the credit to show, and the paid plans planned for 2027.",
+            "The hosted API terms, the guides and the information for AI tools now explain the rate limit, the credit to show, and the plans for 2027.",
         ],
     },
     {

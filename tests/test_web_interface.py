@@ -992,6 +992,6 @@ def test_rate_limit_and_commercial_terms_agree_everywhere() -> None:
 
     terms = (Path(__file__).resolve().parent.parent / "HOSTED_API_TERMS.md").read_text()
     assert f"{n} requests every {s} seconds per IP address" in terms
-    assert "Commercial use of the hosted API is **allowed**" in terms
+    assert "## Non-commercial use only" in terms and "written\npermission from RoneAI" in terms
     assert f"{n} requests every {s} seconds per IP" in client.get("/llms.txt").text
     assert f"more than {n} requests in {s} seconds" in client.get("/guides/choose-a-host").text

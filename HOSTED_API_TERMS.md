@@ -85,22 +85,35 @@ the corner of an overlay. A shorter form ("Data: Rone Arena API") is fine where
 space is tight, as long as it links to <https://arena.rone.dev> or names it. The
 source-code licence asks for the same credit in projects built from the code.
 
-## Commercial use
+## Non-commercial use only
 
-Commercial use of the hosted API is **allowed** at no charge, under three
-conditions:
+The hosted API, like every service RoneAI hosts, is free, and no RoneAI project
+charges anyone. In return, it may be used **only for projects that earn no
+money**: personal projects, community tools, study and research.
 
-1. Stay within the rate limit above.
-2. Show the credit above.
-3. Follow the acceptable use rules above.
+A project earns money, and is not allowed, if it involves any of these:
 
-If you need more than the rate limit allows, or a product that cannot tolerate
-the endpoint being unavailable, write to <hello@rone.dev> first so we know what
-load to expect.
+- selling the data, access to it, or a product built on it (paid apps, bots,
+  subscriptions, paid tiers);
+- advertising;
+- donations, tips or sponsorship for the project;
+- monetized streams or paid-entry tournaments that show the data;
+- buying and selling of any kind, such as accounts, items or services.
 
-**Plans for 2027.** Paid plans with higher limits are planned for 2027. The free
-use described here stays. Before any limit for free use changes, it will be
+The rate limit above and the credit above apply to every project.
+
+**Written permission.** If your team or event needs commercial use before 2027,
+write to <hello@rone.dev>. Commercial use is allowed only with written
+permission from RoneAI.
+
+**Plans for 2027.** Commercial use will open in 2027 through paid plans. Free,
+non-commercial use stays. Before any limit for free use changes, it will be
 announced on <https://arena.rone.dev/whats-new> with notice in advance.
+
+**The source code is different.** These terms cover the hosted service. The code
+in this repository is under the BSD 3-Clause licence in [LICENSE](LICENSE), and
+that licence, not this document, says what you may do with the code itself,
+including running your own copy.
 
 ## Takedown
 
