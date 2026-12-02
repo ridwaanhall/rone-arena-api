@@ -1093,3 +1093,13 @@ kbd { padding: 0 4px; border: 1px solid var(--rule); border-radius: var(--radius
 .permission-conditions .mono { color: var(--ink-3); margin-right: 6px; }
 
 .permission-example { margin-top: 1.5rem; }
+
+/* The analytics question (consent.js): a ruled strip pinned to the bottom, two equal buttons. */
+.consent { position: fixed; inset: auto 0 0 0; z-index: 60; border-top: 1.5px solid var(--ink); background: var(--paper); }
+.consent[hidden] { display: none; }
+.consent-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 14px; }
+.consent p { max-width: var(--measure); font-size: 0.9375rem; text-wrap: pretty; }
+.consent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.footer-link-button { padding: 0; border: 0; background: none; font: inherit; color: var(--ink-2); cursor: pointer; text-align: left; }
+.footer-link-button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.footer-link-button[hidden] { display: none; }

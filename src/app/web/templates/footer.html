@@ -46,6 +46,8 @@
 						<li><a href="/permissions">Permissions</a></li>
 						<li><a href="{{ repository_url }}/blob/main/LICENSE" target="_blank" rel="noreferrer noopener">BSD 3-Clause license</a></li>
 						<li><a href="{{ repository_url }}/blob/main/SECURITY.md" target="_blank" rel="noreferrer noopener">Security policy</a></li>
+						<li><a href="https://rone.dev/privacy" target="_blank" rel="noreferrer noopener">Privacy</a></li>
+						{% if is_analytics_host %}<li><button type="button" class="footer-link-button" data-consent-open hidden>Analytics settings</button></li>{% endif %}
 					</ul>
 				</nav>
 			</div>
@@ -69,3 +71,14 @@
 		</div>
 	</div>
 </footer>
+{% if is_analytics_host %}
+<section class="consent" data-consent aria-label="Analytics settings" hidden>
+	<div class="wrap consent-inner">
+		<p>May Google Analytics count your visit? It sets cookies on this site, and Google Analytics does not load unless you allow it. <a href="https://rone.dev/privacy#products">How it works</a></p>
+		<div class="consent-actions">
+			<button type="button" class="button button--small" data-consent-deny>Don&rsquo;t allow</button>
+			<button type="button" class="button button--small" data-consent-allow>Allow</button>
+		</div>
+	</div>
+</section>
+{% endif %}
