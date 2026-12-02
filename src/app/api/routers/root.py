@@ -145,6 +145,7 @@ async def api_index(request: Request) -> dict:
         "links": {
             "api_url": base_api_url if IS_AVAILABLE else MAINTENANCE_INFO_URL,
             "docs": docs_url,
+            "terms": "https://github.com/ridwaanhall/rone-arena-api/blob/main/HOSTED_API_TERMS.md",
         },
     }
 

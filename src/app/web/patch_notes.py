@@ -29,6 +29,7 @@ PATCH_NOTES: list[dict[str, Any]] = [
         ],
         "improved": [
             "The hosted API terms, the guides and the information for AI tools now explain the rate limit, the credit to show, and the plans for 2027.",
+            "The hosted API terms are now also in Indonesian, and every API overview and the API schema link to them.",
         ],
     },
     {

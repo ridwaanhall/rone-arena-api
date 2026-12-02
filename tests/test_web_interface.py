@@ -993,5 +993,10 @@ def test_rate_limit_and_commercial_terms_agree_everywhere() -> None:
     terms = (Path(__file__).resolve().parent.parent / "HOSTED_API_TERMS.md").read_text()
     assert f"{n} requests every {s} seconds per IP address" in terms
     assert "## Use: free, and not for profit" in terms and "Needs written permission from RoneAI" in terms
+    # Indonesian version (PP 71/2019 art. 47), and callers are pointed to the terms.
+    root = Path(__file__).resolve().parent.parent
+    assert "the Indonesian version governs" in terms and (root / "HOSTED_API_TERMS.id.md").is_file()
+    assert client.get("/api").json()["links"]["terms"].endswith("HOSTED_API_TERMS.md")
+    assert client.get("/api/openapi.json").json()["info"]["termsOfService"].endswith("HOSTED_API_TERMS.md")
     assert f"{n} requests every {s} seconds per IP" in client.get("/llms.txt").text
     assert f"more than {n} requests in {s} seconds" in client.get("/guides/choose-a-host").text

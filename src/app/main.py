@@ -57,6 +57,7 @@ app = FastAPI(
         "url": "https://rone.dev/#Contact",
         "email": "founder@rone.dev",
     },
+    terms_of_service="https://github.com/ridwaanhall/rone-arena-api/blob/main/HOSTED_API_TERMS.md",
     license_info={
         "name": "BSD 3-Clause License",
         "url": "https://github.com/ridwaanhall/rone-arena-api/blob/main/LICENSE",

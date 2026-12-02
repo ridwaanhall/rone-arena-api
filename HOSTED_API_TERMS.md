@@ -9,6 +9,9 @@ Site-wide terms are at <https://rone.dev/terms>, including liability, governing
 law (the Republic of Indonesia) and how changes are made. Where this document is
 more specific about the hosted API, it governs.
 
+An Indonesian version is in [HOSTED_API_TERMS.id.md](HOSTED_API_TERMS.id.md). If the two
+differ, the Indonesian version governs.
+
 ## Independence and non-affiliation
 
 Rone Arena is an independent, community-maintained project. It is **not**
