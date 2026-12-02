@@ -111,8 +111,8 @@ charges anyone. In return, it is for use that does not make a profit from it.
 
 **How to ask.** Write to <hello@rone.dev> with the project's name, what it does,
 how it earns money, and roughly how many requests a day it will send. We answer
-within three business days. A community tournament that makes no profit gets
-permission at no charge. Permission is given in writing, for the project it
+within three business days, and asking costs nothing. A community tournament
+that makes no profit is always given permission. Permission is given in writing, for the project it
 names, and may carry conditions. We may withdraw it with 30 days' notice, or at
 once if its conditions are broken.
 
