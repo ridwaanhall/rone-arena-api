@@ -39,8 +39,12 @@ client = TestClient(app)
 
 
 def test_public_answers_can_be_cached() -> None:
-    for path in ("/api/heroes/rank?days=7", "/api/academy/equipment", "/api/esports/id/schedule"):
+    for path in ("/api/heroes/rank?days=7", "/api/esports/id/schedule"):
         assert client.get(path).headers["cache-control"] == PUBLIC_CACHE_CONTROL
+    # Patch-only reference data is kept 6 hours.
+    from app.core.cache_headers import REFERENCE_CACHE_CONTROL
+
+    assert client.get("/api/academy/equipment").headers["cache-control"] == REFERENCE_CACHE_CONTROL
 
 
 def test_personal_and_per_visitor_answers_are_not_cached() -> None:
@@ -58,3 +62,21 @@ def test_errors_posts_and_answers_with_their_own_policy_are_left_alone() -> None
 
 def test_the_app_uses_it() -> None:
     assert any(m.cls is PublicCacheHeaders for m in real_app.user_middleware)
+
+
+def test_reference_data_is_kept_six_hours_and_statistics_five_minutes() -> None:
+    """Patch-only data (items, emblems, spells, roles, ranks, hero list, positions) is cached 6 hours, at the edge and
+    in browsers; hero statistics keep 5 minutes."""
+    from app.core.cache_headers import REFERENCE_MAX_AGE, public_cache_control
+    from app.core.fallback import edge_browser_cache_control, edge_cache_seconds
+
+    base = "https://arena.rone.dev"
+    for path in ("/api/academy/equipment", "/api/academy/equipment/expanded", "/api/academy/emblems",
+                 "/api/academy/spells", "/api/academy/roles", "/api/academy/ranks", "/api/academy/ranks/5",
+                 "/api/heroes", "/api/heroes/", "/api/heroes/positions"):
+        assert edge_cache_seconds(base + path + "?lang=en") == REFERENCE_MAX_AGE, path
+        assert f"max-age={REFERENCE_MAX_AGE}" in public_cache_control(path), path
+        assert f"max-age={REFERENCE_MAX_AGE}" in edge_browser_cache_control(base + path)
+    for path in ("/api/heroes/rank", "/api/heroes/1", "/api/heroes/1/counters", "/api/academy/heroes/1/builds", "/api/esports/id/schedule"):
+        assert edge_cache_seconds(base + path) == 300, path
+        assert "max-age=300" in public_cache_control(path), path

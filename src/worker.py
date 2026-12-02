@@ -9,7 +9,7 @@ import js  # pyright: ignore[reportMissingImports]  # only exists in the Workers
 from workers import Response, WorkerEntrypoint, asgi
 
 from app.core.config import ALTERNATIVE_ENDPOINT_URL
-from app.core.fallback import EDGE_BROWSER_CACHE_CONTROL, EDGE_CACHE_SECONDS, FALLBACK_STATUSES, backup_url, edge_cacheable, redirect_headers
+from app.core.fallback import FALLBACK_STATUSES, backup_url, edge_browser_cache_control, edge_cache_seconds, edge_cacheable, redirect_headers
 from app.main import app
 from app.utils.client_ip import reset_edge_geo, set_edge_geo
 from app.web.warm import warm
@@ -40,7 +40,7 @@ class Default(WorkerEntrypoint):
         if cacheable:
             hit = await _edge_match(url)
             if hit:
-                return _edge_answer(hit)
+                return _edge_answer(hit, url)
         token = set_edge_geo(_edge_geo(request))
         try:
             response = await asgi.fetch(app, request, self.env, self.ctx)
@@ -67,7 +67,7 @@ async def _edge_match(url: str):
         return None
 
 
-def _edge_answer(hit):
+def _edge_answer(hit, url: str):
     """A cached answer, rebuilt so its caching headers are ours.
 
     Returned as it comes out of the Cache API, a hit was sent with the zone's Browser Cache TTL
@@ -75,7 +75,7 @@ def _edge_answer(hit):
     """
     try:
         answer = js.Response.new(hit.body, hit)
-        answer.headers.set("Cache-Control", EDGE_BROWSER_CACHE_CONTROL)
+        answer.headers.set("Cache-Control", edge_browser_cache_control(url))
         # One stored answer serves every caller, and it may come from a request without an Origin (no CORS header at
         # all) or from another site's. The API is open to every origin, so say that on each hit.
         answer.headers.set("Access-Control-Allow-Origin", "*")
@@ -87,7 +87,7 @@ def _edge_answer(hit):
 def _edge_store(ctx, url: str, response) -> None:
     try:
         copy = js.Response.new(response.clone().body, response)
-        copy.headers.set("Cache-Control", f"public, max-age={EDGE_CACHE_SECONDS}")
+        copy.headers.set("Cache-Control", f"public, max-age={edge_cache_seconds(url)}")
         copy.headers.set("X-Rone-Edge-Cache", "HIT")
         ctx.waitUntil(js.caches.default.put(url, copy))
     except Exception:

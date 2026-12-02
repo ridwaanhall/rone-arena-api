@@ -55,6 +55,11 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   30 days' notice); the credit ("Data from Rone Arena API ... Game data © Moonton") is required;
   commercial use opens with paid plans in 2027 (arena-academy issue #47). The code stays BSD-3-Clause. When the rule changes, change all of these and rone.dev's
   terms and FAQ.
+- **Usage management, not paid plans** (2 Dec 2026; arena-academy#47 and #164 are parked): the Cloudflare rule blocks an
+  IP for 10 s once over the limit; callers are asked to send an identifying `User-Agent` (HOSTED_API_TERMS.md). Patch-only
+  reference data (`REFERENCE_PATHS` in `core/cache_headers.py`: items, emblems, spells, roles, ranks, `/api/heroes`,
+  `/api/heroes/positions`) is cached 6 h at the edge and in browsers; everything else keeps 5 min. In Cloudflare
+  analytics, `504 | edgeWorkerCacheAPI` rows are edge-cache misses, not failures callers see.
 
 ## Layout & Deploy
 

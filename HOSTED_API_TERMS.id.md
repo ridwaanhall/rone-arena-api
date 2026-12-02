@@ -49,7 +49,8 @@ Ini endpoint publik yang gratis. Tidak ada komitmen waktu aktif.
 
 `arena.rone.dev` mengizinkan **50 permintaan setiap 10 detik per alamat IP** di jalur
 API-nya (`/api/...`). Halaman web tidak dihitung. Permintaan di atas batas dijawab dengan
-HTTP 429 sebelum sampai ke API: tunggu beberapa detik lalu kirim lagi, satu per satu. Batas
+HTTP 429 sebelum sampai ke API, dan alamat itu diblokir selama 10 detik: tunggu, lalu kirim
+permintaan satu per satu. Batas
 ini bisa berubah; bagian ini akan menyebutkannya.
 
 HTTP 429 dengan kode `UPSTREAM_RATE_LIMITED` di isi JSON berbeda: layanan gim itu sendiri
@@ -67,6 +68,10 @@ jika ingin tahu apa yang akan dihentikan.
 
 ## Pemakaian yang wajar
 
+- Kenalkan aplikasi Anda. Kirim `User-Agent` yang menyebut nama aplikasi dan cara
+  menghubungi Anda, misalnya `MyApp/1.0 (+https://example.com; me@example.com)`. Kami
+  memakainya untuk menghubungi Anda sebelum membatasi apa pun. Permintaan tanpa itu tetap
+  berjalan saat ini, tetapi nanti bisa mendapat batas lebih rendah, yang diumumkan lebih dulu.
 - Jangan mengirim lalu lintas yang menurunkan kualitas layanan bagi orang lain. Beban
   otomatis seperti itu dapat diblokir tanpa pemberitahuan.
 - Jangan memakai layanan ini untuk membangun apa pun yang melanggar ketentuan gim yang

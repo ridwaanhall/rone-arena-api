@@ -52,8 +52,8 @@ This is a free public endpoint. There is no uptime commitment.
 
 `arena.rone.dev` allows **50 requests every 10 seconds per IP address** on its
 API paths (`/api/...`). Web pages are not counted. A request over the limit is
-answered with HTTP 429 before it reaches the API: wait a few seconds and send it
-again, one request at a time. The limit may change; this section will say so.
+answered with HTTP 429 before it reaches the API, and that address is blocked for
+10 seconds: wait, then send requests one at a time. The limit may change; this section will say so.
 
 A 429 with the code `UPSTREAM_RATE_LIMITED` in a JSON body is different: the
 game's own service is throttling, and waiting a few minutes is the answer.
@@ -70,6 +70,10 @@ the flag is for.
 
 ## Acceptable use
 
+- Identify your app. Send a `User-Agent` that names it and says how to reach you,
+  for example `MyApp/1.0 (+https://example.com; me@example.com)`. We use it to
+  contact you before we limit anything. Requests without one still work today,
+  but may get a lower limit later, announced in advance.
 - Do not send traffic that degrades the service for others. Automated load that
   does may be blocked without notice.
 - Do not use the service to build anything that violates the terms of the game
