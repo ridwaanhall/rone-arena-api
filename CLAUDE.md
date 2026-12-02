@@ -18,6 +18,8 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   Open or merge a PR only when asked.
 - An instruction such as "don't bump" or "don't merge" applies only to the task it was given for, not to later work.
 - When the owner asks to merge, merge without waiting for the builds or checks to finish.
+- **After every deploy, watch the Worker's errors for 30 minutes** and roll back if they jump (`release` skill, step 4):
+  a preview never shows the 1102 limits, and both Nov 2026 incidents were our own releases.
 
 ## Configuration
 
