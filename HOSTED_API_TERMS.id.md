@@ -1,0 +1,152 @@
+# Ketentuan Layanan API yang Di-hosting
+
+Ini adalah ketentuan layanan untuk memanggil API yang di-hosting di `arena.rone.dev` dan
+host keduanya, `arena.fastapicloud.dev`, yang menjalankan kode yang sama. Ketentuan ini
+terpisah dari lisensi kode sumber di [LICENSE](LICENSE), yang mengatur kodenya, bukan
+layanannya.
+
+Ketentuan untuk seluruh situs ada di <https://rone.dev/id/terms>, termasuk tanggung jawab,
+hukum yang berlaku (Republik Indonesia), dan cara perubahan dibuat. Jika dokumen ini lebih
+spesifik tentang API yang di-hosting, dokumen inilah yang berlaku.
+
+Versi bahasa Inggris ada di [HOSTED_API_TERMS.md](HOSTED_API_TERMS.md). Jika keduanya
+berbeda, versi bahasa Indonesia yang berlaku.
+
+## Independen dan tidak berafiliasi
+
+Rone Arena adalah proyek independen yang dikelola komunitas. Proyek ini **tidak**
+berafiliasi dengan, tidak didukung, tidak disponsori, dan tidak dioperasikan oleh Shanghai
+Moonton Technology Co., Ltd.
+
+"Mobile Legends: Bang Bang", "MLBB", serta semua nama, merek, logo, dan aset dalam gim yang
+terkait adalah merek dagang pemiliknya masing-masing. Semuanya dipakai di sini secara
+deskriptif, untuk menyebut data ini tentang apa, bukan sebagai penanda proyek ini. Proyek
+ini berganti nama dari "MLBB Public Data API" pada 2026 tepat karena alasan itu.
+
+Layanan ini membaca endpoint yang dapat diakses publik dan menyajikan kembali datanya dalam
+bentuk terstruktur. Data aslinya milik penerbitnya dan seluruh hak tetap ada pada mereka.
+
+## Tanpa jaminan
+
+Data disediakan apa adanya, tanpa jaminan keakuratan, kelengkapan, kemutakhiran, atau
+ketersediaan. Periksa kembali hal yang berkonsekuensi ke sumber resminya sebelum
+mengandalkannya. Pengelola tidak bertanggung jawab atas keputusan yang diambil berdasarkan
+data ini.
+
+## Tanpa jaminan tingkat layanan
+
+Ini endpoint publik yang gratis. Tidak ada komitmen waktu aktif.
+
+- Endpoint bisa dibatasi lajunya, dipindahkan, atau ditarik.
+- Layanan ini mengenal dua keadaan terbatas dengan arti berbeda. **Pemeliharaan** berarti
+  pekerjaannya ada di sini dan tidak ada tempat lain untuk dituju. **Lalu lintas tinggi**
+  berarti host ini sedang mengurangi beban dan menyebut host cadangan di isi respons. Jika
+  Anda mencoba ulang setelah 503, baca `alternative_endpoint`, jangan menebak host.
+- Tangani 503 dengan benar dan simpan cache sebisanya. Jika produk Anda tidak bisa menerima
+  endpoint ini tidak tersedia, bicarakan dengan kami sebelum bergantung padanya.
+
+## Batas permintaan
+
+`arena.rone.dev` mengizinkan **50 permintaan setiap 10 detik per alamat IP** di jalur
+API-nya (`/api/...`). Halaman web tidak dihitung. Permintaan di atas batas dijawab dengan
+HTTP 429 sebelum sampai ke API: tunggu beberapa detik lalu kirim lagi, satu per satu. Batas
+ini bisa berubah; bagian ini akan menyebutkannya.
+
+HTTP 429 dengan kode `UPSTREAM_RATE_LIMITED` di isi JSON berbeda: layanan gim itu sendiri
+yang sedang membatasi, dan jawabannya adalah menunggu beberapa menit.
+
+Jawaban boleh disimpan dalam cache: sebagian besar data publik membawa `Cache-Control:
+public, max-age=300`. Cache di sisi Anda adalah cara paling mudah untuk tetap di bawah
+batas.
+
+## Penghentian endpoint
+
+Endpoint ditandai `deprecated` di skema OpenAPI, bukan dihapus tanpa pemberitahuan.
+Endpoint yang ditandai begitu tetap menjawab dan tidak dikembangkan lagi. Baca skemanya
+jika ingin tahu apa yang akan dihentikan.
+
+## Pemakaian yang wajar
+
+- Jangan mengirim lalu lintas yang menurunkan kualitas layanan bagi orang lain. Beban
+  otomatis seperti itu dapat diblokir tanpa pemberitahuan.
+- Jangan memakai layanan ini untuk membangun apa pun yang melanggar ketentuan gim yang
+  dibahasnya, atau yang menyasar atau mengganggu pemain tertentu.
+- Endpoint pemain memerlukan autentikasi milik pemain itu sendiri. Jangan memakainya
+  terhadap akun yang bukan milik Anda.
+
+## Atribusi
+
+Kredit yang terlihat **wajib** dicantumkan di mana pun Anda menampilkan data dari layanan
+ini, di aplikasi, situs, overlay siaran, atau dataset yang diterbitkan:
+
+> Data from [Rone Arena API](https://arena.rone.dev). Game data © Moonton.
+
+Letakkan di tempat yang terlihat oleh pembaca data, misalnya footer, halaman tentang, atau
+sudut overlay. Bentuk yang lebih pendek ("Data: Rone Arena API") boleh dipakai bila ruangnya
+sempit, asalkan menaut ke <https://arena.rone.dev> atau menyebut alamat itu. Lisensi kode
+sumber meminta kredit yang sama untuk proyek yang dibangun dari kodenya.
+
+## Pemakaian: gratis, dan bukan untuk mencari untung
+
+API yang di-hosting ini, seperti setiap layanan yang di-hosting RoneAI, gratis, dan tidak
+ada proyek RoneAI yang mengharuskan siapa pun membayar. Sebagai gantinya, layanan ini untuk
+pemakaian yang tidak mencari untung darinya.
+
+**Boleh tanpa izin**, dengan kredit di atas ditampilkan:
+
+- proyek pribadi, alat komunitas, belajar, dan riset;
+- siaran langsung atau video milik perorangan, meskipun platformnya membayar orang itu
+  lewat gift, iklan, atau membership;
+- donasi atau tip yang hanya menutup biaya jalan sebuah proyek, selama tidak membeli akses,
+  fitur, atau imbalan apa pun.
+
+**Perlu izin tertulis dari RoneAI:**
+
+- menjual data, akses ke data, atau produk yang dibangun di atasnya (aplikasi atau bot
+  berbayar, langganan, paket berbayar);
+- memasang iklan di aplikasi, situs, atau bot yang menampilkan data;
+- turnamen berbayar, acara bersponsor, dan siaran yang dijalankan perusahaan atau
+  organisasi;
+- jual beli dalam bentuk apa pun lewat layanan ini, misalnya akun, item, atau jasa.
+
+**Cara meminta izin.** Kirim email ke <hello@rone.dev> berisi nama proyek, apa yang
+dilakukannya, bagaimana proyek itu menghasilkan uang, dan perkiraan jumlah permintaan per
+hari. Kami menjawab dalam tiga hari kerja, dan meminta izin tidak dipungut biaya. Turnamen
+komunitas yang tidak mencari untung selalu diberi izin. Izin diberikan secara tertulis,
+untuk proyek yang disebut, dan bisa disertai syarat. Kami dapat mencabutnya dengan
+pemberitahuan 30 hari, atau seketika jika syaratnya dilanggar.
+
+**Jika ketentuan ini dilanggar**, kami dapat memblokir lalu lintasnya atau meminta
+pemakaian itu dihentikan atau dihapus. Biasanya kami menulis lebih dulu.
+
+**Rencana 2027.** Paket berbayar yang mengizinkan pemakaian komersial direncanakan untuk
+2027. Pemakaian gratis seperti di atas tetap ada. Sebelum batas untuk pemakaian gratis
+berubah, perubahan itu akan diumumkan lebih dulu di <https://arena.rone.dev/whats-new>.
+
+**Kode sumber berbeda.** Ketentuan ini mengatur layanan yang di-hosting. Kode di repositori
+ini berlisensi BSD 3-Clause di [LICENSE](LICENSE), dan lisensi itulah, bukan dokumen ini,
+yang menentukan apa yang boleh Anda lakukan dengan kodenya, termasuk menjalankan salinan
+Anda sendiri.
+
+## Penghapusan
+
+Jika Anda mewakili sumber data atau memegang merek yang disentuh proyek ini, dan ingin
+sesuatu diubah atau dihapus, hubungi kami dan permintaan itu akan ditindaklanjuti. Anda
+tidak perlu pengacara untuk memintanya dan kami tidak akan memintanya untuk bertindak.
+
+Sebutkan materinya apa, di mana, dan hak apa yang Anda pakai sebagai dasar. Kami menjawab
+dalam tiga hari kerja dan menyebutkan apa yang kami lakukan.
+
+## Keamanan
+
+Laporkan kerentanan ke <founder@rone.dev>. Jangan membuka isu publik untuk masalah keamanan.
+Cakupan, ketentuan safe harbour, dan apa yang di luar cakupan ada di
+<https://rone.dev/id/security>.
+
+## Kontak
+
+- Operator: PT RoneAI Teknologi Internasional (RoneAI), Kabupaten Boyolali, Jawa Tengah, Indonesia
+- Pengelola: ridwaanhall
+- Pertanyaan umum dan komersial: <hello@rone.dev>
+- Keamanan: <founder@rone.dev>
+- Situs: <https://rone.dev>

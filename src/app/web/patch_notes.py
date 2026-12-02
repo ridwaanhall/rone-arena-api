@@ -20,6 +20,19 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.1",
+        "date": "2026-12-02",
+        "summary": "Clear rules for using the API: free, and not for profit.",
+        "new": [
+            "The API is free for personal projects, community tools and your own streams and videos, even if the platform pays you. Selling, ads in apps or sites, paid tournaments, sponsored or company shows and trading need written permission from RoneAI until paid plans open in 2027.",
+            "arena.rone.dev now allows 50 requests every 10 seconds from each address. Going over it returns error 429, so wait a few seconds before trying again.",
+        ],
+        "improved": [
+            "The hosted API terms, the guides and the information for AI tools now explain the rate limit, the credit to show, and the plans for 2027.",
+            "The hosted API terms are now also in Indonesian, and every API overview and the API schema link to them.",
+        ],
+    },
+    {
         "version": "1.9.0",
         "date": "2026-12-01",
         "summary": "A new month for the donation goal, and one list of ways to support for both sites.",
