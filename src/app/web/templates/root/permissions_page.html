@@ -1,0 +1,124 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<header class="page-head">
+	<h1>Permissions</h1>
+	<p class="lede">
+		Every written permission to use the Rone Arena API for something that earns money. Free, not-for-profit use needs no
+		permission and is not listed here.
+	</p>
+	<p class="page-meta">
+		<span><strong class="mono">{{ counts.Active }}</strong> active, <strong class="mono">{{ counts.Pending }}</strong> pending</span>
+		<a class="link ext" href="{{ repository_url }}/blob/main/HOSTED_API_TERMS.md#use-free-and-not-for-profit" target="_blank" rel="noreferrer noopener">Hosted API terms</a>
+		<a class="link" href="/permissions.json">As JSON</a>
+	</p>
+</header>
+
+<section class="section" id="how">
+	<div class="section-aside">
+		<h2 class="section-title">How to get permission</h2>
+		<p>Asking costs nothing. Most permissions are active within a week.</p>
+	</div>
+	<div>
+		<ol class="permission-steps">
+			<li><strong>Email hello@rone.dev</strong><span>Copy the email below and fill it in. Each line becomes a line of your entry, so nothing gets lost.</span></li>
+			<li><strong>We reply within three business days</strong><span>With your permission number, the User-Agent to send, and the conditions. The reply is your written permission.</span></li>
+			<li><strong>Set it up</strong><span>Send that exact User-Agent on every request, and show the credit on every page with the data.</span></li>
+			<li><strong>Listed as Pending, then Active</strong><span>Your entry appears here as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends.</span></li>
+			<li><strong>Checked every month</strong><span>We check each User-Agent is still seen and within the rate limit. A permission can be withdrawn with 30 days' notice, and stays listed with its status.</span></li>
+		</ol>
+		<pre class="permission-email">{{ request_email }}</pre>
+		<div><button type="button" class="button button--mark" data-copy-command="{{ request_email }}"><span data-label>Copy this email</span></button></div>
+		<p class="note">
+			<strong>About the User-Agent:</strong> send exactly the one we assign. It names your project and contains your permission number,
+			so your traffic can be told apart and checked. Do not put an email address in it: User-Agents are shown on this page.
+		</p>
+	</div>
+</section>
+
+{% for entry in permissions %}
+	<section class="section" id="{{ entry.ref | lower }}">
+		<div class="section-aside">
+			<h2 class="section-title">{{ entry.project }}</h2>
+			<p class="mono">{{ entry.ref }}, <strong class="permission-status permission-status--{{ entry.status | lower }}">{{ entry.status }}</strong></p>
+			<a class="link ext" href="{{ entry.url }}" target="_blank" rel="noreferrer noopener">{{ entry.url | replace("https://", "") | trim("/") }}</a>
+			<p>{{ entry.scope }}</p>
+		</div>
+		<div class="table-scroll">
+			<table class="ruled permission-facts">
+				<tbody>
+					<tr><th scope="row">Holder</th><td>{{ entry.holder }}{% if entry.contact %} ({{ entry.contact }}){% endif %}</td></tr>
+					<tr><th scope="row">Country</th><td>{{ entry.country }}</td></tr>
+					<tr><th scope="row">User-Agent</th><td><code>{{ entry.assigned_user_agent }}</code></td></tr>
+					<tr>
+						<th scope="row">Seen in traffic</th>
+						<td>
+							{% if entry.seen %}{{ (entry.seen ~ "-01") | month_name }}{% else %}Not yet{% endif %}
+							{% if entry.switching %}<br><span class="permission-switch">Seen as <code>{{ entry.user_agent }}</code>; switching to the assigned User-Agent by {{ entry.switch_by | long_date }}.</span>{% endif %}
+						</td>
+					</tr>
+					<tr><th scope="row">Granted</th><td>{{ entry.granted | long_date }}</td></tr>
+					<tr><th scope="row">Ends</th><td>{{ entry.ends }}</td></tr>
+					<tr>
+						<th scope="row">Conditions</th>
+						<td>
+							<ul class="permission-conditions">
+								{% for condition in entry.conditions %}<li><span class="mono">{{ condition.key }}</span> {{ condition.name }}</li>{% endfor %}
+								{% for extra in entry.extra %}<li>{{ extra }}</li>{% endfor %}
+							</ul>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</section>
+{% endfor %}
+
+<section class="section" id="statuses">
+	<div class="section-aside">
+		<h2 class="section-title">What the statuses mean</h2>
+	</div>
+	<div class="table-scroll">
+		<table class="ruled">
+			<tbody>
+				{% for status, text in statuses.items() %}
+					<tr><td><strong class="permission-status permission-status--{{ status | lower }}">{{ status }}</strong></td><td>{{ text }}</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+</section>
+
+<section class="section" id="conditions">
+	<div class="section-aside">
+		<h2 class="section-title">The conditions</h2>
+		<p>Every permission carries these.</p>
+	</div>
+	<div class="table-scroll">
+		<table class="ruled">
+			<tbody>
+				{% for key, (name, text) in conditions.items() %}
+					<tr><td class="mono">{{ key }}</td><td><strong>{{ name }}.</strong> {{ text }}</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+</section>
+
+<section class="section" id="publish">
+	<div class="section-aside">
+		<h2 class="section-title">What we publish</h2>
+	</div>
+	<div class="prose">
+		<p>
+			The project, holder, country, use, User-Agent, dates, status and conditions. Never an email address, a phone number or traffic
+			figures, and a person's name only if they agree.
+		</p>
+		<p>
+			If your site earns money with the API, we warmly ask you to <a class="link" href="/support">support the project</a>. It keeps the
+			API free for everyone; your permission never depends on it.
+		</p>
+		<p>Know a site that uses the API for profit and is not listed here? Tell us at hello@rone.dev.</p>
+	</div>
+</section>
+{% endblock %}

@@ -116,12 +116,29 @@ charges anyone. In return, it is for use that does not make a profit from it.
 - buying and selling of any kind through it, such as accounts, items or
   services.
 
-**How to ask.** Write to <hello@rone.dev> with the project's name, what it does,
-how it earns money, and roughly how many requests a day it will send. We answer
+**How to ask.** Write to <hello@rone.dev> using the email on
+<https://arena.rone.dev/permissions>: the project's name and address, the holder and
+country to show, what it does, how it earns money, and roughly how many requests a day it
+will send, plus a private contact name and email. We answer
 within three business days, and asking costs nothing. A community tournament
 that makes no profit is always given permission. Permission is given in writing, for the project it
-names, and may carry conditions. We may withdraw it with 30 days' notice, or at
+names, and may carry conditions. Every permission is listed publicly at
+<https://arena.rone.dev/permissions>: the project, holder, country, use, User-Agent,
+dates and conditions, never an email address, phone number or traffic figure, and a
+person's name only if they agree. We may withdraw it with 30 days' notice, or at
 once if its conditions are broken.
+
+**Your User-Agent.** With the permission we assign a User-Agent, such as
+`MyProject/1.0 (+https://example.com; P-2026-001)`. It names your project and contains
+your permission number, so your traffic can be told apart and checked every month. Send it
+exactly, on every request, and never put an email address in it: it is published. A
+permission is listed as Pending until that User-Agent is seen in our traffic, then Active;
+if it is not seen within 30 days, the permission ends.
+
+**Please support the project.** If your site earns money with the API, we warmly ask you to
+support it, through any of the ways on <https://arena.rone.dev/support>. It pays for the
+hosting and the time that keep the API free for everyone. Your permission never depends on
+it.
 
 **If these terms are broken**, we may block the traffic or ask for the use to
 stop or be removed. We usually write first.

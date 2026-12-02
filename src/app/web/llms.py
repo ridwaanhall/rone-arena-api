@@ -23,8 +23,9 @@ from app.web.guides import GUIDE_TOPICS, GUIDES
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
 from app.core import support
-from app.web.routers.root import LEAGUES, SITE_NAME, absolute_url, donation, markdown_path
+from app.web.routers.root import LEAGUES, SITE_NAME, absolute_url, donation, long_date, markdown_path, month_name
 from app.web.credits import DATA_CREDITS
+from app.web import permissions
 from app.web.showcase import SHOWCASE, SUBMIT_URL
 
 SUMMARY = (
@@ -157,6 +158,7 @@ def llms_txt(app: FastAPI) -> str:
         f"- [Docs pages]({_md_url('/docs')}): every endpoint with a request form",
         f"- [What's new]({_md_url('/whats-new')}): what changed in each release, in plain words",
         f"- [Showcase]({_md_url('/showcase')}): projects built on the API and the endpoints each page calls",
+        f"- [Permissions]({_md_url('/permissions')}): every written permission to use the API commercially (also {absolute_url('/permissions.json')})",
         f"- [Support]({_md_url('/support')}): sponsorship, donations and crypto wallets",
         f"- [Esports]({_md_url('/esports')}): league standings and matches",
         f"- [Standings simulator]({_md_url('/esports/simulator')}): change match results and re-rank a pro league table, or a custom league",
@@ -177,7 +179,7 @@ def llms_txt(app: FastAPI) -> str:
 
 def llms_full_txt(app: FastAPI) -> str:
     """Every markdown page in one file, for agents that want the whole site in context."""
-    parts = [home_markdown(app), standings_markdown(), whats_new_markdown(), showcase_markdown(), support_markdown()]
+    parts = [home_markdown(app), standings_markdown(), whats_new_markdown(), showcase_markdown(), permissions_markdown(), support_markdown()]
     parts += [guide_markdown(guide) for guide in GUIDES]
     parts += [endpoint_markdown(group, operation, include_response=False) for group, operation in _all_operations(app)]
     return "\n\n---\n\n".join(part.strip() for part in parts) + "\n"
@@ -212,6 +214,7 @@ def home_markdown(app: FastAPI) -> str:
         f"- Esports: {_md_url('/esports')}",
         f"- Standings simulator: {_md_url('/esports/simulator')}",
         f"- Showcase: {_md_url('/showcase')}",
+        f"- Permissions: {_md_url('/permissions')}",
         f"- What's new: {_md_url('/whats-new')}",
         f"- Support: {_md_url('/support')}",
         f"- Python SDK: `pip install rone-arena`",
@@ -381,6 +384,70 @@ def standings_markdown() -> str:
             ),
             "bash",
         ),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def permissions_markdown() -> str:
+    """The `.md` twin of /permissions: how to ask, the register, statuses and conditions."""
+    counts = permissions.counts()
+    lines = [
+        "# Permissions: commercial use of the Rone Arena API",
+        "",
+        "> Every written permission to use the Rone Arena API for something that earns money. Free, not-for-profit use needs no permission and is not listed.",
+        "",
+        f"Active: {counts['Active']}, pending: {counts['Pending']}. Machine-readable: {absolute_url('/permissions.json')}",
+        "",
+        "## How to get permission",
+        "",
+        "1. Email hello@rone.dev, filling in the email below. Each line becomes a line of your entry.",
+        "2. We reply within three business days with your permission number, the User-Agent to send and the conditions. The reply is your written permission.",
+        "3. Send that exact User-Agent on every request, and show the credit on every page with the data.",
+        "4. Your entry is listed as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends.",
+        "5. We check every month that each User-Agent is still seen and within the rate limit. A permission can be withdrawn with 30 days' notice, and stays listed with its status.",
+        "",
+        "```text",
+        permissions.REQUEST_EMAIL,
+        "```",
+        "",
+        "Send exactly the User-Agent we assign: it names your project and contains your permission number. Never put an email address in it, because User-Agents are published here.",
+    ]
+    for entry in (permissions.public_record(item) for item in permissions.PERMISSIONS):
+        holder = entry["holder"] + (f" ({entry['contact']})" if entry["contact"] else "")
+        seen = month_name(entry["seen"] + "-01") if entry["seen"] else "not yet"
+        lines += [
+            "",
+            f"## {entry['ref']}: {entry['project']} ({entry['status']})",
+            "",
+            entry["scope"],
+            "",
+            f"- Site: {entry['url']}",
+            f"- Holder: {holder}",
+            f"- Country: {entry['country']}",
+            f"- User-Agent: `{entry['assigned_user_agent']}`",
+            f"- Seen in traffic: {seen}",
+        ]
+        if entry["switching"]:
+            lines.append(f"- Seen as `{entry['user_agent']}`; switching to the assigned User-Agent by {long_date(entry['switch_by'])}")
+        lines += [
+            f"- Granted: {long_date(entry['granted'])}",
+            f"- Ends: {entry['ends']}",
+            "- Conditions: " + ", ".join(f"{c['key']} {c['name']}" for c in entry["conditions"]),
+        ]
+        lines += [f"- Extra: {extra}" for extra in entry["extra"]]
+    lines += ["", "## What the statuses mean", ""]
+    lines += [f"- **{status}:** {text}" for status, text in permissions.STATUSES.items()]
+    lines += ["", "## The conditions", ""]
+    lines += [f"- **{key} {name}.** {text}" for key, (name, text) in permissions.CONDITIONS.items()]
+    lines += [
+        "",
+        "## What we publish",
+        "",
+        "The project, holder, country, use, User-Agent, dates, status and conditions. Never an email address, a phone number or traffic "
+        "figures, and a person's name only if they agree.",
+        "",
+        f"If your site earns money with the API, we warmly ask you to support the project ({absolute_url('/support')}). It keeps the API free "
+        "for everyone; your permission never depends on it.",
     ]
     return "\n".join(lines) + "\n"
 

@@ -44,6 +44,7 @@ from app.web.page_cache import page_cached
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
 from app.web.releases import FEED_URL, releases
 from app.core import support
+from app.web import permissions
 from app.web.showcase import ENTRY_KEYS, SHOWCASE, SUBMIT_URL, format_entry, llm_prompt, with_playground_links
 
 router = APIRouter(tags=["web"])
@@ -202,6 +203,7 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "twitter_handle": TWITTER_HANDLE,
         "crumbs": [],
         "repository_url": support.REPOSITORY_URL,
+        "updates_channel_url": support.UPDATES["url"],
     }
 
 
@@ -325,6 +327,31 @@ def showcase_page(request: Request) -> HTMLResponse:
         entry_example=format_entry(SHOWCASE[0]),
         llm_prompt=llm_prompt(BASE_URL),
     )
+
+
+@router.get(path="/permissions", include_in_schema=False, response_class=HTMLResponse, name="web.permissions")
+@page_cached
+def permissions_page(request: Request) -> HTMLResponse:
+    return _page(
+        request,
+        "root/permissions_page.html",
+        title="Permissions · Rone Arena",
+        web_title="Permissions",
+        description="Every written permission to use the Rone Arena API commercially: project, holder, use, User-Agent, dates and conditions.",
+        keywords="rone arena api permission, commercial use, api license, user agent",
+        card="showcase",
+        schema="CollectionPage",
+        permissions=[permissions.public_record(entry) for entry in permissions.PERMISSIONS],
+        counts=permissions.counts(),
+        statuses=permissions.STATUSES,
+        conditions=permissions.CONDITIONS,
+        request_email=permissions.REQUEST_EMAIL,
+    )
+
+
+@router.get(path="/permissions.json", include_in_schema=False, name="web.permissions_json")
+def permissions_json() -> JSONResponse:
+    return JSONResponse(permissions.register(), headers={"Cache-Control": "public, max-age=300"})
 
 
 @router.get(path="/esports", include_in_schema=False, response_class=HTMLResponse, name="web.esports")
@@ -575,6 +602,7 @@ def sitemap(request: Request) -> Response:
         ("/guides", None),
         *[(f"/guides/{guide['slug']}", str(guide["updated"])) for guide in GUIDES],
         ("/showcase", None),
+        ("/permissions", None),
         ("/whats-new", latest_release),
         ("/support", None),
     ]

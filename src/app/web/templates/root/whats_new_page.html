@@ -16,6 +16,10 @@
 		<a class="link" href="{{ repository_url }}/releases" target="_blank" rel="noreferrer noopener">All releases on GitHub</a>
 		<a class="link" href="{{ feed_url }}" target="_blank" rel="noreferrer noopener">Follow by feed</a>
 	</p>
+	<p class="note">
+		Get each release on WhatsApp: the <a class="link ext" href="{{ updates_channel_url }}" target="_blank" rel="noreferrer noopener">RoneAI Updates channel</a>
+		posts release notes, API status and new endpoints. It is one-way, and your number stays private.
+	</p>
 	<div class="filters" role="group" aria-label="Show changes of one type">
 		<button type="button" data-filter="all" aria-pressed="true">All</button>
 		{% for key, heading in sections %}<button type="button" data-filter="{{ key }}" aria-pressed="false">{{ heading }}</button>{% endfor %}

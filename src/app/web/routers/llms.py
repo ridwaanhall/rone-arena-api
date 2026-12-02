@@ -72,6 +72,12 @@ def showcase_md(request: Request) -> Response:
     return _markdown(llms.showcase_markdown(), "/showcase")
 
 
+@router.get(path="/permissions.md", include_in_schema=False)
+@page_cached
+def permissions_md(request: Request) -> Response:
+    return _markdown(llms.permissions_markdown(), "/permissions")
+
+
 @router.get(path="/whats-new.md", include_in_schema=False)
 @page_cached
 def whats_new_md(request: Request) -> Response:

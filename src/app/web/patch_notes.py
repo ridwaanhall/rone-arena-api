@@ -20,6 +20,19 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.4",
+        "date": "2026-12-02",
+        "summary": "A public list of who may use the API commercially, and release news on WhatsApp.",
+        "new": [
+            "The new Permissions page lists every written permission to use the API commercially: the project, holder, country, use, User-Agent, dates, status and conditions. It never shows an email address or phone number, and shows a person's name only if they agree.",
+            "Asking for permission is now five clear steps, with a ready-made email to copy. Each permission gets its own User-Agent with its permission number, and shows as Pending until we see it, then Active.",
+            "Follow the RoneAI Updates channel on WhatsApp for release notes, API status and new endpoints. The link is in the footer and on What's new, and Arena Academy and rone.dev now take it from the API too.",
+        ],
+        "improved": [
+            "The hosted API terms now explain the assigned User-Agent and warmly ask sites that earn money with the API to support it.",
+        ],
+    },
+    {
         "version": "1.9.3",
         "date": "2026-12-02",
         "summary": "Faster answers for game reference data, and clearer rules for apps that call the API.",

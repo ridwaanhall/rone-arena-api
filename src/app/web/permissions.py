@@ -1,0 +1,133 @@
+"""Written permissions to use the hosted Rone Arena API commercially: shown on `/permissions`.
+
+The hosted terms (`HOSTED_API_TERMS.md`, "Use: free, and not for profit") make every commercial use need
+written permission from RoneAI, and say every permission is listed here. Free, not-for-profit use needs no
+permission and is not listed. This register covers the Rone Arena API only.
+
+This file holds the PUBLIC fields only; it lives in a public repository. The full records (contact names and
+emails, consent, notes, the emails sent) are kept privately by RoneAI, outside this repository.
+
+Rules for an entry (tests enforce them):
+
+- `ref` is `P-YYYY-NNN`, unique, never reused; a withdrawn or ended permission keeps its entry and its status.
+- `assigned_user_agent` is the User-Agent RoneAI gives the holder (condition C3). It always contains the `ref`, so
+  every permission can be found in the traffic by its number, and never contains an email address.
+- `user_agent` is the User-Agent last seen in our traffic, or None while none is seen. `seen` is the month it was
+  first seen ("2026-12"), or None.
+- Status: Pending (granted, not seen yet), Active (seen), Withdrawn (taken back by RoneAI after notice), Ended
+  (stopped by the holder, or not seen within 30 days). Active needs `user_agent` and `seen`.
+- `switch_by`: when the holder must be sending `assigned_user_agent`, if `user_agent` differs from it.
+- Nothing private: no email address, phone number or traffic figure in any field.
+- `contact` is a person's name and is personal data (Indonesia's Law 27/2022): set it only once that person has
+  agreed, together with `contact_consent: True`. Until then the holder is shown by business or project name.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+# The standard conditions every permission carries, in the order the emails list them.
+CONDITIONS: dict[str, tuple[str, str]] = {
+    "C1": ("Credit", "Shows \"Data from Rone Arena API. Game data © Moonton.\" with a link to arena.rone.dev on every page that shows the data."),
+    "C2": ("Rate limit", "Stays under 50 requests every 10 seconds per IP on arena.rone.dev; going over blocks the address for 10 seconds."),
+    "C3": ("Identifies itself", "Sends the User-Agent we assign, which contains the permission number."),
+    "C4": ("Public data only", "Uses no player or account endpoints."),
+    "C5": ("No reselling", "Does not resell the data or access to the API."),
+}
+
+STATUSES: dict[str, str] = {
+    "Pending": "Granted; its User-Agent is not seen in our traffic yet.",
+    "Active": "Granted, and its User-Agent is seen in our traffic.",
+    "Withdrawn": "Taken back by RoneAI, after notice.",
+    "Ended": "Stopped by the holder, or not seen within 30 days.",
+}
+
+ENDS_UNTIL_PLANS = "Until paid plans open, with at least 30 days' notice"
+
+# The email a project sends to ask (shown on the page, with a copy button). Every line maps to a field: the public
+# ones go straight into PERMISSIONS, the private ones only into RoneAI's own records.
+REQUEST_EMAIL = """To: hello@rone.dev
+Subject: Permission to use the Rone Arena API
+
+Project name:
+Address (URL):
+Holder (business or project name to show):
+Country:
+What it does:
+How it earns money (ads, sales, top-up links, paid entry...):
+Requests per day (about):
+
+Private, never published:
+Contact name:
+Contact email:
+May we show the contact name on /permissions? (yes/no):"""
+
+PERMISSIONS: list[dict[str, Any]] = [
+    {
+        "ref": "P-2026-001",
+        "status": "Active",
+        "project": "KedaiPabz Arena page",
+        "url": "https://kedaipabz.xyz/mlbb-arena",
+        "holder": "KedaiPabz",
+        "contact": None,
+        "contact_consent": False,
+        "country": "Malaysia",
+        "scope": "A free page of hero, academy and esports data on a game top-up store, which links to the store.",
+        "assigned_user_agent": "KedaiPabz-Arena/1.0 (+https://kedaipabz.xyz; P-2026-001)",
+        "user_agent": "KedaiPabz-MLBB-Arena/2.0 (+https://kedaipabz.xyz)",
+        "seen": "2026-12",
+        "switch_by": "2026-12-02",
+        "granted": "2026-12-02",
+        "ends": ENDS_UNTIL_PLANS,
+        "conditions": ["C1", "C2", "C3", "C4", "C5"],
+        "extra": [],
+    },
+    {
+        "ref": "P-2026-002",
+        "status": "Active",
+        "project": "MLA",
+        "url": "https://mlakh.pages.dev",
+        "holder": "MLA",
+        "contact": None,
+        "contact_consent": False,
+        "country": "Cambodia",
+        "scope": "Display ads and a diamond top-up partner link on a Khmer companion site that syncs data on a schedule.",
+        "assigned_user_agent": "MLA/1.0 (+https://mlakh.pages.dev; P-2026-002)",
+        "user_agent": "MLA sync (+http://localhost:8000)",
+        "seen": "2026-12",
+        "switch_by": "2026-12-02",
+        "granted": "2026-12-02",
+        "ends": ENDS_UNTIL_PLANS,
+        "conditions": ["C1", "C2", "C3", "C4", "C5"],
+        "extra": [],
+    },
+]
+
+
+def counts() -> dict[str, int]:
+    return {status: sum(entry["status"] == status for entry in PERMISSIONS) for status in STATUSES}
+
+
+def active() -> list[dict[str, Any]]:
+    return [entry for entry in PERMISSIONS if entry["status"] == "Active"]
+
+
+def public_record(entry: dict[str, Any]) -> dict[str, Any]:
+    """An entry as published (page, Markdown, JSON): the contact's name only with consent."""
+    record = {key: value for key, value in entry.items() if key not in ("contact", "contact_consent")}
+    record["contact"] = entry["contact"] if entry.get("contact_consent") else None
+    record["switching"] = bool(entry.get("user_agent")) and entry["user_agent"] != entry["assigned_user_agent"]
+    record["conditions"] = [{"key": key, "name": CONDITIONS[key][0], "text": CONDITIONS[key][1]} for key in entry["conditions"]]
+    return record
+
+
+def register() -> dict[str, Any]:
+    """The whole register as `/permissions.json` serves it."""
+    return {
+        "service": "Rone Arena API",
+        "terms": "https://github.com/ridwaanhall/rone-arena-api/blob/main/HOSTED_API_TERMS.md",
+        "contact": "hello@rone.dev",
+        "counts": counts(),
+        "statuses": STATUSES,
+        "permissions": [public_record(entry) for entry in PERMISSIONS],
+    }
