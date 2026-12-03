@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.7",
+        "date": "2026-12-03",
+        "summary": "Cleaner example text in the docs.",
+        "improved": [
+            "The example answers in the API documentation no longer use long dashes.",
+        ],
+    },
+    {
         "version": "1.9.6",
         "date": "2026-12-02",
         "summary": "Google Analytics only if you allow it.",
