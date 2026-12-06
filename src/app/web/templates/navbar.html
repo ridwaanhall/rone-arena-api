@@ -65,7 +65,7 @@
 					<p class="drawer-title">Project</p>
 					<a href="/guides"{% if path.startswith("/guides") %} aria-current="page"{% endif %}>Guides</a>
 					<a href="/whats-new"{% if path == "/whats-new" %} aria-current="page"{% endif %}>What's new <span>v{{ api_version }}</span></a>
-					<a href="/support"{% if path.startswith("/support") %} aria-current="page"{% endif %}>Support the project</a>
+					<a href="/buckme"{% if path.startswith("/buckme") %} aria-current="page"{% endif %}>Support the project</a>
 					<a href="{{ repository_url }}" target="_blank" rel="noreferrer noopener" data-repo-stars="ridwaanhall/rone-arena-api"><span class="drawer-label">GitHub</span> <span class="mono" data-stars-count hidden></span></a>
 					<button type="button" data-theme-toggle><span class="theme-light-label">Dark theme</span><span class="theme-dark-label">Light theme</span> <span>Theme</span></button>
 				</div>

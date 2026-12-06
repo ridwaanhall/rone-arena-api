@@ -25,7 +25,7 @@ client = TestClient(app)
 home = client.get("/")
 api = client.get("/api/heroes")
 stylesheet = client.get("/static/css/arena.css", follow_redirects=False)
-support = client.get("/api/support")
+support = client.get("/api/buckme")
 try:
     body = api.json()
 except ValueError:

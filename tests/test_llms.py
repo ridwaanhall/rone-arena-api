@@ -133,7 +133,7 @@ def test_llms_txt_lists_every_endpoint_and_guide() -> None:
 
 
 def test_html_pages_link_their_markdown_twin_and_llms_txt() -> None:
-    for path in ("/", "/showcase", "/docs", "/docs/heroes", "/esports", "/guides", f"/guides/{GUIDES[0]['slug']}", "/whats-new", "/support"):
+    for path in ("/", "/showcase", "/docs", "/docs/heroes", "/esports", "/guides", f"/guides/{GUIDES[0]['slug']}", "/whats-new", "/buckme"):
         response = client.get(path)
         assert f'<link rel="alternate" type="text/markdown" href="{markdown_path(path)}" />' in response.text, path
         assert '<link rel="describedby" type="text/plain" href="/llms.txt" />' in response.text, path

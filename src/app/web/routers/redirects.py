@@ -1,6 +1,6 @@
 """Old website addresses, kept as permanent redirects so links and search rankings carry over.
 
-Only website pages ever moved; every address under `/api/` is unchanged.
+Website pages that moved, plus `/api/support`, which became `/api/buckme` with the support page.
 """
 from __future__ import annotations
 
@@ -24,6 +24,24 @@ _RETIRED_RELEASE_POSTS = frozenset(
 def _moved(request: Request, path: str) -> RedirectResponse:
     query = request.url.query
     return RedirectResponse(url=f"{path}?{query}" if query else path, status_code=301)
+
+
+# The support page moved to /buckme (Dec 2026); its data endpoint moved with it.
+@router.get("/support")
+def old_support(request: Request) -> RedirectResponse:
+    return _moved(request, "/buckme")
+
+
+@router.get("/support.md")
+def old_support_markdown(request: Request) -> RedirectResponse:
+    return _moved(request, "/buckme.md")
+
+
+@router.get("/api/support")
+def old_api_support(request: Request) -> RedirectResponse:
+    # 308 keeps the method; clients that follow redirects get the same answer from /api/buckme.
+    query = request.url.query
+    return RedirectResponse(url=f"/api/buckme?{query}" if query else "/api/buckme", status_code=308)
 
 
 @router.get("/web")

@@ -108,8 +108,8 @@ EDGE_RATE_LIMIT_SECONDS: int = 10
 # =========================
 # Support & Donation Details
 # =========================
-# The one place the donation numbers live: the support bar, /support, /api, /api/support and llms.txt
-# all read these, and Arena Academy reads them through /api and /api/support. The goal restarts each
+# The one place the donation numbers live: the support bar, /buckme, /api, /api/buckme and llms.txt
+# all read these, and Arena Academy reads them through /api and /api/buckme. The goal restarts each
 # period: set DONATION_NOW back to 0 and DONATION_SINCE to the period's first day.
 DONATION_CURRENCY: str = env_str("DONATION_CURRENCY", default="USD")
 DONATION_MIN: int = env_int("DONATION_MIN", default=5)

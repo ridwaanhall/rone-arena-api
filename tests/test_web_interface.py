@@ -173,7 +173,7 @@ def test_navbar_shows_api_version_badge() -> None:
     assert response.status_code == 200
     assert "Rone Arena" in response.text
     assert f"v{PROJECT_VERSION}" in response.text
-    assert 'href="/support"' in response.text
+    assert 'href="/buckme"' in response.text
     assert "user-menu-trigger" in response.text
     assert "user-menu-panel" in response.text
 
@@ -616,7 +616,7 @@ def test_support_page_lists_every_wallet_with_its_qr_code() -> None:
 
     from app.core.support import LINKS, WALLETS
 
-    page = client.get("/support")
+    page = client.get("/buckme")
     assert page.status_code == 200
     for _, href in LINKS:
         assert href in page.text
@@ -628,9 +628,9 @@ def test_support_page_lists_every_wallet_with_its_qr_code() -> None:
         # Drawn by scripts/support_qr.py; rerun it when an address changes.
         assert (public / "images" / "support" / f"{wallet['slug']}.svg").is_file()
 
-    twin = client.get("/support.md").text
+    twin = client.get("/buckme.md").text
     assert all(wallet["address"] in twin for wallet in WALLETS)
-    assert "/support</loc>" in client.get("/sitemap.xml").text
+    assert "/buckme</loc>" in client.get("/sitemap.xml").text
 
 
 def test_docs_pages_offer_an_endpoint_picker_for_narrow_screens() -> None:
@@ -662,7 +662,7 @@ def test_search_index_lists_every_endpoint() -> None:
 def test_support_bar_and_status_are_on_every_page() -> None:
     from app.core.config import DONATION_NOW, DONATION_PERIOD, DONATION_TARGET
 
-    for path in ("/", "/docs/heroes", "/esports", "/guides", "/whats-new", "/support", "/showcase"):
+    for path in ("/", "/docs/heroes", "/esports", "/guides", "/whats-new", "/buckme", "/showcase"):
         page = client.get(path).text
         bar = page[page.index('class="support-bar"'): page.index("</aside>", page.index('class="support-bar"'))]
         assert f"${DONATION_NOW}</span> of <span" in bar and f"${DONATION_TARGET}</span> this {DONATION_PERIOD}" in bar, path
@@ -678,7 +678,7 @@ def test_donation_numbers_have_one_source() -> None:
     support = client.get("/api").json()["meta"]["support"]
     assert (support["donation_now"], support["donation_target"], support["donation_period"]) == (DONATION_NOW, DONATION_TARGET, DONATION_PERIOD)
     assert f"${DONATION_TARGET} USD per {DONATION_PERIOD}" in SUPPORT_DETAILS["support_message"]
-    assert f"${DONATION_NOW} of ${DONATION_TARGET}" in client.get("/support.md").text
+    assert f"${DONATION_NOW} of ${DONATION_TARGET}" in client.get("/buckme.md").text
 
 
 def test_support_data_is_served_once_for_both_sites() -> None:
@@ -686,7 +686,7 @@ def test_support_data_is_served_once_for_both_sites() -> None:
     from app.core.config import DONATION_NOW, DONATION_SINCE, DONATION_TARGET
     from app.core.support import LINKS, WALLETS
 
-    response = client.get("/api/support")
+    response = client.get("/api/buckme")
     assert response.status_code == 200
     assert response.headers["cache-control"].startswith("public, max-age=300")
     data = response.json()["data"]
@@ -898,7 +898,7 @@ def _head(path: str) -> dict[str, object]:
         ("/guides/use-swagger-ui", "guide-use-swagger-ui", "TechArticle"),
         ("/showcase", "showcase", "CollectionPage"),
         ("/whats-new", "whats-new", "CollectionPage"),
-        ("/support", "support", "WebPage"),
+        ("/buckme", "support", "WebPage"),
     ],
 )
 def test_each_kind_of_page_has_its_card_and_structured_data(path: str, card: str, schema: str) -> None:
@@ -1046,6 +1046,16 @@ def test_every_page_offers_the_updates_channel() -> None:
     UPDATES_CHANNEL_URL = UPDATES["url"]
     assert UPDATES_CHANNEL_URL.startswith("https://whatsapp.com/channel/")
     # Served to the other sites, so a change here reaches Arena Academy and rone.dev.
-    assert client.get("/api/support").json()["data"]["updates"] == UPDATES
+    assert client.get("/api/buckme").json()["data"]["updates"] == UPDATES
     for path in ("/", "/whats-new", "/permissions"):
         assert UPDATES_CHANNEL_URL in client.get(path).text, path
+
+
+def test_old_support_addresses_redirect_to_buckme() -> None:
+    page = client.get("/support?ref=x", follow_redirects=False)
+    assert page.status_code == 301 and page.headers["location"] == "/buckme?ref=x"
+    twin = client.get("/support.md", follow_redirects=False)
+    assert twin.status_code == 301 and twin.headers["location"] == "/buckme.md"
+    data = client.get("/api/support", follow_redirects=False)
+    assert data.status_code == 308 and data.headers["location"] == "/api/buckme"
+    assert client.get("/api/support").json()["data"] == client.get("/api/buckme").json()["data"]

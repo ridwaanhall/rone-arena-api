@@ -1,10 +1,10 @@
 """Ways to support the project: the one copy of the donation links and crypto wallets.
 
-Rone Arena's `/support` page and its `.md` twin read it, and so does Arena Academy, through
-`GET /api/support` (`api_support` in `app/api/routers/root.py`), so a link or address is changed
+Rone Arena's `/buckme` page and its `.md` twin read it, and so does Arena Academy, through
+`GET /api/buckme` (`api_support` in `app/api/routers/root.py`), so a link or address is changed
 here and nowhere else. The goal's figures live in `core/config.py` (`DONATION_*`).
 
-The wallets are the same ones listed on rone.dev/support-us. Their QR codes are
+The wallets are the same ones listed on rone.dev/buckme. Their QR codes are
 static SVGs in `public/images/support/`, drawn by `scripts/support_qr.py`; rerun
 it whenever an address here changes (a test checks every wallet has its file).
 """
@@ -33,7 +33,7 @@ WALLETS: list[dict[str, str]] = [
 ]
 
 # RoneAI's WhatsApp channel: one-way release notes and status for every RoneAI project. Followers cannot reply and
-# admins cannot see their numbers, so every site offers it as updates, never as support. Served by GET /api/support
+# admins cannot see their numbers, so every site offers it as updates, never as support. Served by GET /api/buckme
 # ("updates"), so Arena Academy and rone.dev follow a change made here.
 UPDATES: dict[str, str] = {"name": "RoneAI Updates", "url": "https://whatsapp.com/channel/0029VbBQnBf5a241SygI5Y3o"}
 
@@ -42,7 +42,7 @@ CRYPTO_NOTE = "Send only on the network named beside the address. A coin sent on
 
 
 def payload() -> dict[str, object]:
-    """The `data` of `GET /api/support`: the goal, the links (monthly first) and the wallets."""
+    """The `data` of `GET /api/buckme`: the goal, the links (monthly first) and the wallets."""
     from app.core.config import DONATION_CURRENCY, DONATION_MIN, DONATION_NOW, DONATION_PERIOD, DONATION_SINCE, DONATION_TARGET
 
     return {

@@ -84,10 +84,10 @@ def whats_new_md(request: Request) -> Response:
     return _markdown(llms.whats_new_markdown(), "/whats-new")
 
 
-@router.get(path="/support.md", include_in_schema=False)
+@router.get(path="/buckme.md", include_in_schema=False)
 @page_cached
 def support_md(request: Request) -> Response:
-    return _markdown(llms.support_markdown(), "/support")
+    return _markdown(llms.support_markdown(), "/buckme")
 
 
 @router.get(path="/guides.md", include_in_schema=False)

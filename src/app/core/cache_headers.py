@@ -18,7 +18,7 @@ from app.core.upstream_cache import stop_tracking, track_stale
 PUBLIC_MAX_AGE = 300
 # A stale answer may be shown for this long while a fresh one is fetched in the background.
 STALE_WHILE_REVALIDATE = 60
-PUBLIC_PREFIXES = ("/api/heroes", "/api/academy", "/api/esports/", "/api/support")
+PUBLIC_PREFIXES = ("/api/heroes", "/api/academy", "/api/esports/", "/api/buckme")
 PUBLIC_CACHE_CONTROL = f"public, max-age={PUBLIC_MAX_AGE}, stale-while-revalidate={STALE_WHILE_REVALIDATE}"
 
 # Reference data changes only with a game patch, so it is kept 6 hours (Arena Academy's REFERENCE_TTL does the

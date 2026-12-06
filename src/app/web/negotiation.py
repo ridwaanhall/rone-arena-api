@@ -15,7 +15,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.web.routers.root import markdown_path
 
 # Paths of the HTML pages that have a markdown twin; files and the API never match.
-_PAGE_PREFIXES = ("/showcase", "/docs", "/esports", "/whats-new", "/guides", "/support")
+_PAGE_PREFIXES = ("/showcase", "/docs", "/esports", "/whats-new", "/guides", "/buckme")
 _MARKDOWN_TYPES = ("text/markdown", "text/x-markdown")
 
 

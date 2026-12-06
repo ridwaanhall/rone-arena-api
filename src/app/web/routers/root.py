@@ -475,7 +475,7 @@ def guide_page(request: Request, slug: str) -> HTMLResponse:
     )
 
 
-@router.get(path="/support", include_in_schema=False, response_class=HTMLResponse, name="web.support")
+@router.get(path="/buckme", include_in_schema=False, response_class=HTMLResponse, name="web.support")
 @page_cached
 def support_page(request: Request) -> HTMLResponse:
     return _page(
@@ -606,7 +606,7 @@ def sitemap(request: Request) -> Response:
         ("/showcase", None),
         ("/permissions", None),
         ("/whats-new", latest_release),
-        ("/support", None),
+        ("/buckme", None),
     ]
     for group in WEB_GROUPS:
         urls.append((f"/docs/{group}", None))

@@ -159,7 +159,7 @@ def llms_txt(app: FastAPI) -> str:
         f"- [What's new]({_md_url('/whats-new')}): what changed in each release, in plain words",
         f"- [Showcase]({_md_url('/showcase')}): projects built on the API and the endpoints each page calls",
         f"- [Permissions]({_md_url('/permissions')}): every written permission to use the API commercially (also {absolute_url('/permissions.json')})",
-        f"- [Support]({_md_url('/support')}): sponsorship, donations and crypto wallets",
+        f"- [Support]({_md_url('/buckme')}): sponsorship, donations and crypto wallets",
         f"- [Esports]({_md_url('/esports')}): league standings and matches",
         f"- [Standings simulator]({_md_url('/esports/simulator')}): change match results and re-rank a pro league table, or a custom league",
     ]
@@ -216,7 +216,7 @@ def home_markdown(app: FastAPI) -> str:
         f"- Showcase: {_md_url('/showcase')}",
         f"- Permissions: {_md_url('/permissions')}",
         f"- What's new: {_md_url('/whats-new')}",
-        f"- Support: {_md_url('/support')}",
+        f"- Support: {_md_url('/buckme')}",
         f"- Python SDK: `pip install rone-arena`",
         "",
         f"## Endpoints ({len(operations)} in {len(WEB_GROUPS)} groups)",
@@ -454,7 +454,7 @@ def permissions_markdown() -> str:
         "The project, holder, country, use, User-Agent, dates, status and conditions. Never an email address, a phone number or traffic "
         "figures, and a person's name only if they agree.",
         "",
-        f"If your site earns money with the API, we warmly ask you to support the project ({absolute_url('/support')}). It keeps the API free "
+        f"If your site earns money with the API, we warmly ask you to support the project ({absolute_url('/buckme')}). It keeps the API free "
         "for everyone; your permission never depends on it.",
     ]
     return "\n".join(lines) + "\n"
