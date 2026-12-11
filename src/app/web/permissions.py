@@ -113,7 +113,7 @@ PERMISSIONS: list[dict[str, Any]] = [
         "country": "Cambodia",
         "scope": "Display ads and a diamond top-up partner link on a Khmer companion site that syncs data on a schedule.",
         "assigned_user_agent": "MLA/1.0 (+https://mlakh.pages.dev; P-2026-002)",
-        "user_agent": "MLA sync (+http://localhost:8000)",
+        "user_agent": "MLA/1.0 (+https://mlakh.pages.dev; P-2026-002)",
         "seen": "2026-12",
         "switch_by": "2026-12-02",
         "granted": "2026-12-02",
