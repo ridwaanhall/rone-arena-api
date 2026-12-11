@@ -20,6 +20,17 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.8",
+        "date": "2026-12-11",
+        "summary": "MLBB Stats joins the Permissions page, and the support page has a new address.",
+        "new": [
+            "MLBB Stats, a free tier list and draft assistant in English and Russian, is now on the Permissions page.",
+        ],
+        "improved": [
+            "The support page now lives at /buckme. Old /support links still take you there.",
+        ],
+    },
+    {
         "version": "1.9.7",
         "date": "2026-12-03",
         "summary": "Cleaner example text in the docs.",
