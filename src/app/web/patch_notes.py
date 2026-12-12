@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.11",
+        "date": "2026-12-13",
+        "summary": "VAYNEXO joins the Permissions page.",
+        "new": [
+            "VAYNEXO, a Telegram app for players in Uzbekistan, is now on the Permissions page. It shows hero rates and counters.",
+        ],
+    },
+    {
         "version": "1.9.10",
         "date": "2026-12-12",
         "summary": "MLBB Stats is now Active on the Permissions page.",
