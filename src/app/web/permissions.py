@@ -123,7 +123,7 @@ PERMISSIONS: list[dict[str, Any]] = [
     },
     {
         "ref": "P-2026-003",
-        "status": "Pending",
+        "status": "Active",
         "project": "MLBB Stats",
         "url": "https://mlbb-stats.com",
         "holder": "MLBB Stats",
@@ -132,7 +132,7 @@ PERMISSIONS: list[dict[str, Any]] = [
         "country": "Switzerland",
         "scope": "A free tier list, hero builds, counters, synergies and draft assistant in English and Russian, with no ads, sales or top-up links, that syncs public hero data once a day.",
         "assigned_user_agent": "MLBB-Stats/1.0 (+https://mlbb-stats.com; P-2026-003)",
-        "user_agent": "mlbb-stats/0.2 (+https://mlbb-stats.com/about)",
+        "user_agent": "MLBB-Stats/1.0 (+https://mlbb-stats.com; P-2026-003)",
         "seen": "2026-12",
         "switch_by": "2026-12-11",
         "granted": "2026-12-11",
