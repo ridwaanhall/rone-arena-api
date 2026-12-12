@@ -35,7 +35,9 @@ curl https://arena.fastapicloud.dev/api/heroes/miya
 
 Free and not for profit. Personal projects, community tools and your own stream are fine. Selling, ads in apps
 or sites, paid tournaments, sponsored or company shows and trading need written permission
-([arena.rone.dev/permissions](https://arena.rone.dev/permissions)).
+([arena.rone.dev/permissions](https://arena.rone.dev/permissions)). With commercial use (ads, subscriptions and
+the like) we recommend supporting the project at [arena.rone.dev/buckme](https://arena.rone.dev/buckme); permission
+never depends on it.
 
 - **Credit is required** wherever you show the data:
   > Data from [Rone Arena API](https://arena.rone.dev). Game data © Moonton.
@@ -51,7 +53,7 @@ Game data comes from Moonton's publicly available game services; esports data fr
 MPL Indonesia, MPL Philippines, MPL Malaysia and MPL Cambodia. Names, marks and assets belong to their owners.
 
 The code is [BSD 3-Clause](LICENSE). Keep the credit to Moonton and to ridwaanhall or RoneAI in projects built
-from it. Support the project at [arena.rone.dev/support](https://arena.rone.dev/support).
+from it. Support the project at [arena.rone.dev/buckme](https://arena.rone.dev/buckme).
 
 <details>
 <summary>Local Development (internal)</summary>

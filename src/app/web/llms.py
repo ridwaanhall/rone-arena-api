@@ -401,7 +401,8 @@ def permissions_markdown() -> str:
         "## How to get permission",
         "",
         "1. Email hello@rone.dev, filling in the email below. Each line becomes a line of your entry.",
-        "2. We reply within three business days with your permission number, the User-Agent to send and the conditions. The reply is your written permission.",
+        "2. We reply within three business days with your permission number, the User-Agent to send, the conditions and a request to support the "
+        "project. The reply is your written permission.",
         "3. Send that exact User-Agent on every request, and show the credit on every page with the data.",
         "4. Your entry is listed as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends.",
         "5. We check every month that each User-Agent is still seen and within the rate limit. A permission can be withdrawn with 30 days' notice, and stays listed with its status.",
@@ -454,8 +455,9 @@ def permissions_markdown() -> str:
         "The project, holder, country, use, User-Agent, dates, status and conditions. Never an email address, a phone number or traffic "
         "figures, and a person's name only if they agree.",
         "",
-        f"If your site earns money with the API, we warmly ask you to support the project ({absolute_url('/buckme')}). It keeps the API free "
-        "for everyone; your permission never depends on it.",
+        "If your site earns money with the API, through ads, subscriptions, sponsorship or anything else, we recommend you support the "
+        f"project ({absolute_url('/buckme')}). It keeps the API free for everyone. It is a recommendation, not a condition: your "
+        "permission never depends on it.",
     ]
     return "\n".join(lines) + "\n"
 
