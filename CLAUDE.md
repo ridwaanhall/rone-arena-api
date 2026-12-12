@@ -55,7 +55,8 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   gifts/ads allowed) and donations that only cover costs are fine; selling, ads in apps or sites, paid tournaments,
   sponsored or company shows and trading need written permission (answered within 3 business days, withdrawable with
   30 days' notice); the credit ("Data from Rone Arena API ... Game data © Moonton") is required;
-  commercial use opens with paid plans in 2027 (arena-academy issue #47). The code stays BSD-3-Clause. When the rule changes, change all of these and rone.dev's
+  commercial use opens with paid plans in 2027 (arena-academy issue #47). Every commercial permission also recommends
+  supporting the project at `/buckme` (data: `GET /api/buckme`); it is a recommendation, never a condition (Dec 2026). The code stays BSD-3-Clause. When the rule changes, change all of these and rone.dev's
   terms and FAQ.
 - **Usage management, not paid plans** (2 Dec 2026; arena-academy#47 and #164 are parked): the Cloudflare rule blocks an
   IP for 10 s once over the limit; callers are asked to send an identifying `User-Agent` (HOSTED_API_TERMS.md). Patch-only
