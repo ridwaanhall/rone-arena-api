@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.10",
+        "date": "2026-12-12",
+        "summary": "MLBB Stats is now Active on the Permissions page.",
+        "improved": [
+            "MLBB Stats' permission is now Active, because its assigned User-Agent showed up in our traffic on December 12.",
+        ],
+    },
+    {
         "version": "1.9.9",
         "date": "2026-12-11",
         "summary": "MLA's entry on the Permissions page shows the User-Agent it now sends.",
