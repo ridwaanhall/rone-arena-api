@@ -20,6 +20,15 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.12",
+        "date": "2026-12-13",
+        "summary": "Sign-in codes can no longer be sent to protected game accounts.",
+        "fixed": [
+            "The owner's game account no longer appears in the project's public code.",
+            "Accounts we protect no longer get sign-in codes in their in-game mail from strangers.",
+        ],
+    },
+    {
         "version": "1.9.11",
         "date": "2026-12-13",
         "summary": "The terms now recommend that sites earning money with the data support the project.",
