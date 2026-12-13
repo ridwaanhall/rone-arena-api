@@ -158,3 +158,21 @@ def test_update_privacy_settings_maps_visibility_to_upstream_privacy(monkeypatch
     assert captured["path"] == "user_privacy"
     assert captured["params"] == {"privacy": 1}
     assert captured["x-token"] == "test-jwt-token"
+
+
+def test_no_real_game_account_in_the_project() -> None:
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    # The owner's accounts, written split so this test does not hold them whole.
+    banned = ["6887" + "00997", "11493" + "09666"]
+    offenders = []
+    for folder in ("src", "public", "llm", "scripts"):
+        for path in (root / folder).rglob("*"):
+            if path.is_file() and path.suffix in {".py", ".md", ".html", ".js", ".json", ".txt", ".css"}:
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                offenders += [f"{path.relative_to(root)}: {b}" for b in banned if b in text]
+    for name in ("README.md", "CLAUDE.md", "HOSTED_API_TERMS.md", "HOSTED_API_TERMS.id.md", "CHANGES.md"):
+        text = (root / name).read_text(encoding="utf-8")
+        offenders += [f"{name}: {b}" for b in banned if b in text]
+    assert offenders == []

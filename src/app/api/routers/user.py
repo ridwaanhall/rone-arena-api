@@ -239,10 +239,10 @@ def logout(
                     "example": {
                         "code": 0,
                         "data": {
-                            "avatar": "https://akmpicture.youngjoygame.com/dist/face/57060/66/96/1149309666_26_new_9ced56d6-3625-48c3-85d1-0b862a2044e7.jpg",
+                            "avatar": "https://akmpicture.youngjoygame.com/dist/face/1234/11/11/1234567890_26_new_00000000-0000-0000-0000-000000000000.jpg",
                             "history_rank_level": 9999,
                             "level": 200,
-                            "name": "SAYA AKAN LAWAN",
+                            "name": "Player Name",
                             "rank_level": 8000,
                             "reg_country": "ID",
                             "roleId": 1234567890,
@@ -775,8 +775,8 @@ def user_matches(
                                 {
                                     "f": 2,
                                     "hid": 31,
-                                    "rid": 1880233572,
-                                    "zid": 57027,
+                                    "rid": 1111111111,
+                                    "zid": 11111,
                                     "k": 4,
                                     "d": 9,
                                     "a": 6,

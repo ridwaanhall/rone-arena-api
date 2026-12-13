@@ -20,6 +20,15 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.12",
+        "date": "2026-12-13",
+        "summary": "The owner's game account no longer appears anywhere on the site or in its code.",
+        "fixed": [
+            "The owner's game account was removed from the project's public code.",
+            "The example profile in the docs now shows made-up player details instead of a real account.",
+        ],
+    },
+    {
         "version": "1.9.11",
         "date": "2026-12-13",
         "summary": "The terms now recommend that sites earning money with the data support the project.",

@@ -72,7 +72,7 @@ DEBUG: bool = env_bool("DEBUG", default=False)
 # Release version, shown in the OpenAPI schema, /api metadata, and the web UI.
 # Hardcoded on purpose: a release is a code change, so the version lives with
 # the code instead of drifting per deployment. Keep pyproject.toml in sync.
-PROJECT_VERSION: str = "1.9.11"
+PROJECT_VERSION: str = "1.9.12"
 
 # Two independent reasons the service may be restricted.
 #   IS_MAINTENANCE  - the service is being worked on; no alternative host to
@@ -127,8 +127,6 @@ SUPPORT_DETAILS: dict[str, str] = {
     "github_sponsors": "https://github.com/sponsors/ridwaanhall",
     "buymeacoffee": "https://buymeacoffee.com/ridwaanhall",
     "donation_link": "https://github.com/sponsors/ridwaanhall",
-    "id_zone_ori": "original server: 688700997 (8742)",
-    "id_zone_adv": "advanced server: 1149309666 (57060)",
 }
 
 # =========================
