@@ -29,9 +29,9 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   `IS_AVAILABLE` in `config.py` is derived from them, not read from the environment.
 - Settings are read from `os.environ` (plus `.env` locally), and on Cloudflare Workers from the
   Worker's `env` binding (`from workers import env`), since `os.environ` is empty there.
-- `PROTECTED_VC_ACCOUNTS` (Worker variable or secret, default unset): `role_id:zone_id` pairs, comma-separated, that
-  `POST /api/user/auth/send-vc` refuses (403 `ACCOUNT_PROTECTED`, logged without the account). The owner's game account
-  sat in `config.py` until Dec 2026 and kept getting strangers' sign-in codes; never put a game account in the code.
+- **Never show a real game account**: no real role ID, zone ID, player name or avatar URL in code, docs or example
+  responses. Use placeholders such as `1234567890` / `1234` (Dec 2026: the owner's account sat in `config.py` and in
+  the profile example, and kept getting strangers' sign-in codes). `test_no_real_game_account_in_the_project` enforces it.
 - `USE_WSRV` (default `true`): every image URL, SVG included, goes through the wsrv.nl proxy. `core/images.py` rewrites
   upstream JSON (`core/http.py`), the OpenAPI examples, the esports schemas and web pages (`| image` template filter).
   `.ico` is never proxied (wsrv cannot serve it), and wsrv rasterises SVGs.

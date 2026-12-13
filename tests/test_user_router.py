@@ -160,36 +160,19 @@ def test_update_privacy_settings_maps_visibility_to_upstream_privacy(monkeypatch
     assert captured["x-token"] == "test-jwt-token"
 
 
-def test_send_vc_refuses_protected_accounts_without_calling_upstream(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[dict[str, object]] = []
-
-    def fake_fetch_user_post(path: str, headers: dict[str, str], payload: dict[str, object]) -> dict[str, object]:
-        calls.append(payload)
-        return {"code": 0, "data": "", "msg": "ok"}
-
-    monkeypatch.setattr("app.api.routers.user.fetch_user_post", fake_fetch_user_post)
-    monkeypatch.setattr("app.api.routers.user.PROTECTED_VC_ACCOUNTS", frozenset({(111111111, 2222)}))
-
-    refused = client.post("/api/user/auth/send-vc", json={"role_id": 111111111, "zone_id": 2222})
-    assert refused.status_code == 403
-    assert "ACCOUNT_PROTECTED" in refused.text
-    assert calls == []
-
-    allowed = client.post("/api/user/auth/send-vc", json={"role_id": 111111111, "zone_id": 3333})
-    assert allowed.status_code == 200
-    assert calls == [{"roleId": 111111111, "zoneId": 3333}]
-
-
-def test_protected_vc_accounts_parsing_skips_malformed_entries() -> None:
-    from app.core.config import _parse_accounts
-
-    assert _parse_accounts(None) == frozenset()
-    assert _parse_accounts(" 1:2, bad, 3:x ,:4, 5 : 6 ") == frozenset({(1, 2), (5, 6)})
-
-
-def test_owner_game_account_is_not_in_the_source() -> None:
+def test_no_real_game_account_in_the_project() -> None:
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "src"
-    offenders = [p for p in root.rglob("*.py") if "688700997" in p.read_text(encoding="utf-8")]
+    root = Path(__file__).resolve().parents[1]
+    # The owner's accounts, written split so this test does not hold them whole.
+    banned = ["6887" + "00997", "11493" + "09666"]
+    offenders = []
+    for folder in ("src", "public", "llm", "scripts"):
+        for path in (root / folder).rglob("*"):
+            if path.is_file() and path.suffix in {".py", ".md", ".html", ".js", ".json", ".txt", ".css"}:
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                offenders += [f"{path.relative_to(root)}: {b}" for b in banned if b in text]
+    for name in ("README.md", "CLAUDE.md", "HOSTED_API_TERMS.md", "HOSTED_API_TERMS.id.md", "CHANGES.md"):
+        text = (root / name).read_text(encoding="utf-8")
+        offenders += [f"{name}: {b}" for b in banned if b in text]
     assert offenders == []

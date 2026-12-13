@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import logging
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.dependencies import UserJwt, require_api_available
 from app.api.params import HeroIdentifier, Lang
-from app.core.config import PROTECTED_VC_ACCOUNTS
 from app.core.enums import LanguageEnum, VisibilityEnum
 from app.core.exceptions import AppError
 from app.core.http import UpstreamHeaderBuilder
@@ -29,8 +27,6 @@ from app.schemas.user import (
 )
 from app.services.heroes import require_hero_id
 from app.services.user import fetch_user_actgateway, fetch_user_actgateway_post, fetch_user_post
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/user", tags=["user"], dependencies=[Depends(require_api_available)])
 
@@ -100,14 +96,6 @@ def _battle_report(
 def send_vc(
     body: UserSendVcRequest,
 ) -> object:
-    if (body.role_id, body.zone_id) in PROTECTED_VC_ACCOUNTS:
-        # Logged without the account so the Worker logs show how often it is tried, not whose it is.
-        logger.warning("send-vc refused for a protected account")
-        raise AppError(
-            status_code=403,
-            code="ACCOUNT_PROTECTED",
-            message="Sign-in codes cannot be sent to this account.",
-        )
     headers = UpstreamHeaderBuilder.get_user_header()
     payload = {
         "roleId": body.role_id,
@@ -251,10 +239,10 @@ def logout(
                     "example": {
                         "code": 0,
                         "data": {
-                            "avatar": "https://akmpicture.youngjoygame.com/dist/face/57060/66/96/1149309666_26_new_9ced56d6-3625-48c3-85d1-0b862a2044e7.jpg",
+                            "avatar": "https://akmpicture.youngjoygame.com/dist/face/1234/11/11/1234567890_26_new_00000000-0000-0000-0000-000000000000.jpg",
                             "history_rank_level": 9999,
                             "level": 200,
-                            "name": "SAYA AKAN LAWAN",
+                            "name": "Player Name",
                             "rank_level": 8000,
                             "reg_country": "ID",
                             "roleId": 1234567890,
@@ -787,8 +775,8 @@ def user_matches(
                                 {
                                     "f": 2,
                                     "hid": 31,
-                                    "rid": 1880233572,
-                                    "zid": 57027,
+                                    "rid": 1111111111,
+                                    "zid": 11111,
                                     "k": 4,
                                     "d": 9,
                                     "a": 6,

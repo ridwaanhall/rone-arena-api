@@ -130,24 +130,6 @@ SUPPORT_DETAILS: dict[str, str] = {
 }
 
 # =========================
-# Sign-in code protection
-# =========================
-# Game accounts that `POST /api/user/auth/send-vc` refuses to mail a sign-in code to, as `role_id:zone_id`
-# pairs separated by commas (for example `123456789:1234,987654321:56789`). Set it as a Worker variable or
-# secret, never here: the owner's account sat in this file until Dec 2026 and kept getting codes from strangers.
-# Unset means no account is protected. Malformed entries are skipped so a typo cannot take the API down.
-def _parse_accounts(raw: str | None) -> frozenset[tuple[int, int]]:
-    accounts: set[tuple[int, int]] = set()
-    for entry in (raw or "").split(","):
-        role_id, sep, zone_id = entry.strip().partition(":")
-        if sep and role_id.strip().isdigit() and zone_id.strip().isdigit():
-            accounts.add((int(role_id), int(zone_id)))
-    return frozenset(accounts)
-
-
-PROTECTED_VC_ACCOUNTS: frozenset[tuple[int, int]] = _parse_accounts(_raw_env("PROTECTED_VC_ACCOUNTS"))
-
-# =========================
 # API Status Messages
 # =========================
 API_STATUS_MESSAGES: dict[str, dict[str, str | list[str]]] = {

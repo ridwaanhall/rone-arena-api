@@ -22,10 +22,10 @@ PATCH_NOTES: list[dict[str, Any]] = [
     {
         "version": "1.9.12",
         "date": "2026-12-13",
-        "summary": "Sign-in codes can no longer be sent to protected game accounts.",
+        "summary": "The owner's game account no longer appears anywhere on the site or in its code.",
         "fixed": [
-            "The owner's game account no longer appears in the project's public code.",
-            "Accounts we protect no longer get sign-in codes in their in-game mail from strangers.",
+            "The owner's game account was removed from the project's public code.",
+            "The example profile in the docs now shows made-up player details instead of a real account.",
         ],
     },
     {
