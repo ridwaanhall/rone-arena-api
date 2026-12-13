@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import logging
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.dependencies import UserJwt, require_api_available
 from app.api.params import HeroIdentifier, Lang
+from app.core.config import PROTECTED_VC_ACCOUNTS
 from app.core.enums import LanguageEnum, VisibilityEnum
 from app.core.exceptions import AppError
 from app.core.http import UpstreamHeaderBuilder
@@ -27,6 +29,8 @@ from app.schemas.user import (
 )
 from app.services.heroes import require_hero_id
 from app.services.user import fetch_user_actgateway, fetch_user_actgateway_post, fetch_user_post
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/user", tags=["user"], dependencies=[Depends(require_api_available)])
 
@@ -96,6 +100,14 @@ def _battle_report(
 def send_vc(
     body: UserSendVcRequest,
 ) -> object:
+    if (body.role_id, body.zone_id) in PROTECTED_VC_ACCOUNTS:
+        # Logged without the account so the Worker logs show how often it is tried, not whose it is.
+        logger.warning("send-vc refused for a protected account")
+        raise AppError(
+            status_code=403,
+            code="ACCOUNT_PROTECTED",
+            message="Sign-in codes cannot be sent to this account.",
+        )
     headers = UpstreamHeaderBuilder.get_user_header()
     payload = {
         "roleId": body.role_id,
