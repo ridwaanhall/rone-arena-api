@@ -45,6 +45,9 @@
   "observability": {
     "enabled": true
   },
+  "cache": {
+    "enabled": true
+  },
   "python_modules": {
     "exclude": ["**/*.pyc", "**/__pycache__"]
   }

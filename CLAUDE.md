@@ -66,7 +66,8 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   IP for 10 s once over the limit; callers are asked to send an identifying `User-Agent` (HOSTED_API_TERMS.md). Patch-only
   reference data (`REFERENCE_PATHS` in `core/cache_headers.py`: items, emblems, spells, roles, ranks, `/api/heroes`,
   `/api/heroes/positions`) is cached 6 h at the edge and in browsers; everything else keeps 5 min. In Cloudflare
-  analytics, `504 | edgeWorkerCacheAPI` rows are edge-cache misses, not failures callers see.
+  analytics, `504 | earlyHintsCache` rows are Early Hints lookups, not failures callers see (so were the
+  `504 | edgeWorkerCacheAPI` rows before 1.9.13 moved the edge cache to Workers Cache).
 
 ## Layout & Deploy
 
@@ -116,11 +117,12 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
 - **Backup host on the server**: `src/worker.py` answers 307 to the same path and query on `ALTERNATIVE_ENDPOINT_URL`
   when the app raises or returns 500/502/504 (`app/core/fallback.py`; 503 is left alone). It cannot help when the
   Worker dies before Python runs (Cloudflare 1102 CPU/memory limits).
-- **Shared edge cache**: `src/worker.py` keeps successful `GET` answers under `/api/esports/`, `/api/heroes` and
-  `/api/academy` in Cloudflare's Cache API for 300s (`EDGE_CACHE_*` in `app/core/fallback.py`), so Worker copies in one
-  data center share one scrape or one upstream call. Hits carry `X-Rone-Edge-Cache: HIT`. The Cache API hands a hit back
-  with the zone's Browser Cache TTL (`max-age=14400`), so `_edge_answer` rebuilds it with `PUBLIC_CACHE_CONTROL` (1.7.2)
-  and sets `Access-Control-Allow-Origin: *`: the stored answer may come from a request without an `Origin`.
+- **Shared edge cache** (1.9.13): Workers Cache (`"cache": { "enabled": true }` in `wrangler.jsonc`, Wrangler 4.69+)
+  sits in front of the Worker. It is tiered across data centers, joins identical requests that arrive together, follows
+  `Cache-Control`, and a hit never runs Python, though it still counts as a Worker request. Its key includes the Worker
+  version, so every deploy starts empty. It replaced the Cache API code in `src/worker.py` (1.7.2 to 1.9.12), which kept a
+  separate copy per data center and hit about 1 to 9% of calls. Workers Cache keeps a `200` that says nothing about caching
+  for 2 hours (a `404` for 3 minutes), so every answer must say what may be shared: see the next bullets.
 - **Server cache for hero and academy data** (1.8.7, `core/upstream_cache.py`): `services/source.post_source` and the
   academy ratings reuse an answer for 10 minutes, and when the game's server answers 429 or 5xx they serve the last good
   one for up to 24 hours (header `X-Rone-Upstream-Cache: STALE`), leaving a blocked address alone for 60s between tries.
@@ -128,9 +130,12 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   because the upstream firewall blocked FastAPI Cloud's address for most of a day. Cached answers are shared objects:
   do not edit them in place.
 - **Browser and shared caching**: `core/cache_headers.py` (`PublicCacheHeaders`) adds `Cache-Control: public, max-age=300,
-  stale-while-revalidate=60` to successful `GET` answers under `/api/heroes`, `/api/academy` and `/api/esports/`, so callers'
-  browsers and CDNs reuse them. Never on `/api/user` or `/api/addon` (the IP lookup is per visitor), on requests with an
-  `Authorization` or `Cookie` header, on errors, or when a route set its own `Cache-Control`.
+  stale-while-revalidate=60` to successful `GET` answers under `/api/heroes`, `/api/academy`, `/api/esports/` and
+  `/api/buckme`, so Workers Cache, callers' browsers and CDNs reuse them, and sets `Access-Control-Allow-Origin: *` on them
+  (one stored copy serves every site, and it may come from a request without an `Origin`). Every other answer without its
+  own `Cache-Control` gets `Cache-Control: private`: `/api/user`, `/api/addon` (the IP lookup is per visitor), requests
+  with an `Authorization` or `Cookie` header, errors, `POST`s and web pages. A route that sets its own `Cache-Control` keeps
+  it, and a new route that answers per visitor must not say `public`.
 - **Host choice and backup in the browser**: `public/static/js/api.js` (`window.ArenaApi.request`) wraps every API
   call the site's scripts make and sends it to the host picked on the base URL switch (`PUBLIC_API_HOSTS`, passed as
   `data-api-hosts`; "Primary" (FastAPI Cloud) by default, remembered in localStorage), whatever host the URL was built for. On a
