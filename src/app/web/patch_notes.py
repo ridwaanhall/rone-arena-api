@@ -20,6 +20,15 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.9.13",
+        "date": "2026-12-16",
+        "summary": "Hero, academy and esports answers now come back faster, wherever you are.",
+        "improved": [
+            "Hero, academy and esports data is now shared between visitors, so it loads faster for everyone.",
+            "Busy times put less load on the game's servers, so fewer requests are turned away.",
+        ],
+    },
+    {
         "version": "1.9.12",
         "date": "2026-12-13",
         "summary": "The owner's game account no longer appears anywhere on the site or in its code.",

@@ -8,8 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from app.core.cache_headers import PUBLIC_CACHE_CONTROL
-
 from app.core.fallback import FALLBACK_STATUSES, backup_url, redirect_headers
 
 BACKUP = "https://arena.fastapicloud.dev"
@@ -57,24 +55,6 @@ class _Response:
     def __init__(self, body: str = "", status: int = 200, headers: dict[str, str] | None = None) -> None:
         self.body, self.status, self.headers = body, status, _Headers(headers or {})
 
-    def clone(self) -> "_Response":
-        return _Response(self.body, self.status, dict(self.headers))
-
-    @staticmethod
-    def new(body: str, init: "_Response") -> "_Response":
-        return _Response(body, init.status, dict(init.headers))
-
-
-class _EdgeCache:
-    def __init__(self) -> None:
-        self.stored: dict[str, _Response] = {}
-
-    async def match(self, url: str) -> _Response | None:
-        return self.stored.get(url)
-
-    def put(self, url: str, response: _Response) -> None:
-        self.stored[url] = response
-
 
 @pytest.fixture
 def worker(monkeypatch):
@@ -92,12 +72,8 @@ def worker(monkeypatch):
     fake.asgi = types.SimpleNamespace(fetch=fetch)  # type: ignore[attr-defined]
     fake.Response = _Response  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "workers", fake)
-    cache = _EdgeCache()
-    fake_js = types.ModuleType("js")
-    fake_js.caches = types.SimpleNamespace(default=cache)  # type: ignore[attr-defined]
-    fake_js.Response = _Response  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "js", fake_js)
-    outcome["cache"] = cache
+    # No fake `js` module: the Worker no longer touches the Cache API, so importing it would fail the test.
+    monkeypatch.delitem(sys.modules, "js", raising=False)
     monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "src"))
     monkeypatch.delitem(sys.modules, "worker", raising=False)
     module = importlib.import_module("worker")
@@ -146,65 +122,11 @@ def test_a_crash_on_the_backup_host_itself_is_not_redirected(worker) -> None:
         _call(worker, f"{BACKUP}/api/heroes")
 
 
-def test_esports_answers_are_shared_through_the_edge_cache(worker) -> None:
-    url = "https://arena.rone.dev/api/esports/id/standings?lang=en"
-    first = _call(worker, url)
-    second = _call(worker, url)
+def test_the_worker_leaves_caching_to_workers_cache(worker) -> None:
+    """Workers Cache answers hits before the Worker runs, so every request that reaches it runs the app."""
+    url = "https://arena.rone.dev/api/esports/id/schedule"
 
-    assert first.status == second.status == 200
-    assert worker.outcome["calls"] == 1  # the second answer came from the cache, not the app
-    stored = worker.outcome["cache"].stored[url]
-    assert stored.headers["Cache-Control"] == "public, max-age=300"
-    assert second.headers["X-Rone-Edge-Cache"] == "HIT"
-    assert second.headers["Cache-Control"] == PUBLIC_CACHE_CONTROL
-
-
-def test_an_edge_cache_hit_tells_browsers_five_minutes_whatever_the_cache_says(worker) -> None:
-    # The Cache API hands a hit back with the zone's Browser Cache TTL (4 hours), not what was stored.
-    url = "https://arena.rone.dev/api/esports/kh/teams"
-    worker.outcome["cache"].stored[url] = _Response("{}", 200, {"Cache-Control": "public, max-age=14400", "X-Rone-Edge-Cache": "HIT"})
-
-    hit = _call(worker, url)
-
-    assert worker.outcome.get("calls", 0) == 0
-    assert hit.headers["Cache-Control"] == PUBLIC_CACHE_CONTROL == "public, max-age=300, stale-while-revalidate=60"
-
-
-@pytest.mark.parametrize(
-    ("url", "method", "status"),
-    [
-        ("https://arena.rone.dev/api/addon/ip", "GET", 200),  # per visitor
-        ("https://arena.rone.dev/api/user/info", "GET", 200),  # personal
-        ("https://arena.rone.dev/api/esports/id/standings/simulate", "POST", 200),  # not a GET
-        ("https://arena.rone.dev/api/esports/id/standings", "GET", 404),  # not a success
-    ],
-)
-def test_other_requests_are_not_edge_cached(worker, url: str, method: str, status: int) -> None:
-    worker.outcome["status"] = status
-    _call(worker, url, method)
-    _call(worker, url, method)
-
+    assert _call(worker, url).status == 200
+    assert _call(worker, url).status == 200
     assert worker.outcome["calls"] == 2
-    assert worker.outcome["cache"].stored == {}
-
-
-@pytest.mark.parametrize("stored", [{}, {"Access-Control-Allow-Origin": "https://someone-else.test"}])
-def test_an_edge_cache_hit_is_readable_from_every_site(worker, stored: dict[str, str]) -> None:
-    url = "https://arena.rone.dev/api/heroes/rank"
-    worker.outcome["cache"].stored[url] = _Response("{}", 200, stored)
-
-    assert _call(worker, url).headers["Access-Control-Allow-Origin"] == "*"
-
-
-def test_edge_cacheable() -> None:
-    from app.core.fallback import edge_cacheable
-
-    assert edge_cacheable("GET", "https://arena.rone.dev/api/esports/ph/schedule?week=2")
-    assert edge_cacheable("get", "https://arena.rone.dev/api/esports/id/matches/1036")
-    assert not edge_cacheable("POST", "https://arena.rone.dev/api/esports/standings/calculate")
-    assert edge_cacheable("GET", "https://arena.rone.dev/api/heroes/rank")
-    assert edge_cacheable("GET", "https://arena.rone.dev/api/heroes/133?lang=id")
-    assert edge_cacheable("GET", "https://arena.rone.dev/api/academy/equipment")
-    assert not edge_cacheable("GET", "https://arena.rone.dev/api/user/info")
-    assert not edge_cacheable("GET", "https://arena.rone.dev/api/addon/ip")
-    assert not edge_cacheable("GET", "https://arena.rone.dev/heroes")
+    assert "js" not in sys.modules or not hasattr(sys.modules["js"], "caches")
