@@ -50,6 +50,7 @@ KEY_FACTS: list[str] = [
     "Heroes are addressed by numeric ID or by name (`hero_identifier`, for example `1` or `miya`).",
     "Image URLs in responses go through the wsrv.nl image proxy.",
     "A 503 response means maintenance or high traffic; read `alternative_endpoint` in the body for a fallback host.",
+    "A 503 `UPSTREAM_UNAVAILABLE` means the game service itself refuses that data (the deprecated hero ratings, offline since Dec 2026); the other host will say the same.",
     f"`arena.rone.dev` allows {EDGE_RATE_LIMIT_REQUESTS} requests every {EDGE_RATE_LIMIT_SECONDS} seconds per IP on `/api/` paths; over that it answers a plain 429 and blocks the address for 10 seconds, so wait and send requests one at a time.",
     "Send a User-Agent that names your app and a contact, for example `MyApp/1.0 (+https://example.com; me@example.com)`. Patch-only reference data (items, emblems, spells, roles, ranks, the hero list, positions) is cached for 6 hours: cache it on your side too.",
     "A 429 `UPSTREAM_RATE_LIMITED` means the game service is throttling; back off for a few minutes instead of retrying in parallel.",

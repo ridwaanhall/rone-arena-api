@@ -45,6 +45,25 @@ router = APIRouter(
 )
 
 
+# Dec 2026: the game's server took the ratings offline and answers code 10407; `fetch_ratings` turns that into a 503.
+_RATINGS_UNAVAILABLE = {
+    503: {
+        "description": "The game's server refuses the ratings (it took them offline in Dec 2026).",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "code": "UPSTREAM_UNAVAILABLE",
+                    "message": "Hero ratings are not available from the game's server right now.",
+                    "timestamp": "2026-12-17T00:00:00Z",
+                    "details": {"upstream_code": 10407, "upstream_message": "接口下线"},
+                }
+            }
+        },
+    }
+}
+
+
 def _matchup_filters(hero_id: int, rank: str, *, camp_type: str | int) -> list[dict[str, Any]]:
     """Counter (camp_type 0) and teammate (camp_type "1") statistics."""
     return [eq("main_heroid", hero_id), eq("camp_type", camp_type), eq("big_rank", rank_code(rank))]
@@ -2424,7 +2443,7 @@ def heroes_recommended(
     response_model=AcademyRatingsResponse,
     summary="Hero ratings index",
     description=(
-        "Retrieve a list of all hero ratings and community polls. "
+                "Retrieve a list of all hero ratings and community polls. "
         "Supports query parameter for localization.\n\n"
         "Query parameters:\n"
         "- **lang**: Language code for localized content (default: `en`).\n\n"
@@ -2448,10 +2467,12 @@ def heroes_recommended(
         "This endpoint is useful for:\n"
         "- Displaying community-driven hero ratings.\n"
         "- Tracking popularity trends.\n"
-        "- Surfacing thematic polls such as 'Most Charismatic Hero' or 'Top Jungler'."
+        "- Surfacing thematic polls such as 'Most Charismatic Hero' or 'Top Jungler'.\n\n"
+        "Deprecated: the game's server took the ratings offline in Dec 2026, so this endpoint answers 503 `UPSTREAM_UNAVAILABLE` (or the last good answer, up to a day old, while one is cached)."
     ),
     deprecated=True,
     responses={
+        **_RATINGS_UNAVAILABLE,
         200: {
             "description": "Successful Response",
             "content": {
@@ -2503,7 +2524,7 @@ def heroes_ratings(
     response_model=AcademyRatingsResponse,
     summary="Hero ratings by subject",
     description=(
-        "Retrieve hero ratings for a specific subject from the ratings index. "
+                "Retrieve hero ratings for a specific subject from the ratings index. "
         "Supports query parameter for localization.\n\n"
         "Path parameters:\n"
         "- **subject**: Rating subject key from the ratings index response (7 characters).\n\n"
@@ -2524,10 +2545,12 @@ def heroes_ratings(
         "This endpoint is useful for:\n"
         "- Displaying detailed ratings within a chosen poll or theme.\n"
         "- Allowing players to explore community sentiment.\n"
-        "- Surfacing popularity for heroes in specific categories (e.g., 'Top Jungler', 'Most Charismatic Hero')."
+        "- Surfacing popularity for heroes in specific categories (e.g., 'Top Jungler', 'Most Charismatic Hero').\n\n"
+        "Deprecated: the game's server took the ratings offline in Dec 2026, so this endpoint answers 503 `UPSTREAM_UNAVAILABLE` (or the last good answer, up to a day old, while one is cached)."
     ),
     deprecated=True,
     responses={
+        **_RATINGS_UNAVAILABLE,
         200: {
             "description": "Successful Response",
             "content": {
