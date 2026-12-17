@@ -20,6 +20,23 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.11.0",
+        "date": "2026-12-17",
+        "summary": "Game news and the full hero lore are now available, in several languages.",
+        "new": [
+            "Read the game's official news: patch notes, events, esports and notices, with search.",
+            "Open any news post in full, with its pictures, tables, video and featured heroes.",
+            "Read every hero's full story, quote, voice line, relations and home region.",
+            "Explore the regions of the Land of Dawn and their history, chapter by chapter.",
+            "Browse lore comics, side stories and teasers, plus the Sephirah Universe and past lore events.",
+            "Lore comes in English, Indonesian, Malay, Portuguese and Spanish.",
+            "Each hero now links to its full story on the game's lore site.",
+        ],
+        "fixed": [
+            "Hero ratings now say clearly when the game's server is unavailable, instead of failing silently.",
+        ],
+    },
+    {
         "version": "1.10.0",
         "date": "2026-12-17",
         "summary": "Apps that check for new hero, academy and esports data can now skip data they already have.",

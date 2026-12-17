@@ -195,3 +195,37 @@ def test_the_stale_label_reaches_the_header_from_a_sync_route() -> None:
     client = TestClient(app)
     assert client.get("/api/heroes/x").headers["x-rone-upstream-cache"] == "STALE"
     assert "x-rone-upstream-cache" not in client.get("/api/heroes/y").headers
+
+
+RATINGS_OFFLINE = {"code": 10407, "message": "接口下线", "traceID": "0", "data": None}
+RATINGS_PAGE = {"code": 0, "message": "Success", "data": {"total": 0, "list": [], "has_more": False}}
+
+
+@pytest.mark.parametrize("path", ["/api/academy/heroes/ratings", "/api/academy/heroes/ratings/3275335"])
+def test_ratings_the_game_server_refuses_are_an_error_not_a_cached_success(monkeypatch, path: str) -> None:
+    # Dec 2026: the game's server took the ratings offline and answered HTTP 200 with code 10407. That came out as
+    # a 200 marked `public`, so the edge and browsers kept an error that looked like data.
+    monkeypatch.setattr("app.services.academy.request_json", lambda **_: RATINGS_OFFLINE)
+
+    response = TestClient(real_app).get(path)
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body["code"] == "UPSTREAM_UNAVAILABLE"
+    assert body["details"] == {"upstream_code": 10407, "upstream_message": "接口下线"}
+    assert response.headers["cache-control"] == "private"
+    assert "etag" not in response.headers
+
+
+def test_ratings_fall_back_on_the_last_good_answer_when_the_game_server_refuses(monkeypatch) -> None:
+    upstream = Upstream(RATINGS_PAGE, RATINGS_OFFLINE)
+    monkeypatch.setattr("app.services.academy.request_json", lambda **_: upstream())
+    client = TestClient(real_app)
+
+    fresh = client.get("/api/academy/heroes/ratings")
+    monkeypatch.setattr(upstream_cache, "fresh_seconds", 0)
+    stale = client.get("/api/academy/heroes/ratings")
+
+    assert fresh.status_code == stale.status_code == 200
+    assert stale.json() == fresh.json()
+    assert stale.headers["x-rone-upstream-cache"] == "STALE"

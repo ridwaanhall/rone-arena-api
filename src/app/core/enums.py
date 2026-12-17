@@ -76,3 +76,55 @@ class WallpaperDeviceEnum(str, Enum):
     '''Target device for hero wallpapers.'''
     DESKTOP = "desktop"
     MOBILE = "mobile"
+
+
+class NewsChannelEnum(str, Enum):
+    '''Channels of the game's official news page.'''
+    FOR_YOU = "for-you"
+    PATCH = "patch"
+    EVENTS = "events"
+    ESPORTS = "esports"
+    BULLETIN = "bulletin"
+
+
+class LoreLanguageEnum(str, Enum):
+    '''Languages the lore site is written in (it shows anything else in English).'''
+    ENGLISH = "en"
+    INDONESIAN = "id"
+    MALAY = "ms"
+    PORTUGUESE = "pt"
+    SPANISH = "es"
+
+
+class LoreFeedEnum(str, Enum):
+    '''The lore home page's lists.'''
+    NEWEST = "newest"
+    HOTTEST = "hottest"
+
+
+class LoreCollectionTabEnum(str, Enum):
+    '''Tabs of the lore collections page.'''
+    ALL = "all"
+    TEASER = "teaser"
+    SIDE_STORY = "side-story"
+    COMIC = "comic"
+
+
+class LoreSortEnum(str, Enum):
+    '''Order of the lore collections.'''
+    NEWEST = "newest"
+    OLDEST = "oldest"
+    HOTTEST = "hottest"
+
+
+class LoreEventEnum(str, Enum):
+    '''Themed event pages of the lore site.'''
+    FORSAKEN_LIGHT = "forsaken-light"
+    NECROKEEP = "necrokeep"
+
+
+class NewsSortEnum(str, Enum):
+    '''Order of a news list.'''
+    LATEST = "latest"
+    POPULAR = "popular"
+    OLDEST = "oldest"
