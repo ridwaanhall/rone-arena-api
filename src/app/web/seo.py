@@ -28,6 +28,7 @@ _GROUP_COLUMNS: dict[str, list[tuple[str, str]]] = {
     "academy": [("Items", "And emblems"), ("Builds", "By lane and rank"), ("Trends", "Over 30 days"), ("Guides", "From players")],
     "esports": [("Standings", "Four MPL leagues"), ("Schedule", "And playoffs"), ("Teams", "And rosters"), ("Statistics", "Whole season")],
     "user": [("Sign in", "In-game code"), ("Profile", "Name and rank"), ("Matches", "Your record"), ("Heroes", "Most played")],
+    "news": [("Patch", "Patch notes"), ("Events", "And esports"), ("Bulletin", "Announcements"), ("Search", "By title")],
     "addon": [("Win rate", "Wins you need"), ("IP lookup", "Country and region")],
 }
 

@@ -274,3 +274,27 @@ def test_esports_ph_schedule_standings_and_match() -> None:
 
     playoffs = client.get("/api/esports/ph/playoffs").json()
     assert playoffs["days"] and playoffs["seeds"] and playoffs["bracket_image"].startswith("https://wsrv.nl/")
+
+
+# ---------------------------------------------------------------- news
+
+
+@pytest.mark.parametrize("channel", ["for-you", "patch", "events", "esports", "bulletin"])
+def test_news_channels_list_titled_posts(channel: str) -> None:
+    posts = records("/api/news", channel=channel, size=5)
+    assert all(post["title"] and post["kind"] in {"article", "video"} and post["start_time"] for post in posts)
+
+
+def test_news_search_sort_and_article() -> None:
+    found = records("/api/news", search="patch notes", channel="patch", size=3)
+    assert all("patch notes" in post["title"].lower() for post in found)
+
+    popular = client.get("/api/news", params={"sort": "popular", "size": 5}).json()["data"]["records"]
+    views = [post["dynamic"]["views"] for post in popular]
+    assert views == sorted(views, reverse=True)
+
+    newest = client.get("/api/news", params={"channel": "patch", "size": 1}).json()["data"]["records"][0]
+    article = records(f"/api/news/{newest['id']}")[0]
+    assert article["title"] == newest["data"]["title"] and article["body"] and article["author"]["name"]
+
+    assert client.get("/api/news/999999999").status_code == 404

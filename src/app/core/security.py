@@ -144,6 +144,13 @@ class UpstreamProvider:
         "user_hero_matches": b"gAAAAABrCs12fGAiD4l6lroGTGQXGstgN0MR1WXKPvZ19e6Z7DMjDHXzAkfvhKkFKhXy6tvd1GN7M6LgfgkpunVfGH6X3OA5O7M8srqvd0HYX7b1fmoOj54=",
         "user_friends": b"gAAAAABrCs12ajBxNngrd4XnYE8o_x78uZrxEFeZl9ey5aCilexr7nL4l0vucRt8py3oYMZ1uMh2_sg8DdxkpuL69adfRX7vBZtxh2YC3Ph-BzV7ZAbCBiE=",
         "ip_lookup": b"gAAAAABrCs12S51LhiWUkZdygj2uJ_QP7of0yHdJBs35-oWjX5n-HcL1h__LNh781WFQ31hEE1dDh_gz7JKn_jCieo5bbTbZlw==",
+        "news": b'gAAAAABrJDRgDeHlWmI3knBg6fdqHc3Dt_h7ZUzLKLTw24SllRgZLBPGTwxnZizLqaTviOwC_e1N6nYMT8JRD1EO3IsMhzYIYw==',
+        "news_object": b'gAAAAABrJDRgGm3sJYnhOMD_ZH8aPCoZVpJ2nhbs6mErimvkvW8ytqpNUjv3-aAF2XGQGcDVDA85qDaP0oDgH7KLOQxw4JDn1A==',
+        "news_channel_for_you": b'gAAAAABrJDRgbYzMnuR0lQqU4jTr6SflMMITh5X5_r-7hfN1QS3-EyNAKI1XYmC2sj7s8qPQR2cHU4J0O3cgIQ_bYmIiwhKFDw==',
+        "news_channel_patch": b'gAAAAABrJDRgiQ5t5gjdSUnaq8Q8KbZO6BPKUFpeSUtjTWlLUHsM2LWhNgfNn6Sd88P4lQEYD6mPM8TVsA1JzZVO9ll3uq-hrQ==',
+        "news_channel_events": b'gAAAAABrJDRg7_qES3umxxf_rH4oRdfX48RJrIytiexUTp-lBpoXJ-mFVK8LQpmLzwFN73IswJxQIn0z17DzP9_Pe3KS18fKkw==',
+        "news_channel_esports": b'gAAAAABrJDRghH-GTP_nPFjBsInAIgMCKiKuH-fuwzd0EkoLh8jUen4ey3R8R0agsyXIYq2GGArdeBlgSVIXortMxscYB4ZoIw==',
+        "news_channel_bulletin": b'gAAAAABrJDRg5rWHzHWR7aqLKqWhYgKKiqRRF6pZ714SzwyyglyDny2SuEt22vKpiqoTHiSjevUTrbhyzJyZ8VF8U63MFFiRVQ==',
     }
 
     @classmethod

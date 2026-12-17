@@ -184,6 +184,14 @@ LIVE_UPSTREAM=1 pytest tests/test_live_upstream.py
    bottom 3 for Indonesia, bottom 2 for the Philippines and Malaysia, bottom 4 for Cambodia, 3 for custom. Head-to-head among 3+ tied teams and the PH tie-breaks
    are assumptions (no such tie exists in the data yet)
 
+10. **News** (`/api/news`, `/api/news/{news_id}`, `services/news.py`): the official news page, from the same content
+   source as the hero data (`post_source` under the hero base path) with the news source, object and five channel IDs as
+   tokens in `UpstreamProvider` (`news*`). Without a channel filter the source also returns community posts, so every
+   query, the single article included, is limited to the five channels (an unknown or community id is 404 `NEWS_NOT_FOUND`).
+   Its `contain` filter reads a value wrapped in slashes as a regular expression, so `search_text` strips them: callers
+   search plain text. The article names its `fields` so staff user names and internal captions stay out, and images in the
+   HTML `body` go through wsrv on a copy (cached answers are shared). Totals differ by language (only posts titled in it).
+
 ## Adding or changing an MPL league (esports scrapers)
 
 Four leagues today: Indonesia (`id`), the Philippines (`ph`), Malaysia (`my`) and Cambodia (`kh`). Rules for any league:

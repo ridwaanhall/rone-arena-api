@@ -76,3 +76,19 @@ class WallpaperDeviceEnum(str, Enum):
     '''Target device for hero wallpapers.'''
     DESKTOP = "desktop"
     MOBILE = "mobile"
+
+
+class NewsChannelEnum(str, Enum):
+    '''Channels of the game's official news page.'''
+    FOR_YOU = "for-you"
+    PATCH = "patch"
+    EVENTS = "events"
+    ESPORTS = "esports"
+    BULLETIN = "bulletin"
+
+
+class NewsSortEnum(str, Enum):
+    '''Order of a news list.'''
+    LATEST = "latest"
+    POPULAR = "popular"
+    OLDEST = "oldest"
