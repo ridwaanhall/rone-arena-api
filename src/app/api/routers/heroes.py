@@ -6,9 +6,11 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import require_api_available
 from app.api.params import HeroIdentifier, Lang, PageIndex, PageSize, Rank, StatsDays
-from app.core.enums import LanguageEnum, RankEnum, SortOrderEnum, HeroRoleEnum, HeroLaneEnum, WallpaperDeviceEnum
+from app.api.lore_examples import HERO as LORE_HERO_EXAMPLE
+from app.core.enums import LanguageEnum, LoreLanguageEnum, RankEnum, SortOrderEnum, HeroRoleEnum, HeroLaneEnum, WallpaperDeviceEnum
 from app.core.security import UpstreamProvider
 from app.schemas.heroes import HeroCollectionResponse
+from app.schemas.lore import LoreResponse
 from app.services.heroes import (
     HERO_LIST,
     HERO_SKILL_COMBOS,
@@ -860,6 +862,49 @@ def hero_detail(
     hero_id = require_hero_id(hero_identifier, lang)
     payload = build_query(size, index, filters=[eq("hero_id", hero_id)], sorts=[], object=[])
     return fetch_hero_post(HERO_LIST, payload, lang)
+
+
+@router.get(
+    path="/heroes/{hero_identifier}/lore",
+    name="api.heroes.hero_lore",
+    response_model=LoreResponse,
+    summary="Hero lore",
+    description=(
+        "Get a hero's story from the game's lore site by hero ID or name: the same answer as "
+        "`/api/lore/heroes/{slug}`, without looking up the slug first.\n\n"
+        "Path parameters:\n"
+        "- **hero_identifier**: Hero identifier as numeric hero ID or hero name. Accepts values like `1`, `Miya` or `luoyi`.\n\n"
+        "Query parameters:\n"
+        "- **lang**: Language of the story: `en` (default), `id`, `ms` (Malay), `pt` (Portuguese) or `es`.\n\n"
+        "The response includes the hero's biography (**content**), **chapters**, **quote**, **voice**, **role**, "
+        "**relations**, **regions** and **images**; see `/api/lore/heroes/{slug}`. A hero without a story page "
+        "answers 404 `LORE_NOT_FOUND`.\n\n"
+        "This endpoint is useful for:\n"
+        "- Showing a hero's story next to their stats."
+    ),
+    responses={
+        200: {"description": "Successful Response", "content": {"application/json": {"example": LORE_HERO_EXAMPLE}}},
+        404: {
+            "description": "No story for this hero",
+            "content": {"application/json": {"example": {"status": "error", "code": "LORE_NOT_FOUND", "message": "A story for hero '130' was not found in the lore.", "timestamp": "2026-12-17T00:00:00Z"}}},
+        },
+    },
+)
+def hero_lore(
+    hero_identifier: HeroIdentifier,
+    lang: Annotated[
+        LoreLanguageEnum,
+        Query(title="Language", description="Language of the story: `en`, `id`, `ms` (Malay), `pt` or `es`."),
+    ] = LoreLanguageEnum.ENGLISH,
+) -> object:
+    # The hero data is always read in English (the same query as `/api/heroes/{hero}`, so it shares that cache):
+    # only its lore address is needed, and that does not change with the language.
+    hero_id = require_hero_id(hero_identifier, LanguageEnum.ENGLISH.value)
+    payload = build_query(20, 1, filters=[eq("hero_id", hero_id)], sorts=[], object=[])
+    detail = fetch_hero_post(HERO_LIST, payload, LanguageEnum.ENGLISH.value)
+    from app.services.lore import fetch_story_for_hero  # first use only, see `api/routers/lore.py`
+
+    return fetch_story_for_hero(detail, hero_identifier, lang)
 
 
 @router.get(

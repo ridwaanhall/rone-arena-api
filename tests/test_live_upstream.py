@@ -298,3 +298,42 @@ def test_news_search_sort_and_article() -> None:
     assert article["title"] == newest["data"]["title"] and article["body"] and article["author"]["name"]
 
     assert client.get("/api/news/999999999").status_code == 404
+
+
+# ---------------------------------------------------------------- lore
+def lore(path: str, **params: Any) -> Any:
+    response = client.get(path, params=params)
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
+def test_lore_lists_lead_to_their_details() -> None:
+    heroes = lore("/api/lore/heroes")
+    assert heroes["count"] == 15 and heroes["has_more"]
+    story = lore(heroes["records"][0]["detail"])
+    assert story["hero_id"] and story["content"] and story["content"][0]["text"]
+
+    region = lore("/api/lore/regions")["records"][0]
+    assert lore(region["detail"])["sections"]
+
+    for tab in ("teaser", "side-story", "comic"):
+        item = lore("/api/lore/collections", tab=tab, size=1)["records"][0]
+        assert item["type"] == tab
+        detail = lore(item["detail"])
+        assert detail["video"] or detail["content"] or detail["pages"]
+
+    feed = lore("/api/lore/feed", size=5)
+    assert feed["records"] and all(item["detail"] for item in feed["records"])
+
+
+def test_lore_home_metaverse_events_and_languages() -> None:
+    home = lore("/api/lore/home")
+    assert home["banners"] and home["featured"]
+    assert lore("/api/lore/metaverse")["heroes"]
+    assert lore("/api/lore/events/forsaken-light")["heroes"]
+    assert lore("/api/lore/events/necrokeep")["characters"]
+
+    english = lore("/api/lore/heroes/Miya")["content"][0]["text"]
+    assert lore("/api/lore/heroes/Miya", lang="ms")["content"][0]["text"] != english
+    assert lore(f"/api/heroes/{MIYA}/lore")["slug"] == "Miya"
+    assert client.get("/api/lore/heroes/NoSuchHeroHere").status_code == 404

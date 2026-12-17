@@ -192,6 +192,18 @@ LIVE_UPSTREAM=1 pytest tests/test_live_upstream.py
    search plain text. The article names its `fields` so staff user names and internal captions stay out, and images in the
    HTML `body` go through wsrv on a copy (cached answers are shared). Totals differ by language (only posts titled in it).
 
+11. **Lore** (`/api/lore/...`, `/api/heroes/{hero}/lore`, `services/lore.py`): the game's lore site, a separate API
+   (base URL in the `lore_base` token of `UpstreamProvider`) that takes form POSTs with an empty `token=` (as the site
+   sends) and a few GETs, through `upstream_cache`. Answers are reshaped: JSON-in-a-string fields decoded, images
+   given `https:` and stripped of the sizing query before wsrv, text as `{"type": "text"|"image"}` blocks, every list
+   item with a `detail` path. Its language codes differ (`ms`→`my`, `pt`→`pt_BR`; unknown codes fall back to English,
+   so `LoreLanguageEnum` has only en/id/ms/pt/es; the hero and academy source has no Malay). The hero list is 0-based
+   and fixed at 15 a page; the other lists take `page_size` up to 100 and give no totals (`has_more`); Hottest pages
+   come back short with repeats. A missing hero or region is its `code: 404`, a missing collection `code: 0` with
+   `data: []`; both are 404 `LORE_NOT_FOUND`. Skipped on purpose: the quiz, likes (writing), sign-in records and profile
+   (they need a game account), the retired comic reader, and the language endpoint (it returns the caller's IP data).
+   The service is imported on first use to keep it out of the Worker snapshot.
+
 ## Adding or changing an MPL league (esports scrapers)
 
 Four leagues today: Indonesia (`id`), the Philippines (`ph`), Malaysia (`my`) and Cambodia (`kh`). Rules for any league:

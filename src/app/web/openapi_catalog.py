@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import FastAPI
 
-WEB_GROUPS: tuple[str, ...] = ("heroes", "academy", "esports", "news", "user", "addon")
+WEB_GROUPS: tuple[str, ...] = ("heroes", "academy", "esports", "news", "lore", "user", "addon")
 
 GROUP_META: dict[str, dict[str, str]] = {
     "user": {
@@ -35,6 +35,11 @@ GROUP_META: dict[str, dict[str, str]] = {
         "title": "News",
         "description": "The official news page: patch notes, events, esports news and announcements, with search.",
         "example": "/api/news?channel=patch",
+    },
+    "lore": {
+        "title": "Lore",
+        "description": "Hero stories, regions, side stories, teasers, comics, the Sephirah Universe and event pages.",
+        "example": "/api/lore/heroes/Miya",
     },
     "esports": {
         "title": "Esports",

@@ -151,6 +151,8 @@ class UpstreamProvider:
         "news_channel_events": b'gAAAAABrJDRg7_qES3umxxf_rH4oRdfX48RJrIytiexUTp-lBpoXJ-mFVK8LQpmLzwFN73IswJxQIn0z17DzP9_Pe3KS18fKkw==',
         "news_channel_esports": b'gAAAAABrJDRghH-GTP_nPFjBsInAIgMCKiKuH-fuwzd0EkoLh8jUen4ey3R8R0agsyXIYq2GGArdeBlgSVIXortMxscYB4ZoIw==',
         "news_channel_bulletin": b'gAAAAABrJDRg5rWHzHWR7aqLKqWhYgKKiqRRF6pZ714SzwyyglyDny2SuEt22vKpiqoTHiSjevUTrbhyzJyZ8VF8U63MFFiRVQ==',
+        # The lore site's API (hero stories, regions, collections), a different host from the content source.
+        "lore_base": b'gAAAAABrJD4-5IrMfA8D5OlDL7z6HivBy5HrJmveakDea1BNwSlBurpSOrElNPr6knHq2ZqgSN8Be0A32I_OHPDi7m87qikb2gZG-LZd1jj9ycdyO5oN9IrN1fIVR9Anv7tnHGCCul3x',
     }
 
     @classmethod
