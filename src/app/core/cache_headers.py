@@ -14,8 +14,15 @@ Cloudflare's Workers Cache (``cache`` in wrangler.jsonc), a shared cache that ke
 2 hours by its own rule, so an answer that must never be shared (the IP lookup, a user's profile, a web page that
 answers in HTML or markdown) has to say so. A shared answer also always carries ``Access-Control-Allow-Origin: *``:
 one stored copy serves every caller, and the first one may have sent no ``Origin``.
+
+A shared answer (a GET that ends in 200) also carries an ``ETag``, a hash of its body. A caller that sends it back in
+``If-None-Match`` gets ``304 Not Modified`` with no body when the answer has not changed, so re-checking data costs a
+few hundred bytes instead of the whole answer. Workers Cache answers the same question from its stored copy. The
+comparison is weak (RFC 9110): Cloudflare turns the tag into ``W/"..."`` when it compresses an answer.
 """
 from __future__ import annotations
+
+import hashlib
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -71,8 +78,39 @@ def _has_header(headers: list[tuple[bytes, bytes]], name: bytes) -> bool:
     return any(key.lower() == name for key, _ in headers)
 
 
+def entity_tag(body: bytes) -> bytes:
+    """A strong tag for this exact body: the same answer always gets the same tag, on both hosts."""
+    return b'"' + hashlib.blake2b(body, digest_size=16).hexdigest().encode() + b'"'
+
+
+def _opaque(tag: bytes) -> bytes:
+    tag = tag.strip()
+    return tag[2:] if tag[:2] in (b"W/", b"w/") else tag
+
+
+def tag_matches(if_none_match: bytes, tag: bytes) -> bool:
+    """Weak comparison of an If-None-Match list against ``tag``: ``W/"x"`` matches ``"x"``, and ``*`` matches anything."""
+    wanted = _opaque(tag)
+    for candidate in if_none_match.split(b","):
+        candidate = candidate.strip()
+        if candidate == b"*" or (candidate and _opaque(candidate) == wanted):
+            return True
+    return False
+
+
+def _request_header(scope: Scope, name: bytes) -> bytes | None:
+    for key, value in scope.get("headers", []):
+        if key.lower() == name:
+            return value
+    return None
+
+
+# A 304 describes the stored answer without carrying it, so it drops the headers that describe a body.
+_BODY_HEADERS = {b"content-length", b"content-type", b"content-encoding", b"transfer-encoding"}
+
+
 class PublicCacheHeaders:
-    """A plain ASGI middleware: it only touches the response start of HTTP requests."""
+    """A plain ASGI middleware: it sets the caching headers of HTTP answers and tags shared GET answers (ETag, 304)."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -86,6 +124,39 @@ class PublicCacheHeaders:
             return
 
         marks, token = track_stale()
+        tagged = scope["method"] == "GET"
+        held: Message | None = None
+        chunks: list[bytes] = []
+
+        async def send_tagged(message: Message) -> None:
+            """Hold a 200 until its whole body is in, then send it with an ETag, or a 304 when the caller has it."""
+            nonlocal held
+            if message["type"] == "http.response.start":
+                if message["status"] != 200:
+                    await send(message)
+                    return
+                held = message
+                return
+            if held is None or message["type"] != "http.response.body":
+                await send(message)
+                return
+            chunks.append(message.get("body", b""))
+            if message.get("more_body", False):
+                return
+            body = b"".join(chunks)
+            tag = entity_tag(body)
+            headers = [(key, value) for key, value in held.get("headers", []) if key.lower() != b"etag"]
+            headers.append((b"etag", tag))
+            if_none_match = _request_header(scope, b"if-none-match")
+            if if_none_match is not None and tag_matches(if_none_match, tag):
+                headers = [(key, value) for key, value in headers if key.lower() not in _BODY_HEADERS]
+                await send({"type": "http.response.start", "status": 304, "headers": headers})
+                await send({"type": "http.response.body", "body": b""})
+                return
+            await send({**held, "headers": headers})
+            await send({"type": "http.response.body", "body": body})
+
+        downstream = send_tagged if tagged else send
 
         async def send_with_cache(message: Message) -> None:
             if message["type"] == "http.response.start":
@@ -102,7 +173,7 @@ class PublicCacheHeaders:
                     if marks:
                         headers.append((STALE_HEADER, b"STALE"))
                 message = {**message, "headers": headers}
-            await send(message)
+            await downstream(message)
 
         try:
             await self.app(scope, receive, send_with_cache)

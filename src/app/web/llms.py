@@ -54,6 +54,7 @@ KEY_FACTS: list[str] = [
     "Send a User-Agent that names your app and a contact, for example `MyApp/1.0 (+https://example.com; me@example.com)`. Patch-only reference data (items, emblems, spells, roles, ranks, the hero list, positions) is cached for 6 hours: cache it on your side too.",
     "A 429 `UPSTREAM_RATE_LIMITED` means the game service is throttling; back off for a few minutes instead of retrying in parallel.",
     "Use is free and not for profit: personal projects, community tools and an individual's own stream are fine; selling, ads in apps or sites, paid tournaments, sponsored or company shows and trading need written permission from RoneAI (hello@rone.dev) until paid plans open in 2027. Show a visible credit: \"Data from Rone Arena API (https://arena.rone.dev). Game data © Moonton.\" Full rules: HOSTED_API_TERMS.md in the repository.",
+    "Public hero, academy and esports answers carry an `ETag`. Send it back as `If-None-Match` to get `304 Not Modified` with no body when nothing changed.",
     "Hero and academy answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
     "If one host answers 5xx or times out, call the other: both run the same code and data.",
     "The full machine-readable schema is the OpenAPI document at `{openapi}`.",

@@ -760,7 +760,8 @@ def test_whats_new_shows_every_bundled_release_when_github_is_unavailable(monkey
     response = client.get("/whats-new")
 
     assert response.status_code == 200
-    positions = [response.text.index(f"Version {release['version']}") for release in PATCH_NOTES]
+    # Match the whole number: "Version 1.9.1" is also the start of "Version 1.9.13".
+    positions = [response.text.index(f"Version {release['version']},") for release in PATCH_NOTES]
     assert positions == sorted(positions)
     # A release may have only fixes, so check whichever sections the newest one has.
     points = [point for key, _ in SECTIONS for point in PATCH_NOTES[0].get(key, [])]

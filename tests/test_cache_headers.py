@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.testclient import TestClient
 
 from app.core.cache_headers import PUBLIC_CACHE_CONTROL, PublicCacheHeaders
@@ -83,3 +83,39 @@ def test_reference_data_is_kept_six_hours_and_statistics_five_minutes() -> None:
         assert f"max-age={REFERENCE_MAX_AGE}" in public_cache_control(path), path
     for path in ("/api/heroes/rank", "/api/heroes/1", "/api/heroes/1/counters", "/api/academy/heroes/1/builds", "/api/esports/id/schedule"):
         assert "max-age=300" in public_cache_control(path), path
+
+
+@app.get("/api/heroes/streamed")
+def streamed() -> StreamingResponse:
+    return StreamingResponse(iter([b'{"a":', b"1}"]), media_type="application/json")
+
+
+def test_a_shared_answer_carries_an_etag_of_its_body() -> None:
+    from app.core.cache_headers import entity_tag
+
+    first = client.get("/api/heroes/rank")
+    assert first.headers["etag"] == entity_tag(first.content).decode()
+    assert client.get("/api/heroes/rank").headers["etag"] == first.headers["etag"]
+    # A body sent in pieces is tagged as a whole.
+    whole = client.get("/api/heroes/streamed")
+    assert whole.content == b'{"a":1}' and whole.headers["etag"] == entity_tag(b'{"a":1}').decode()
+
+
+def test_an_unchanged_answer_is_a_304_without_a_body() -> None:
+    tag = client.get("/api/academy/equipment").headers["etag"]
+    for sent in (tag, f"W/{tag}", f'"other", {tag}', "*"):
+        again = client.get("/api/academy/equipment", headers={"If-None-Match": sent})
+        assert again.status_code == 304, sent
+        assert again.content == b""
+        assert again.headers["etag"] == tag
+        assert again.headers["access-control-allow-origin"] == "*"
+        assert "cache-control" in again.headers and "content-type" not in again.headers
+    changed = client.get("/api/academy/equipment", headers={"If-None-Match": '"old"'})
+    assert changed.status_code == 200 and changed.json() == {"ok": "yes"}
+
+
+def test_private_errors_and_posts_carry_no_etag() -> None:
+    assert "etag" not in client.get("/api/user/me").headers
+    assert "etag" not in client.get("/api/heroes/rank", headers={"Authorization": "Bearer x"}).headers
+    assert "etag" not in client.get("/api/heroes/missing").headers
+    assert "etag" not in client.post("/api/esports/id/standings/simulate").headers

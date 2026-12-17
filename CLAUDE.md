@@ -132,7 +132,8 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
 - **Browser and shared caching**: `core/cache_headers.py` (`PublicCacheHeaders`) adds `Cache-Control: public, max-age=300,
   stale-while-revalidate=60` to successful `GET` answers under `/api/heroes`, `/api/academy`, `/api/esports/` and
   `/api/buckme`, so Workers Cache, callers' browsers and CDNs reuse them, and sets `Access-Control-Allow-Origin: *` on them
-  (one stored copy serves every site, and it may come from a request without an `Origin`). Every other answer without its
+  (one stored copy serves every site, and it may come from a request without an `Origin`). Shared `GET` 200s also carry an `ETag`
+  (a blake2b hash of the body) and answer a matching `If-None-Match` (weak comparison) with a bodyless 304 (1.10.0). Every other answer without its
   own `Cache-Control` gets `Cache-Control: private`: `/api/user`, `/api/addon` (the IP lookup is per visitor), requests
   with an `Authorization` or `Cookie` header, errors, `POST`s and web pages. A route that sets its own `Cache-Control` keeps
   it, and a new route that answers per visitor must not say `public`.
