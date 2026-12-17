@@ -20,16 +20,6 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
-        "version": "1.10.1",
-        "date": "2026-12-17",
-        "summary": "Hero ratings now say clearly when the game has stopped sharing them.",
-        "fixed": [
-            "The game turned off hero ratings, but we still sent its refusal as if it were real ratings.",
-            "Hero ratings now report that they are unavailable, so apps can show a clear message.",
-            "Apps and browsers no longer keep that refusal and show it again later as data.",
-        ],
-    },
-    {
         "version": "1.10.0",
         "date": "2026-12-17",
         "summary": "Apps that check for new hero, academy and esports data can now skip data they already have.",
