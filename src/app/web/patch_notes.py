@@ -20,6 +20,17 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.10.0",
+        "date": "2026-12-17",
+        "summary": "Apps that check for new hero, academy and esports data can now skip data they already have.",
+        "new": [
+            "Apps can ask whether data changed since their last visit, and get a tiny reply when it has not.",
+        ],
+        "improved": [
+            "Sites and bots that refresh data often now use far less traffic, so updates feel quicker.",
+        ],
+    },
+    {
         "version": "1.9.13",
         "date": "2026-12-16",
         "summary": "Hero, academy and esports answers now come back faster, wherever you are.",
