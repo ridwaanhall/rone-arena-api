@@ -37,39 +37,49 @@ _LIST_EXAMPLE = {
     },
 }
 
+_ENTRY_EXAMPLE = {
+    "name": "Masha",
+    "change": "nerf",
+    "hero_id": 88,
+    "variant": None,
+    "notes": ["Reduced Masha's mobility and crowd control while improving her laning strength and wave clear."],
+    "changes": [],
+    "parts": [
+        {
+            "name": "Skill 2",
+            "change": "nerf",
+            "notes": ["Removed Effect: Losing an HP bar no longer resets skill cooldowns."],
+            "changes": [{"text": "Slow Effect: 50% for 1s >> 30% for 1.5s", "stat": "Slow Effect", "before": "50% for 1s", "after": "30% for 1.5s"}],
+        }
+    ],
+}
+
 _PATCH_EXAMPLE = {
     "code": 0,
     "message": "OK",
     "data": {
         **_LIST_EXAMPLE["data"]["records"][0],
-        "brief": "New hero Dori, Exp Lane hero adjustments and a new Turtle.",
         "has_text": True,
-        "heroes": [{"hero_id": 88, "name": "Masha", "change": "nerf", "section": "2. Hero Adjustments"}],
+        "heroes": [{"hero_id": 88, "name": "Masha", "variant": None, "change": "nerf", "section": "Hero Adjustments", "scope": "all"}],
         "sections": [
             {
-                "title": "2. Hero Adjustments",
+                "title": "Hero Adjustments",
+                "group": "Hero Adjustments",
+                "kind": "hero",
+                "scope": "all",
                 "notes": ["The following uses (↑) (↓) (~) to indicate Buff, Nerf, and Adjustment."],
-                "entries": [
-                    {
-                        "name": "Masha",
-                        "change": "nerf",
-                        "hero_id": 88,
-                        "notes": ["Reduced Masha's mobility and crowd control while improving her laning strength and wave clear."],
-                        "changes": [],
-                        "parts": [
-                            {
-                                "name": "Skill 2",
-                                "change": "nerf",
-                                "notes": ["Removed Effect: Losing an HP bar no longer resets skill cooldowns."],
-                                "changes": [{"text": "Slow Effect: 50% for 1s >> 30% for 1.5s", "stat": "Slow Effect", "before": "50% for 1s", "after": "30% for 1.5s"}],
-                            }
-                        ],
-                    }
-                ],
+                "entries": [_ENTRY_EXAMPLE],
             }
         ],
     },
 }
+
+SECTION_HELP = (
+    "**title** (numbering dropped), **group** (the numbered heading it sits under, which is the title itself for a "
+    "heading), **kind** (`hero`, `battlefield`, `mode`, `system`, `events`, `designers` or `other`) and **scope**: "
+    "`all` (the regular game), `mythical-honor` (changes only at Mythical Honor and above) or `mode` (a single game "
+    "mode such as Brawl)"
+)
 
 _NOT_FOUND = {
     404: {
@@ -86,7 +96,8 @@ _NOT_FOUND = {
     description=(
         "List the game patches that have patch notes on the official news page, newest first, one per version.\n\n"
         "Query parameters:\n"
-        "- **lang**: Language code for localized content (default: `en`).\n\n"
+        "- **lang**: Accepted for symmetry with the other endpoints and ignored: patch notes are read from the "
+        "English posts, the only language whose posts are all patch notes.\n\n"
         "Each record has the **version**, the post's **title**, **date** (milliseconds since 1970) and **cover**, "
         "**detail** (the patch's changes in this API) and **post** (the full article in `/api/news`).\n\n"
         "This endpoint is useful for:\n"
@@ -112,14 +123,16 @@ def patches_list(lang: Lang = LanguageEnum.ENGLISH) -> object:
         "- **version**: A version such as `2.2.38`, or `latest`.\n\n"
         "Query parameters:\n"
         "- **hero**: Only this hero's changes, by hero ID or name (`17`, `Fanny`).\n"
-        "- **lang**: Language code for localized content (default: `en`).\n\n"
+        "- **lang**: Ignored: the notes are always the English post.\n\n"
         "The response includes:\n"
-        "- **version**, **title**, **date**, **cover**, **brief** and **post** (the full article).\n"
+        "- **version**, **title**, **date**, **cover** and **post** (the full article).\n"
         "- **has_text**: False when the post has no written notes (some older patches are a video only).\n"
-        f"- **heroes**: Every hero that changed, with its **change**: {_CHANGE_HELP}.\n"
-        "- **sections**: Each section's **title**, **notes** (its text outside any entry) and **entries**: "
-        "**name**, **change**, **hero_id** (`null` for items and systems), **notes**, **changes** "
-        "(**text**, **stat**, **before**, **after**) and **parts** in the same shape.\n\n"
+        f"- **heroes**: Every hero that changed, once, with its **change** ({_CHANGE_HELP}), **section** and **scope**.\n"
+        f"- **sections**: Each section's {SECTION_HELP}; its **notes** (text outside any entry) and **entries**: "
+        "**name**, **change**, **hero_id** (`null` for items and systems), **variant** (the version of the hero a "
+        "line is about, such as `Classic` for a Classic-mode change, else `null`), **notes**, **changes** "
+        "(**text**, **stat**, **before**, **after**) and **parts** in the same shape. In a `mode` section changes "
+        "stay as notes.\n\n"
         "The notes are read by their layout (`[Masha] (↓)`, `Damage: 300 >> 200`), so a line written differently is "
         "kept as a note. A version with no patch notes post answers 404 `PATCH_NOT_FOUND`.\n\n"
         "This endpoint is useful for:\n"

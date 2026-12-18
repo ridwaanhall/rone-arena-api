@@ -230,7 +230,12 @@ LIVE_UPSTREAM=1 pytest tests/test_live_upstream.py
    version numbers only, so changes come from the news `patch` channel, every post titled with a version. Bodies follow one
    layout (heading per section, `[Name] (↑|↓|~)` per hero or item and per part, `old >> new` lines), read with patterns only;
    new and revamped heroes open with a line such as "New Hero: Dori - Shepherd of Smiles" and get `new`/`revamp`. Text outside
-   the layout stays a note. Some posts have no body (`has_text: false`). There is **no skin list**: `hero.data.heroskin` is empty
+   the layout stays a note. Sections: a heading opens one (`group` = itself), a short plain line after an empty block opens a sub-section
+   (`group` = the heading); `kind` comes from the group and `scope` is `all`, `mythical-honor` or `mode` (mode `>>` lines stay whole).
+   A marked bracketed name ending in a hero ("[Classic Zilong] (↓)") is that hero with a `variant`, never the previous hero's part;
+   some posts drop the brackets ("Zilong (↑)"), read only when the name is a hero. Always the English posts (the Indonesian list
+   holds a user agreement titled with a version; Russian hero names do not match). `/api/heroes/{hero}/patches` reads every
+   patch one after another, each parsed once a day. Some posts have no body (`has_text: false`). There is **no skin list**: `hero.data.heroskin` is empty
    for every hero and the official site has no skin data; wallpapers carry only `skin00`-style ids.
 
 15. **Search, feeds and voice lines**: `/api/search` (`services/search.py`) matches heroes, items, spells and emblems against

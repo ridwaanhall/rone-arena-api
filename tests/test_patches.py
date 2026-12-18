@@ -11,7 +11,7 @@ from app.services.heroes import HeroIndex
 
 client = TestClient(app)
 
-HERO_IDS = {"masha": 47, "dori": 134, "aurora": 23}
+HERO_IDS = {"masha": 47, "dori": 134, "aurora": 23, "zilong": 16, "ixia": 110, "fanny": 17}
 
 BODY = """
 <p>Patch notes for the next update.</p>
@@ -70,7 +70,71 @@ def test_the_parser_reads_heroes_parts_and_before_after_lines() -> None:
 
 def test_a_post_in_another_layout_is_kept_as_notes() -> None:
     sections = patches.parse_patch("<p>Thanks for playing!</p><p>See you next season.</p>", HERO_IDS)["sections"]
-    assert sections == [{"title": None, "notes": ["Thanks for playing!", "See you next season."], "entries": []}]
+    assert sections == [{"title": None, "group": None, "kind": "other", "scope": "all", "notes": ["Thanks for playing!", "See you next season."], "entries": []}]
+
+
+LAYOUT = """
+<h2>2. Hero Adjustments</h2>
+<p>[Masha] (↓)</p>
+<p>[Ultimate] (↓)</p>
+<p>Cooldown: 40s &gt;&gt; 45s</p>
+<p></p>
+<p>[Classic Zilong] (↓)</p>
+<p>Too strong in Classic.</p>
+<p>[Passive] (↓)</p>
+<p>Damage: 100 &gt;&gt; 90</p>
+<p></p>
+<p>Fanny (↑)</p>
+<p>[Attributes] (↑)</p>
+<p>Energy Regen: 4 &gt;&gt; 5</p>
+<h2>3. Battlefield Adjustments</h2>
+<p></p>
+<p>Mythical Honor Battlefield</p>
+<p>[Ixia] (↑)</p>
+<p>Damage: 10 &gt;&gt; 12</p>
+<p></p>
+<p>Control Optimization</p>
+<p>1. Smoother joystick.</p>
+<h2>4. Mode Adjustments</h2>
+<p></p>
+<p>Brawl</p>
+<p>Masha (↑) Added: DMG +10%</p>
+<p>[Masha] (↑)</p>
+<p>Damage Dealt -4%, Damage Taken: +2% &gt;&gt; +4%</p>
+"""
+
+
+def test_sub_headings_scopes_and_hero_versions() -> None:
+    sections = patches.parse_patch(LAYOUT, HERO_IDS)["sections"]
+    shape = [(s["title"], s["group"], s["kind"], s["scope"]) for s in sections]
+    assert shape == [
+        ("Hero Adjustments", "Hero Adjustments", "hero", "all"),
+        ("Mythical Honor Battlefield", "Battlefield Adjustments", "battlefield", "mythical-honor"),
+        ("Control Optimization", "Battlefield Adjustments", "battlefield", "all"),
+        ("Brawl", "Mode Adjustments", "mode", "mode"),
+    ]
+    masha, zilong, fanny = sections[0]["entries"]
+    # A marked hero version after a hero's parts is its own entry, never a part of the previous hero.
+    assert [part["name"] for part in masha["parts"]] == ["Ultimate"]
+    assert (zilong["name"], zilong["hero_id"], zilong["variant"], zilong["change"]) == ("Classic Zilong", 16, "Classic", "nerf")
+    assert [part["name"] for part in zilong["parts"]] == ["Passive"]
+    # Some posts drop the brackets around a hero name.
+    assert (fanny["name"], fanny["hero_id"], fanny["change"]) == ("Fanny", 17, "buff")
+    assert fanny["parts"][0]["changes"][0]["after"] == "5"
+
+    assert sections[1]["entries"][0]["hero_id"] == 110
+    assert sections[2]["notes"] == ["1. Smoother joystick."] and sections[2]["entries"] == []
+    # Mode balance lines are kept whole: they do not split into one before and after.
+    brawl = sections[3]["entries"][0]
+    assert brawl["changes"] == [{"text": "Damage Dealt -4%, Damage Taken: +2% >> +4%", "stat": None, "before": None, "after": None}]
+
+
+def test_each_hero_is_listed_once_preferring_the_regular_game() -> None:
+    sections = patches.parse_patch(LAYOUT, HERO_IDS)["sections"]
+    heroes = {hero["hero_id"]: hero for hero in patches._heroes(sections)}
+    assert heroes[47]["scope"] == "all" and heroes[47]["section"] == "Hero Adjustments"
+    assert heroes[110]["scope"] == "mythical-honor"
+    assert heroes[16]["variant"] == "Classic"
 
 
 @pytest.fixture
@@ -85,13 +149,14 @@ def source(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
         calls.append(post_id)
         return {"code": 0, "data": {"records": [{"data": {"body": BODY if post_id == 900 else "", "brief": "Short"}}]}}
 
-    patches._patch.cache_clear()
-    monkeypatch.setattr(patches, "list_patches", lambda lang: listing)
+    patches._parsed.cache_clear()
+    monkeypatch.setattr(patches, "list_patches", lambda lang=patches.SOURCE_LANG: listing)
     monkeypatch.setattr(patches, "fetch_news_detail", detail)
     monkeypatch.setattr(patches, "get_hero_index", lambda lang: HeroIndex(max_id=134, ids_by_name=HERO_IDS))
     monkeypatch.setattr("app.api.routers.patches.require_hero_id", lambda identifier, lang: HERO_IDS[identifier])
+    monkeypatch.setattr("app.api.routers.heroes.require_hero_id", lambda identifier, lang: HERO_IDS[str(identifier).lower()])
     yield calls
-    patches._patch.cache_clear()
+    patches._parsed.cache_clear()
 
 
 def test_latest_is_the_newest_patch_and_lists_its_heroes(source: list[Any]) -> None:
@@ -99,7 +164,7 @@ def test_latest_is_the_newest_patch_and_lists_its_heroes(source: list[Any]) -> N
 
     assert response.status_code == 200
     data = response.json()["data"]
-    assert data["version"] == "2.2.38" and data["has_text"] is True and data["brief"] == "Short"
+    assert data["version"] == "2.2.38" and data["has_text"] is True and "brief" not in data
     assert [(hero["name"], hero["change"]) for hero in data["heroes"]] == [("Masha", "nerf"), ("Dori", "new"), ("Aurora", "revamp")]
     assert source == [900]
     assert response.headers["cache-control"].startswith("public")
@@ -122,3 +187,31 @@ def test_unknown_and_malformed_versions(source: list[Any]) -> None:
     missing = client.get("/api/patches/9.9.9")
     assert missing.status_code == 404 and missing.json()["code"] == "PATCH_NOT_FOUND"
     assert client.get("/api/patches/abc").status_code == 422
+
+
+def test_patches_are_always_read_in_english(source: list[Any]) -> None:
+    english = client.get("/api/patches/2.2.38").json()["data"]
+    assert client.get("/api/patches/2.2.38", params={"lang": "id"}).json()["data"] == english
+    assert source == [900]
+
+
+def test_a_heros_history_gathers_every_patch_in_one_request(source: list[Any]) -> None:
+    response = client.get("/api/heroes/masha/patches")
+
+    assert response.status_code == 200 and response.headers["cache-control"].startswith("public")
+    data = response.json()["data"]
+    assert data["hero_id"] == 47 and data["total"] == 1 and data["patches_checked"] == 2
+    assert data["newest_checked"]["version"] == "2.2.38" and data["oldest_checked"]["version"] == "2.2.16"
+    assert data["without_text"] == ["2.2.16"]
+    record = data["records"][0]
+    assert (record["version"], record["section"], record["kind"], record["scope"], record["change"]) == ("2.2.38", "Hero Adjustments", "hero", "all", "nerf")
+    assert [part["name"] for part in record["parts"]] == ["Skill 1", "Passive"]
+    # Patches are read one after another, each once.
+    assert source == [900, 800]
+    client.get("/api/heroes/masha/patches")
+    assert source == [900, 800]
+
+
+def test_a_hero_in_no_patch_has_an_empty_history(source: list[Any]) -> None:
+    data = client.get("/api/heroes/zilong/patches").json()["data"]
+    assert data["total"] == 0 and data["records"] == [] and data["patches_checked"] == 2

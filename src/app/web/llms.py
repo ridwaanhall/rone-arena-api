@@ -52,7 +52,7 @@ KEY_FACTS: list[str] = [
     "Lore endpoints (`/api/lore/...`) take `lang` = `en`, `id`, `ms`, `pt` or `es` only; their items carry a `detail` path to the next endpoint, and their lists have `has_more` instead of a total.",
     "Search everything at once with `GET /api/search?q=...` (heroes, items, spells, emblems, news, videos); each result has a `detail` path to its full data.",
     "News, videos, fan art, lore and patch notes come as RSS or Atom feeds: `/api/feeds/{{news|videos|fan-art|lore|patches}}.rss` (or `.atom`), with the list endpoints' `channel` filter.",
-    "`/api/patches/{{version}}` (or `latest`) reads the official patch notes into sections, heroes and items, each change marked `buff`, `nerf`, `adjust`, `new` or `revamp`, with `before`/`after` values; `?hero=` keeps one hero. There is no skin list: the game's data has no skin names.",
+    "`/api/patches/{{version}}` (or `latest`) reads the official patch notes into sections, heroes and items, each change marked `buff`, `nerf`, `adjust`, `new` or `revamp`, with `before`/`after` values; `?hero=` keeps one hero, and `/api/heroes/{{hero}}/patches` gathers one hero's changes from every patch in one request. Each section has a `scope`: `all`, `mythical-honor` or `mode`. Patch notes are always the English posts. There is no skin list: the game's data has no skin names.",
     "Answers carry only game data: the source's internal ids and staff fields are removed, and channels are given as `{{key, title}}`, where `key` is the value the `channel` filter takes.",
     "Fan art (`/api/media/fan-art`) belongs to the players who made it: show the artist credit in its title next to the picture.",
     "Image URLs in responses go through the wsrv.nl image proxy.",

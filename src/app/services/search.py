@@ -94,7 +94,15 @@ def _emblems(lang: str) -> list[dict[str, Any]]:
     for record in _records(fetch_academy_post(ACADEMY_EMBLEMS, build_query(MAX_LIST_SIZE, 1, filters=[], sorts=[]), lang)):
         data = record.get("data") if isinstance(record.get("data"), dict) else {}
         skill = data.get("emblemskill") if isinstance(data.get("emblemskill"), dict) else {}
-        rows.append({"type": "emblem", "id": skill.get("skillid"), "name": skill.get("skillname"), "image": skill.get("skillicon"), "detail": "/api/academy/emblems"})
+        # `giftid` is the talent's id in the emblem list (what a talent page is keyed by); `skill_id` is its skill.
+        rows.append({
+            "type": "emblem",
+            "id": data.get("giftid"),
+            "skill_id": skill.get("skillid"),
+            "name": skill.get("skillname"),
+            "image": skill.get("skillicon"),
+            "detail": "/api/academy/emblems",
+        })
     return rows
 
 

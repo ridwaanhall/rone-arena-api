@@ -37,7 +37,7 @@ FEED_DESCRIPTIONS = {
     "lore": "The newest stories, comics and pages of the game's lore site.",
     "patches": "Every game patch with its notes, newest first.",
 }
-_ACADEMY_PAGES = {"news": "/news", "videos": "/news/videos", "fan-art": "/news/fan-art", "patches": "/news"}
+_ACADEMY_PAGES = {"news": "/news", "videos": "/news/videos", "fan-art": "/news/fan-art", "patches": "/news/patches"}
 
 
 def _records(answer: Any) -> list[dict[str, Any]]:
@@ -96,13 +96,13 @@ def feed_items(feed: str, *, channel: str | None, hero: str | None, lang: str, s
         return [
             {
                 "title": patch["title"] or f"{patch['version']} patch notes",
-                "link": f"{ACADEMY_URL}/news/{patch['post_id']}",
+                "link": f"{ACADEMY_URL}/news/patches/{patch['version']}",
                 "id": _api_url(patch["detail"]),
                 "date": _date(patch["date"]),
                 "image": patch["cover"],
                 "summary": f"Patch {patch['version']}",
             }
-            for patch in list_patches(lang)[:size]
+            for patch in list_patches()[:size]
         ]
     if feed == "lore":
         from app.services.lore import fetch_feed

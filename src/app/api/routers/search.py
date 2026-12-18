@@ -65,8 +65,9 @@ _EXAMPLE = {
         "- **limit**: Results per type (1 to 20, default 5).\n"
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes **query**, **total** and **results**, one list per type searched. Each result has "
-        "**type**, **id**, **name**, **image** and **detail** (where its full data is in this API); news and "
-        "videos also have **date**. Names come first when they are the text, then when they start with it.\n\n"
+        "**type**, **id** (its id in the list **detail** names: for an emblem the talent's `giftid`), **name**, "
+        "**image** and **detail** (where its full data is in this API); emblems also have **skill_id** (the "
+        "talent's skill), news and videos **date**. Names come first when they are the text, then when they start with it.\n\n"
         "This endpoint is useful for:\n"
         "- A search box that finds anything in the game."
     ),

@@ -66,3 +66,12 @@ def test_the_route_checks_its_input(lists: list[Any]) -> None:
     assert client.get("/api/search", params={"q": "fan", "types": "skins"}).status_code == 422
     assert client.get("/api/search", params={"q": "fan", "limit": 21}).status_code == 422
     assert lists == []
+
+
+def test_an_emblem_is_found_by_its_talent_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The talent pages and /api/academy/emblems key a talent by `giftid`; the skill id is kept beside it.
+    record = {"data": {"giftid": 631, "emblemskill": {"skillid": 62040, "skillname": "Lethal Ignition", "skillicon": None}}}
+    monkeypatch.setattr("app.services.academy.fetch_academy_post", lambda *args, **kwargs: {"code": 0, "data": {"records": [record]}})
+
+    (row,) = search._emblems("en")
+    assert (row["id"], row["skill_id"], row["name"]) == (631, 62040, "Lethal Ignition")
