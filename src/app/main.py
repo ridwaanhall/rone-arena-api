@@ -25,6 +25,9 @@ from app.api.routers.esports import router as esports_router
 from app.api.routers.news import router as news_router
 from app.api.routers.media import router as media_router
 from app.api.routers.lore import router as lore_router
+from app.api.routers.patches import router as patches_router
+from app.api.routers.search import router as search_router
+from app.api.routers.feeds import router as feeds_router
 from app.api.routers.user import router as user_router
 from app.web.routers.llms import router as llms_router
 from app.web.routers.root import router as web_router
@@ -84,7 +87,7 @@ app = FastAPI(
         },
         {
             "name": "addon",
-            "description": "Utility tools and extra features.",
+            "description": "Search across the API, RSS and Atom feeds, and other utility tools.",
         },
         {
             "name": "esports",
@@ -92,7 +95,7 @@ app = FastAPI(
         },
         {
             "name": "news",
-            "description": "The game's official news: patch notes, events, esports and announcements.",
+            "description": "The game's official news: patch notes, events, esports and announcements, and every patch's changes.",
         },
         {
             "name": "media",
@@ -326,6 +329,9 @@ app.include_router(esports_router)
 app.include_router(news_router)
 app.include_router(media_router)
 app.include_router(lore_router)
+app.include_router(patches_router)
+app.include_router(search_router)
+app.include_router(feeds_router)
 
 # web routes; old addresses redirect first, then the markdown twins (`/x.md`), so that
 # `/docs/{group}/{path}` does not catch them

@@ -152,3 +152,22 @@ class NewsSortEnum(str, Enum):
     LATEST = "latest"
     POPULAR = "popular"
     OLDEST = "oldest"
+
+
+class SearchTypeEnum(str, Enum):
+    '''What `/api/search` looks through.'''
+    HEROES = "heroes"
+    ITEMS = "items"
+    SPELLS = "spells"
+    EMBLEMS = "emblems"
+    NEWS = "news"
+    VIDEOS = "videos"
+
+
+class FeedEnum(str, Enum):
+    '''Feeds under `/api/feeds`.'''
+    NEWS = "news"
+    VIDEOS = "videos"
+    FAN_ART = "fan-art"
+    LORE = "lore"
+    PATCHES = "patches"

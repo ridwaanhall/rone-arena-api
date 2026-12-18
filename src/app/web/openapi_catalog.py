@@ -28,12 +28,12 @@ GROUP_META: dict[str, dict[str, str]] = {
     },
     "addon": {
         "title": "Tools",
-        "description": "Wins needed for a target win rate, and an IP location lookup.",
+        "description": "Search everything at once, RSS and Atom feeds, wins needed for a target win rate, and an IP location lookup.",
         "example": "/api/addon/win-rate-calculator",
     },
     "news": {
         "title": "News",
-        "description": "The official news page: patch notes, events, esports news and announcements, with search.",
+        "description": "The official news page: patch notes, events, esports news and announcements, with search, and every patch's changes.",
         "example": "/api/news?channel=patch",
     },
     "media": {
@@ -217,7 +217,8 @@ def _build_request_body(operation: dict[str, Any], component_schemas: dict[str, 
 def _to_web_path(group: str, api_path: str) -> str:
     # Groups with an endpoint at their own root (`/api/heroes`, `/api/news`) keep the group name in the page path,
     # so that endpoint's page does not land on the group's index page.
-    if group in ("heroes", "news"):
+    # So do endpoints filed under a group they are not prefixed with (`/api/search` in addon): `/docs/addon/search`.
+    if group in ("heroes", "news") or not (api_path == f"/api/{group}" or api_path.startswith(f"/api/{group}/")):
         suffix = api_path.removeprefix("/api")
     else:
         suffix = api_path.removeprefix(f"/api/{group}")

@@ -133,8 +133,8 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   because the upstream firewall blocked FastAPI Cloud's address for most of a day. Cached answers are shared objects:
   do not edit them in place.
 - **Browser and shared caching**: `core/cache_headers.py` (`PublicCacheHeaders`) adds `Cache-Control: public, max-age=300,
-  stale-while-revalidate=60` to successful `GET` answers under `/api/heroes`, `/api/academy`, `/api/esports/` and
-  `/api/buckme`, so Workers Cache, callers' browsers and CDNs reuse them, and sets `Access-Control-Allow-Origin: *` on them
+  stale-while-revalidate=60` to successful `GET` answers under `/api/heroes`, `/api/academy`, `/api/esports/`,
+  `/api/buckme` and the other `PUBLIC_PREFIXES` (news, media, lore, patches, search, feeds), so Workers Cache, callers' browsers and CDNs reuse them, and sets `Access-Control-Allow-Origin: *` on them
   (one stored copy serves every site, and it may come from a request without an `Origin`). Shared `GET` 200s also carry an `ETag`
   (a blake2b hash of the body) and answer a matching `If-None-Match` (weak comparison) with a bodyless 304 (1.10.0). Every other answer without its
   own `Cache-Control` gets `Cache-Control: private`: `/api/user`, `/api/addon` (the IP lookup is per visitor), requests
@@ -216,6 +216,30 @@ LIVE_UPSTREAM=1 pytest tests/test_live_upstream.py
    (`url`, `width`, `height` from the sizing query, which is stripped); those pictures have no file extension, so they
    are proxied with `wsrv_url(..., image=True)`. Fan art posts carry no date, so their sort is `latest`/`popular` only.
    Banners add `target` (`/api/media/videos/{id}` or `/api/news/{id}`) when the link names a post.
+
+13. **Only game data reaches an answer** (`core/public_fields.py`): `public_json` runs in `services/source.post_source` and on the
+   academy ratings, so every hero, academy, news and media answer loses the source's internal fields (`_id`, `_object`,
+   `sourceId`, `linkId`, `form`, `configId`, `createdUser`/`updatedUser`, `caption`, `uin`, `_createdAt`/`_updatedAt`): they
+   carried the encrypted channel and object ids. Every `channel` list becomes `{key, title}` with our names (`_CHANNEL_KEYS`;
+   `key` is the value the `channel` filter takes), and banner links lose `channelid` (`media.official_link`). OpenAPI examples
+   go through `public_examples`, which never decrypts (the schema is built in the Worker snapshot, and decrypting loads
+   cryptography): write example channels as `{key, title}`. A new field from the source that names an id or a staff member
+   goes in `INTERNAL_FIELDS`.
+
+14. **Patch notes** (`/api/patches`, `/api/patches/{version|latest}`, `services/patches.py`): the academy version list has
+   version numbers only, so changes come from the news `patch` channel, every post titled with a version. Bodies follow one
+   layout (heading per section, `[Name] (↑|↓|~)` per hero or item and per part, `old >> new` lines), read with patterns only;
+   new and revamped heroes open with a line such as "New Hero: Dori - Shepherd of Smiles" and get `new`/`revamp`. Text outside
+   the layout stays a note. Some posts have no body (`has_text: false`). There is **no skin list**: `hero.data.heroskin` is empty
+   for every hero and the official site has no skin data; wallpapers carry only `skin00`-style ids.
+
+15. **Search, feeds and voice lines**: `/api/search` (`services/search.py`) matches heroes, items, spells and emblems against
+   the lists their own endpoints fetch (same queries, so one cache) and asks the source for news and video titles. `/api/feeds/
+   {news|videos|fan-art|lore|patches}.{rss|atom}` (`services/feeds.py`) link items to Arena Academy pages with the API URL as
+   their id; lore items have no date, so Atom gives them the start of the day (the body and ETag stay the same all day).
+   `/api/heroes/{hero}/voice` is the lore page's one quote and recording (the same audio in every language; a hero without a
+   lore page is 404 `LORE_NOT_FOUND`). Docs pages of endpoints filed under a group they are not prefixed with drop `/api`
+   (`/docs/addon/search`).
 
 ## Adding or changing an MPL league (esports scrapers)
 

@@ -30,7 +30,7 @@ from app.web.showcase import SHOWCASE, SUBMIT_URL
 
 SUMMARY = (
     "Free, unofficial REST API for Mobile Legends: Bang Bang game data: heroes, win rates, "
-    "builds, counters, academy guides, official news and patch notes, videos and fan art, hero lore and comics, player records, pro league results and team "
+    "builds, counters, academy guides, official news and patch notes (also read change by change, per patch and per hero), videos and fan art, hero lore and comics, player records, pro league results and team "
     "rosters, returned as JSON, "
     "with interactive web docs."
 )
@@ -50,6 +50,10 @@ KEY_FACTS: list[str] = [
     "obtained by `POST /api/user/auth/send-vc` (a code sent to the player's in-game mail) then `POST /api/user/auth/login`.",
     "Heroes are addressed by numeric ID or by name (`hero_identifier`, for example `1` or `miya`).",
     "Lore endpoints (`/api/lore/...`) take `lang` = `en`, `id`, `ms`, `pt` or `es` only; their items carry a `detail` path to the next endpoint, and their lists have `has_more` instead of a total.",
+    "Search everything at once with `GET /api/search?q=...` (heroes, items, spells, emblems, news, videos); each result has a `detail` path to its full data.",
+    "News, videos, fan art, lore and patch notes come as RSS or Atom feeds: `/api/feeds/{{news|videos|fan-art|lore|patches}}.rss` (or `.atom`), with the list endpoints' `channel` filter.",
+    "`/api/patches/{{version}}` (or `latest`) reads the official patch notes into sections, heroes and items, each change marked `buff`, `nerf`, `adjust`, `new` or `revamp`, with `before`/`after` values; `?hero=` keeps one hero. There is no skin list: the game's data has no skin names.",
+    "Answers carry only game data: the source's internal ids and staff fields are removed, and channels are given as `{{key, title}}`, where `key` is the value the `channel` filter takes.",
     "Fan art (`/api/media/fan-art`) belongs to the players who made it: show the artist credit in its title next to the picture.",
     "Image URLs in responses go through the wsrv.nl image proxy.",
     "A 503 response means maintenance or high traffic; read `alternative_endpoint` in the body for a fallback host.",
