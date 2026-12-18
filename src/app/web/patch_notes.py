@@ -20,6 +20,16 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.11.1",
+        "date": "2026-12-18",
+        "summary": "Hero stories and lore comics now read cleanly, with their pictures in place.",
+        "fixed": [
+            "Some hero stories showed bits of web page code in their text; it is gone now.",
+            "Pictures placed inside a story now show as pictures, where the story puts them.",
+            "Pictures with a broken address in some lore comics and side stories now load.",
+        ],
+    },
+    {
         "version": "1.11.0",
         "date": "2026-12-17",
         "summary": "Game news and the full hero lore are now available, in several languages.",

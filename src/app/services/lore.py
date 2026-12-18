@@ -10,6 +10,10 @@ we do too. Its answers are reshaped here into one consistent form:
   showing them (`delImgSrcParams`); we add `https:`, drop the query, and proxy them through wsrv like every image.
 - Text arrives as blocks (`[{"type": "text", "content": ...}]`); every block becomes `{"type": "text", "text": ...}`
   or `{"type": "image", "image": ...}` (`content_blocks`).
+- Texts are written in the lore site's editor, so some carry HTML: italics (`<i style=...>`), line breaks, entities and
+  pictures placed inside a paragraph (`<img src=...>`). Every text is plain: tags are removed, breaks become newlines,
+  entities are decoded, and an inline picture becomes an image block of its own between the text around it
+  (`plain_text`, `text_blocks`). The editor also writes `</br>` for a break and sometimes `//////host/...` for a picture.
 - The lore site's language codes differ from ours (Malay is `my`, Portuguese `pt_BR`); `LANGUAGE_CODES` maps them.
   Codes it does not know silently fall back to English, so only the five languages the site offers are accepted.
   Its own per-item language lists are left out: they say `en, id` even for texts it also serves in Portuguese.
@@ -20,7 +24,9 @@ every hero answers "not found" there, and comics are served as collections inste
 """
 from __future__ import annotations
 
+import html
 import json
+import re
 from typing import Any
 
 from app.core.enums import (
@@ -140,7 +146,7 @@ def _url(value: Any) -> str | None:
         return None
     url = value.strip()
     if url.startswith("//"):
-        url = "https:" + url
+        url = "https://" + url.lstrip("/")  # some editor pictures have extra slashes (`//////host/...`)
     return url
 
 
@@ -160,11 +166,49 @@ def media(value: Any) -> str | None:
     return url.split("?", 1)[0] if url else None
 
 
-def _text(value: Any) -> str | None:
+_DROPPED = re.compile(r"<(script|style|iframe|object|embed|noscript)\b.*?</\1\s*>", re.I | re.S)
+_IMG = re.compile(r"<img\b[^>]*>", re.I)
+_SRC = re.compile(r"""\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
+_BREAK = re.compile(r"<\s*/?\s*br\s*/?\s*>|<\s*/\s*(?:p|div|li|h[1-6]|tr|blockquote|section)\s*>", re.I)
+_TAG = re.compile(r"<!--.*?-->|<\s*/?\s*[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?/?\s*>", re.S)
+
+
+def plain_text(value: Any) -> str | None:
+    """A lore text without its HTML: tags (and inline pictures) removed, breaks as newlines, entities decoded."""
     if not isinstance(value, str):
         return None
-    text = value.strip()
+    text = _DROPPED.sub("", value)
+    text = _IMG.sub("", text)
+    text = _BREAK.sub("\n", text)
+    text = _TAG.sub("", text)
+    text = html.unescape(text).replace("\xa0", " ").replace("\r", "")
+    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.split("\n")]
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
     return text or None
+
+
+_text = plain_text
+
+
+def text_blocks(value: Any) -> list[dict[str, Any]]:
+    """One text, as text blocks with each inline `<img>` split out into an image block where it stood."""
+    if not isinstance(value, str):
+        return []
+    blocks: list[dict[str, Any]] = []
+    position = 0
+    for match in _IMG.finditer(value):
+        text = plain_text(value[position:match.start()])
+        if text:
+            blocks.append({"type": "text", "text": text})
+        source = _SRC.search(match.group(0))
+        url = image(next((group for group in source.groups() if group), None)) if source else None
+        if url:
+            blocks.append({"type": "image", "image": url})
+        position = match.end()
+    text = plain_text(value[position:])
+    if text:
+        blocks.append({"type": "text", "text": text})
+    return blocks
 
 
 def _int(value: Any) -> int | None:
@@ -182,9 +226,7 @@ def content_blocks(blocks: Any) -> list[dict[str, Any]]:
             continue
         kind = block.get("type") or block.get("show_type")
         if kind == "text":
-            text = _text(block.get("content") if "content" in block else block.get("text"))
-            if text:
-                result.append({"type": "text", "text": text})
+            result.extend(text_blocks(block.get("content") if "content" in block else block.get("text")))
         elif kind in ("img", "image"):
             url = image(block.get("content") if "content" in block else block.get("img"))
             if url:
@@ -334,8 +376,8 @@ def _hero_chapters(slide: Any) -> list[dict[str, Any]]:
     for position in range(max(len(titles), len(bodies), len(texts))):
         body = bodies[position] if position < len(bodies) else None
         blocks = content_blocks(body) if body else []
-        if not blocks and position < len(texts) and _text(texts[position]):
-            blocks = [{"type": "text", "text": _text(texts[position])}]
+        if not blocks and position < len(texts) and isinstance(texts[position], str):
+            blocks = text_blocks(texts[position])
         chapters.append({"title": _text(titles[position]) if position < len(titles) else None, "content": blocks})
     return chapters
 
@@ -454,8 +496,8 @@ def _region_sections(story: Any) -> list[dict[str, Any]]:
         for position in range(max(len(images), len(bodies), len(texts))):
             body = bodies[position] if position < len(bodies) else None
             blocks = content_blocks(body) if body else []
-            if not blocks and position < len(texts) and _text(texts[position]):
-                blocks = [{"type": "text", "text": _text(texts[position])}]
+            if not blocks and position < len(texts) and isinstance(texts[position], str):
+                blocks = text_blocks(texts[position])
             pages.append({
                 "subtitle": _text(subtitles[position]) if position < len(subtitles) else None,
                 "image": image(images[position]) if position < len(images) else None,
