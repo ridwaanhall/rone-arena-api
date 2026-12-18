@@ -20,6 +20,22 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.14.0",
+        "date": "2026-12-18",
+        "summary": "Follow one hero through every patch, and read patch notes more accurately.",
+        "new": [
+            "See every change a hero got, patch after patch, in one list.",
+            "Skin-specific changes, such as a Classic skin's, now show which skin they are for.",
+        ],
+        "improved": [
+            "Patch changes are split into the same sections and sub-sections as the official notes.",
+            "Each patch section says whether it is for everyone, Mythical Honor or a game mode.",
+            "Hero changes written without brackets are no longer missed.",
+            "Emblem search results now use the same numbers as the rest of the emblem data.",
+            "Patch items in feeds now open the patch's own page on Arena Academy.",
+        ],
+    },
+    {
         "version": "1.13.0",
         "date": "2026-12-18",
         "summary": "Read every patch change by change, search everything at once, and follow updates in a feed reader.",
