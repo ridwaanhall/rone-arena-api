@@ -74,6 +74,29 @@ def _title_filters(search: str | None) -> list[dict[str, Any]]:
     return [where("title.(i18n)", "contain", search or _ANY_TITLE), {"field": "title.(i18n)", "operator": "notEmpty"}]
 
 
+def fetch_feed(
+    channel: int,
+    *,
+    search: str | None,
+    sort: NewsSortEnum,
+    size: int,
+    index: int,
+    lang: str,
+    fields: list[str],
+    filters: list[dict[str, Any]] | None = None,
+) -> Any:
+    """One channel of a page built on the news source (news, videos, fan art), as that page asks for it."""
+    payload = build_query(
+        size,
+        index,
+        filters=[has_any_of("channel", [channel]), *(filters or []), *_title_filters(search_text(search))],
+        sorts=SORTS[sort],
+        fields=fields,
+        object=[UpstreamProvider.get_int(NEWS_OBJECT)],
+    )
+    return _post(payload, lang)
+
+
 def fetch_news(
     channel: NewsChannelEnum,
     *,
@@ -84,18 +107,10 @@ def fetch_news(
     index: int,
     lang: str,
 ) -> Any:
-    filters = [has_any_of("channel", [channel_id(channel)]), *_title_filters(search_text(search))]
-    if tag is not None:
-        filters.append(has_any_of("tag", [tag]))
-    payload = build_query(
-        size,
-        index,
-        filters=filters,
-        sorts=SORTS[sort],
-        fields=LIST_FIELDS,
-        object=[UpstreamProvider.get_int(NEWS_OBJECT)],
+    filters = [has_any_of("tag", [tag])] if tag is not None else []
+    return fetch_feed(
+        channel_id(channel), search=search, sort=sort, size=size, index=index, lang=lang, fields=LIST_FIELDS, filters=filters
     )
-    return _post(payload, lang)
 
 
 def _proxy_body_images(body: Any) -> Any:
@@ -104,30 +119,57 @@ def _proxy_body_images(body: Any) -> Any:
     return _IMG_SRC.sub(lambda match: match.group(1) + wsrv_url(html.unescape(match.group(2))) + match.group(3), body)
 
 
-def fetch_news_detail(news_id: int, lang: str) -> dict[str, Any]:
-    """One article from an official channel, or 404 ``NEWS_NOT_FOUND``."""
+def fetch_post(
+    post_id: int,
+    *,
+    channels: list[int],
+    fields: list[str],
+    lang: str,
+    not_found: AppError,
+    filters: list[dict[str, Any]] | None = None,
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """One post of the news source that sits in one of ``channels``, or raises ``not_found``.
+
+    Returns the answer and its only record; the record is None when the game's server reported its own error (HTTP 200
+    and a non-zero code), which is passed on as the other endpoints do.
+    """
     payload = build_query(
         1,
         1,
-        filters=[eq("id", news_id), has_any_of("channel", official_channel_ids())],
-        fields=DETAIL_FIELDS,
+        filters=[eq("id", post_id), has_any_of("channel", channels), *(filters or [])],
+        fields=fields,
         object=[UpstreamProvider.get_int(NEWS_OBJECT)],
     )
     answer = _post(payload, lang)
-    # The game's server reports its own errors with HTTP 200 and a non-zero code: passed on as the other
-    # endpoints do.
     if not isinstance(answer, dict) or answer.get("code") not in (None, 0):
-        return answer
+        return answer, None
     data = answer.get("data") if isinstance(answer.get("data"), dict) else {}
     records = data.get("records")
     if not records:
-        raise AppError(
-            status_code=404,
-            code="NEWS_NOT_FOUND",
-            message=f"No news article with id {news_id} in the official channels.",
-        )
-    # Cached answers are shared objects (`core/upstream_cache.py`): build a new one rather than edit it.
-    record = records[0]
+        raise not_found
+    return answer, records[0]
+
+
+def with_record(answer: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
+    """The answer with ``record`` as its only entry. Cached answers are shared objects (`core/upstream_cache.py`), so
+    a new one is built rather than the old one edited."""
+    data = answer.get("data") if isinstance(answer.get("data"), dict) else {}
+    return {**answer, "data": {**data, "records": [record], "total": 1}}
+
+
+def with_proxied_body(record: dict[str, Any]) -> dict[str, Any]:
     record_data = record.get("data") if isinstance(record.get("data"), dict) else {}
-    article = {**record, "data": {**record_data, "body": _proxy_body_images(record_data.get("body"))}}
-    return {**answer, "data": {**data, "records": [article], "total": 1}}
+    return {**record, "data": {**record_data, "body": _proxy_body_images(record_data.get("body"))}}
+
+
+def fetch_news_detail(news_id: int, lang: str) -> dict[str, Any]:
+    """One article from an official channel, or 404 ``NEWS_NOT_FOUND``."""
+    not_found = AppError(
+        status_code=404,
+        code="NEWS_NOT_FOUND",
+        message=f"No news article with id {news_id} in the official channels.",
+    )
+    answer, record = fetch_post(news_id, channels=official_channel_ids(), fields=DETAIL_FIELDS, lang=lang, not_found=not_found)
+    if record is None:
+        return answer
+    return with_record(answer, with_proxied_body(record))
