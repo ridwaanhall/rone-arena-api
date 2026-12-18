@@ -80,3 +80,10 @@ def test_feed_routes_refuse_unknown_feeds_channels_and_misplaced_heroes(items: l
     assert client.get("/api/feeds/news.rss", params={"hero": "fanny"}).status_code == 422
     assert client.get("/api/feeds/news.rss", params={"size": 51}).status_code == 422
     assert items == []
+
+
+def test_patch_items_link_the_academy_patch_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    listing = [{"version": "2.2.38", "title": "2.2.38 PATCH NOTES", "post_id": 900, "date": 1797408000000, "cover": None, "detail": "/api/patches/2.2.38"}]
+    monkeypatch.setattr("app.services.patches.list_patches", lambda lang="en": listing)
+    (item,) = feeds.feed_items("patches", channel=None, hero=None, lang="en", size=5)
+    assert item["link"].endswith("/news/patches/2.2.38") and item["id"].endswith("/api/patches/2.2.38")

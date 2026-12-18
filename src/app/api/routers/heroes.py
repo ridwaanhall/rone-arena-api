@@ -898,6 +898,74 @@ _VOICE_EXAMPLE = {
 }
 
 
+_HERO_PATCHES_EXAMPLE = {
+    "code": 0,
+    "message": "OK",
+    "data": {
+        "hero_id": 88,
+        "total": 1,
+        "patches_checked": 12,
+        "newest_checked": {"version": "2.2.38", "date": 1797408000000},
+        "oldest_checked": {"version": "1.8.56", "date": 1705276800000},
+        "without_text": ["1.9.90"],
+        "records": [
+            {
+                "version": "2.2.38",
+                "date": 1797408000000,
+                "post_id": 3774759,
+                "detail": "/api/patches/2.2.38",
+                "section": "Hero Adjustments",
+                "group": "Hero Adjustments",
+                "kind": "hero",
+                "scope": "all",
+                "name": "Masha",
+                "variant": None,
+                "change": "nerf",
+                "notes": ["Reduced Masha's mobility and crowd control while improving her laning strength and wave clear."],
+                "changes": [],
+                "parts": [
+                    {
+                        "name": "Skill 2",
+                        "change": "nerf",
+                        "notes": [],
+                        "changes": [{"text": "Slow Effect: 50% for 1s >> 30% for 1.5s", "stat": "Slow Effect", "before": "50% for 1s", "after": "30% for 1.5s"}],
+                    }
+                ],
+            }
+        ],
+    },
+}
+
+
+@router.get(
+    path="/heroes/{hero_identifier}/patches",
+    name="api.heroes.hero_patches",
+    summary="Hero patch history",
+    description=(
+        "Get every change to one hero across the official patch notes, newest first, in one request: the "
+        "entries of `/api/patches/{version}?hero=` from every patch.\n\n"
+        "Path parameters:\n"
+        "- **hero_identifier**: Hero identifier as numeric hero ID or hero name. Accepts values like `1`, `Miya` or `luoyi`.\n\n"
+        "The response includes:\n"
+        "- **total**: How many records there are, and **records**: one per patch and section that changes the hero, "
+        "with the patch's **version**, **date**, **post_id** and **detail**; the section's **section**, **group**, "
+        "**kind** and **scope** (`all`, `mythical-honor` or `mode`); and the entry's **name**, **variant**, "
+        "**change**, **notes**, **changes** and **parts**, as in `/api/patches/{version}`.\n"
+        "- **patches_checked**, **newest_checked** and **oldest_checked**: the patches read. Only patches with notes "
+        "on the official news page are known, so an empty list means no change in those, not never.\n"
+        "- **without_text**: Versions whose post has no written notes.\n\n"
+        "The notes are always the English posts. An unknown hero answers 404 `RESOURCE_NOT_FOUND`.\n\n"
+        "This endpoint is useful for:\n"
+        "- Showing a hero's buffs and nerfs over time on a hero page."
+    ),
+    responses={200: {"description": "Successful Response", "content": {"application/json": {"example": _HERO_PATCHES_EXAMPLE}}}},
+)
+def hero_patches(hero_identifier: HeroIdentifier) -> object:
+    from app.services.patches import fetch_hero_patches  # first use only, like the patches router
+
+    return fetch_hero_patches(require_hero_id(hero_identifier, LanguageEnum.ENGLISH.value))
+
+
 @router.get(
     path="/heroes/{hero_identifier}/voice",
     name="api.heroes.hero_voice",
