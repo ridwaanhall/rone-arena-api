@@ -8,9 +8,16 @@ argument-hint: "[version, e.g. 1.4.0]"
 
 Tags and GitHub Releases are created by CI. Never create a tag or release by hand for a new version.
 
+> **Notice: bump only at merge time.** Work is committed and pushed without a version. The bump and patch notes
+> are made only when the owner asks to merge, as the **last commit before the merge**, and a merge to `main` must
+> never go without them. Do not bump a branch that is not being merged now.
+
 ## 1. Prepare on a branch
 
-1. Branch off `main` (`release/X.Y.Z`, or ride on the feature branch being released).
+Run this section only when the owner has asked to merge: it is the last step before the merge.
+
+1. Branch off `main` (`release/X.Y.Z`, or ride on the feature branch being released). The branch's work is
+   already committed and pushed without a version.
 2. Pick the version unless one was given (`$ARGUMENTS`): patch for fixes only, minor for new features or
    endpoints, major for breaking API changes. One PR ships one version: if the branch already bumped to an
    unreleased version, update that entry instead of bumping again.
@@ -21,8 +28,9 @@ Tags and GitHub Releases are created by CI. Never create a tag or release by han
 
 ## 2. Open the PR
 
-Commit with the repo's gitmoji style (`🔖release: Bump version to X.Y.Z`), push, open a PR to `main`.
-Workers Builds uploads a preview version for the branch; check it starts before merging.
+Commit with the repo's gitmoji style (`🔖release: Bump version to X.Y.Z`), push, open a PR to `main` (if none is
+open yet), then merge. The bump commit is the last one on the branch: nothing is pushed between it and the merge.
+Before merging, check the PR's newest commit is the bump; a PR without one is not merged.
 
 ## 3. After merge (automatic)
 
