@@ -153,6 +153,19 @@ class UpstreamProvider:
         "news_channel_bulletin": b'gAAAAABrJDRg5rWHzHWR7aqLKqWhYgKKiqRRF6pZ714SzwyyglyDny2SuEt22vKpiqoTHiSjevUTrbhyzJyZ8VF8U63MFFiRVQ==',
         # The lore site's API (hero stories, regions, collections), a different host from the content source.
         "lore_base": b'gAAAAABrJD4-5IrMfA8D5OlDL7z6HivBy5HrJmveakDea1BNwSlBurpSOrElNPr6knHq2ZqgSN8Be0A32I_OHPDi7m87qikb2gZG-LZd1jj9ycdyO5oN9IrN1fIVR9Anv7tnHGCCul3x',
+        # The official site's video page (five channels) and fan art page (five channels), in the news source, and its
+        # home page banners (their own object in the same source).
+        "video_channel_for_you": b'gAAAAABrJP6fOzag2D95F9XvHZ5AY66BsCeF7A-OWTlbISCkmX_BPSmxmGQ_pYyrsaK4j4O6aOd4YN3dEeP59UUrlmK1rcTo2Q==',
+        "video_channel_hot": b'gAAAAABrJP6fwGJe9vrPKPyJJZ6ZOooGgocfmsa-4truPcstlS8OlgDsLKBc_0KXtQf5nlKguy4L6w_PkHlmiNerL5nFhMhcWQ==',
+        "video_channel_heroes": b'gAAAAABrJP6f8r2_RR413mp6wgazcWjPE1XKK3PXJXOZOPGARRzXBenjavMrbiMgvKq40aUkLgCv_XVT0Ojtbu405M-ShmhYcA==',
+        "video_channel_patch": b'gAAAAABrJP6foAT-A4q1AePwtCwjcn7DT5ZBmQe2HuYWF1e9tcd4RX9MFaMyX5sIMFstQBhUOJLwRVIE2udYyAdYBjsoERe8RQ==',
+        "video_channel_skins": b'gAAAAABrJP6fa5i-Me0O1bosBZ_h7SmUrHrhgObX59WxXZZukQzhFLfhfnOmd2pT4cHuhVnXctdjwYr0I_UepzuT8zFP8WbBxw==',
+        "fan_art_channel_new": b'gAAAAABrJP6f0BFSWrpQycSKJjSIvemQPxM5-XH_Dxj7c1AM4haEPcMyeotkNI4cfTw-CJ_5IxjI5kvpphvo0DXHtMfhFDIk1Q==',
+        "fan_art_channel_illustration": b'gAAAAABrJP6fPm9EcBiBWAhFMji55ldp4LkUkAqnZCD_3ojUqVLrEb-C39eeTDGNOyJazcNxKt4BmrYrUn_xkGbTE2uY0EsByw==',
+        "fan_art_channel_design": b'gAAAAABrJP6f7ylHB8dTFN0cSCKK__kBdHE8YjWaYWAoMik7edpDklxVoheMn8sWV0kh5wgFh7dNvjfxgIjRWGBDm18IUrzcqQ==',
+        "fan_art_channel_comics": b'gAAAAABrJP6ffpIqU_Fm6Fp1jNEKGmc5q97Ip1JFilFyP-rngpMtsOYYkT5Ox5bIk-kzIaz6xIw4-HnPjtiLjNMIoxFxCM027g==',
+        "fan_art_channel_fun_corner": b'gAAAAABrJP6fLfZFzlTf49lW71t-2by8Cuc75oTjDVvKW6_RQXVxF-o4yX6EgNKADbbk75Np1yEpW-6yQeY3fkgrpQm0cMU7oA==',
+        "banner_object": b'gAAAAABrJP6fxmg2Im2QBniREoZi0BVlnzGhf4qNa0Z2LeS2t_6q8dJb4MXaugXeUpG7-WTAYvTuUshwr_QI5dFPwbW67mJWpw==',
     }
 
     @classmethod

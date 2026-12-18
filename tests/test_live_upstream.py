@@ -300,6 +300,39 @@ def test_news_search_sort_and_article() -> None:
     assert client.get("/api/news/999999999").status_code == 404
 
 
+# ---------------------------------------------------------------- media
+
+
+@pytest.mark.parametrize("channel", ["for-you", "hot", "heroes", "patch", "skins"])
+def test_video_channels_list_titled_videos(channel: str) -> None:
+    videos = records("/api/media/videos", channel=channel, size=5)
+    assert all(video["title"] and video["kind"] == "video" and video["cover"] for video in videos)
+
+
+def test_videos_by_hero_and_a_video() -> None:
+    newest = client.get("/api/media/videos", params={"channel": "heroes", "size": 1}).json()["data"]["records"][0]
+    video = records(f"/api/media/videos/{newest['id']}")[0]
+    assert video["title"] == newest["data"]["title"] and video["video"]
+    hero_id = video["hero"][0]["hero_id"]
+    assert any(v["id"] == newest["id"] for v in client.get("/api/media/videos", params={"hero": hero_id, "size": 20}).json()["data"]["records"])
+    assert client.get("/api/media/videos/999999999").status_code == 404
+
+
+@pytest.mark.parametrize("channel", ["new", "illustration", "design", "comics", "fun-corner"])
+def test_fan_art_channels_list_pictures(channel: str) -> None:
+    posts = records("/api/media/fan-art", channel=channel, size=5)
+    assert all(post["title"] and post["images"] and "body" not in post for post in posts)
+    assert all(image["url"].startswith("https://wsrv.nl/") for post in posts for image in post["images"])
+
+
+def test_banners_open_posts_the_api_answers() -> None:
+    banners = records("/api/media/banners")
+    assert all(banner["picture"] and banner["url"] for banner in banners)
+    for banner in banners:
+        if banner["target"]:
+            assert client.get(banner["target"]["path"]).status_code == 200
+
+
 # ---------------------------------------------------------------- lore
 def lore(path: str, **params: Any) -> Any:
     response = client.get(path, params=params)

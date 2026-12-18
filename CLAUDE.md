@@ -207,6 +207,16 @@ LIVE_UPSTREAM=1 pytest tests/test_live_upstream.py
    (they need a game account), the retired comic reader, and the language endpoint (it returns the caller's IP data).
    The service is imported on first use to keep it out of the Worker snapshot.
 
+12. **Media** (`/api/media/videos`, `/videos/{id}`, `/fan-art`, `/fan-art/{id}`, `/banners`, `services/media.py`): the official
+   site's video page, fan art page and home page carousel, all from the news source (`fetch_feed`/`fetch_post` in
+   `services/news.py` are shared). Their channel ids and the banner object are tokens in `UpstreamProvider`
+   (`video_channel_*`, `fan_art_channel_*`, `banner_object`), so docs examples must not repeat them (a banner's `url`
+   carries a `channelid`). A video's `hero` list holds the hero's record id in the hero list, not its game id:
+   `hero_record_id` looks it up for the `hero` filter. Fan art `body` is only `<img>` tags, answered as `images`
+   (`url`, `width`, `height` from the sizing query, which is stripped); those pictures have no file extension, so they
+   are proxied with `wsrv_url(..., image=True)`. Fan art posts carry no date, so their sort is `latest`/`popular` only.
+   Banners add `target` (`/api/media/videos/{id}` or `/api/news/{id}`) when the link names a post.
+
 ## Adding or changing an MPL league (esports scrapers)
 
 Four leagues today: Indonesia (`id`), the Philippines (`ph`), Malaysia (`my`) and Cambodia (`kh`). Rules for any league:

@@ -87,6 +87,30 @@ class NewsChannelEnum(str, Enum):
     BULLETIN = "bulletin"
 
 
+class VideoChannelEnum(str, Enum):
+    '''Channels of the official site's video page.'''
+    FOR_YOU = "for-you"
+    HOT = "hot"
+    HEROES = "heroes"
+    PATCH = "patch"
+    SKINS = "skins"
+
+
+class FanArtChannelEnum(str, Enum):
+    '''Channels of the official site's fan art page.'''
+    NEW = "new"
+    ILLUSTRATION = "illustration"
+    DESIGN = "design"
+    COMICS = "comics"
+    FUN_CORNER = "fun-corner"
+
+
+class FanArtSortEnum(str, Enum):
+    '''Order of a fan art list (its posts carry no date, so there is no oldest-first).'''
+    LATEST = "latest"
+    POPULAR = "popular"
+
+
 class LoreLanguageEnum(str, Enum):
     '''Languages the lore site is written in (it shows anything else in English).'''
     ENGLISH = "en"

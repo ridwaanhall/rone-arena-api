@@ -20,6 +20,18 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.12.0",
+        "date": "2026-12-18",
+        "summary": "Official videos, fan art and the game's home page banners are now available.",
+        "new": [
+            "Browse the game's official videos: trailers, hero spotlights, patch previews and skin showcases.",
+            "Find the videos about any hero, or search videos by title.",
+            "Browse fan art shared on the game's official site: illustrations, hero designs, comics and fun posts.",
+            "Open any fan art post with all its pictures at full size and the artist's credit.",
+            "See the banners on the game's home page right now, each linked to its video or news post.",
+        ],
+    },
+    {
         "version": "1.11.1",
         "date": "2026-12-18",
         "summary": "Hero stories and lore comics now read cleanly, with their pictures in place.",
