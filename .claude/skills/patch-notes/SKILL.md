@@ -1,9 +1,13 @@
 ---
 name: patch-notes
-description: Write the plain-language patch notes entry for a Rone Arena release (the /whats-new page and the GitHub Release body). Use when releasing, after bumping the version, or when the user asks to add or update patch notes.
+description: Write the plain-language patch notes entry for a Rone Arena release (the /whats-new page and the GitHub Release body). Use only right before merging to main, together with the version bump, or when the user asks to add or update patch notes. Never during work in progress.
 ---
 
 # Write patch notes
+
+> **Notice: only right before a merge to `main`**, together with the version bump (`bump-version`), as part of the
+> last commit before the merge. Do not add patch notes while work is in progress on a branch. One entry covers
+> everything the branch ships since the last release.
 
 Patch notes live in `src/app/web/patch_notes.py` (`PATCH_NOTES`, newest first). They are shown on `/whats-new` and the
 release workflow publishes them as the GitHub Release body (`.github/scripts/release_notes.py`).
