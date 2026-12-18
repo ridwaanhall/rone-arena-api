@@ -20,6 +20,24 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.13.0",
+        "date": "2026-12-18",
+        "summary": "Read every patch change by change, search everything at once, and follow updates in a feed reader.",
+        "new": [
+            "Read any patch's changes hero by hero, each marked as a buff, nerf, adjustment, new hero or revamp.",
+            "See the old and new numbers side by side for every change in a patch.",
+            "Pick a hero and see only what changed for them in a patch.",
+            "Search heroes, items, battle spells, emblems, news and videos from one search box.",
+            "Follow news, videos, fan art, lore and patch notes in any feed reader or chat bot (RSS and Atom).",
+            "Hear each hero's voice line, with its quote as text.",
+        ],
+        "removed": [
+            "Breaking change for apps: answers no longer include the game source's internal ids and staff fields.",
+            "Breaking change for apps: channels now come as a name and title instead of the source's numbers.",
+            "Banner links no longer carry the source's channel number; use each banner's own link instead.",
+        ],
+    },
+    {
         "version": "1.12.0",
         "date": "2026-12-18",
         "summary": "Official videos, fan art and the game's home page banners are now available.",
