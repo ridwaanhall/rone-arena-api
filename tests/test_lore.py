@@ -177,6 +177,46 @@ def test_images_get_https_lose_the_sizing_query_and_go_through_the_proxy() -> No
     assert lore.media("//audio.test/a.mp3?x=1") == "https://audio.test/a.mp3"
 
 
+def test_editor_html_in_a_text_becomes_plain_text_with_its_pictures_as_image_blocks() -> None:
+    # As in Novaria's story (Dec 2026): italics with inline styles, an <img> inside a paragraph, entities.
+    raw = (
+        'She woke up.\n \n<i style="font-style: italic;">The star</i> shone &amp; faded.'
+        f'<img src="{IMG}">After&nbsp;that<br/>she knew.<p>One</p><p>Two</p><script>x()</script>'
+    )
+    assert lore.content_blocks([{"type": "text", "content": raw}]) == [
+        {"type": "text", "text": "She woke up.\n\nThe star shone & faded."},
+        {"type": "image", "image": IMG_URL},
+        {"type": "text", "text": "After that\nshe knew.One\nTwo"},
+    ]
+    assert lore.plain_text("<b>Blade</b> of Roses") == "Blade of Roses"
+    assert lore.plain_text("2 < 3 and 3 > 2") == "2 < 3 and 3 > 2"
+    assert lore.plain_text("<i></i>") is None
+    assert lore.text_blocks("<img src=\"\"><img alt=x>") == []
+    # The editor's backwards break and extra slashes (Forsaken Light, collection 228).
+    assert lore.plain_text("One</br>Two") == "One\nTwo"
+    assert lore.text_blocks('<img src="//////images.test/web/admin/image/abc.jpg?w=1">') == [{"type": "image", "image": IMG_URL}]
+
+
+def test_no_answer_carries_html(site: LoreSite) -> None:
+    site.answers["/getData"] = _with_html(copy.deepcopy(STORY))
+    data = client.get("/api/lore/heroes/Lancelot").json()["data"]
+    text = json.dumps(data)
+    assert "<i" not in text and "<img" not in text and "<b>" not in text and "&amp;" not in text and "<p>" not in text
+    assert data["title"] == "Blade of Roses"
+    assert data["content"] == [{"type": "text", "text": "Thorns & roses"}, {"type": "image", "image": IMG_URL}]
+    assert data["chapters"][0]["content"] == [{"type": "text", "text": "First text"}]
+
+
+def _with_html(story: dict[str, Any]) -> dict[str, Any]:
+    page = json.loads(story["data"]["pageData"])
+    page["hero"]["content"] = [{"type": "text", "content": f'<i style="x">Thorns</i> &amp; roses<img src="{IMG}">'}]
+    page["hero"]["title"] = "Blade <b>of</b> Roses"
+    page["slide"]["desc"] = ["<p>First&nbsp;text</p>", "Second text"]
+    page["slide"]["data"] = []
+    story["data"]["pageData"] = json.dumps(page)
+    return story
+
+
 def test_a_missing_hero_is_a_private_404(site: LoreSite) -> None:
     site.answers["/getData"] = {"status": "error", "code": 404, "message": "not found"}
 
