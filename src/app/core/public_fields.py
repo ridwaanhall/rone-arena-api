@@ -85,30 +85,33 @@ def _public_channel(channel: Any) -> Any:
     return {"key": channel_key(channel), "title": channel.get("title")}
 
 
-def public_json(data: Any) -> Any:
-    """A copy of ``data`` without the source's internal fields, with channels named our way."""
+def public_json(data: Any, *, channels: bool = True) -> Any:
+    """A copy of ``data`` without the source's internal fields, with channels named our way (unless ``channels`` is
+    False: naming them decrypts the channel tokens, which loads cryptography)."""
     if isinstance(data, list):
-        return [public_json(item) for item in data]
+        return [public_json(item, channels=channels) for item in data]
     if isinstance(data, dict):
         cleaned: dict[str, Any] = {}
         for key, value in data.items():
             if key in INTERNAL_FIELDS:
                 continue
-            if key == "channel" and isinstance(value, list):
+            if channels and key == "channel" and isinstance(value, list):
                 cleaned[key] = [_public_channel(item) for item in value]
             else:
-                cleaned[key] = public_json(value)
+                cleaned[key] = public_json(value, channels=channels)
         return cleaned
     return data
 
 
 def public_examples(schema: Any) -> Any:
-    """Clean every ``example``/``examples`` value of an OpenAPI schema, leaving the schema itself alone."""
+    """Drop the internal fields from every ``example``/``examples`` value of an OpenAPI schema, leaving the schema
+    itself alone. Examples write channels as ``{key, title}`` already: the schema is built in `warm()`, inside the
+    Worker's startup snapshot, where decrypting the channel tokens would load cryptography (0.8 MB)."""
     if isinstance(schema, list):
         return [public_examples(item) for item in schema]
     if isinstance(schema, dict):
         return {
-            key: public_json(value) if key in ("example", "examples") else public_examples(value)
+            key: public_json(value, channels=False) if key in ("example", "examples") else public_examples(value)
             for key, value in schema.items()
         }
     return schema

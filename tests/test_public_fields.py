@@ -115,3 +115,31 @@ def test_banner_links_drop_the_channel_id() -> None:
     assert official_link(url) == "https://www.example.test/video/detail?videoid=456"
     assert official_link("https://www.example.test/news?newsid=1") == "https://www.example.test/news?newsid=1"
     assert official_link(None) is None
+
+
+def test_examples_never_decrypt_the_channel_tokens(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The OpenAPI schema is built inside the Worker's startup snapshot: naming channels there loads cryptography."""
+    def refuse() -> dict[int, str]:
+        raise AssertionError("examples must not decrypt channel tokens")
+
+    monkeypatch.setattr(public_fields, "_channel_keys", refuse)
+    example = {"example": {"channel": [{"key": "wallpapers", "title": "Wallpaper"}], "_id": "x"}}
+    assert public_examples(example) == {"example": {"channel": [{"key": "wallpapers", "title": "Wallpaper"}]}}
+
+
+def test_openapi_example_channels_are_written_our_way() -> None:
+    channels: list[Any] = []
+
+    def collect(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "channel" and isinstance(value, list):
+                    channels.extend(item for item in value if isinstance(item, dict))
+                collect(value)
+        elif isinstance(node, list):
+            for item in node:
+                collect(item)
+
+    collect(client.get("/api/openapi.json").json()["paths"])
+    assert channels
+    assert all(set(channel) == {"key", "title"} for channel in channels)
