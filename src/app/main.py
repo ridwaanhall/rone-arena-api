@@ -13,6 +13,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.core.cache_headers import PublicCacheHeaders
 from app.core.config import DEBUG, IS_AVAILABLE, PROJECT_VERSION
 from app.core.images import wsrv_json
+from app.core.public_fields import public_examples
 from app.core.paths import PUBLIC_DIR
 
 from app.api.dependencies import service_unavailable_error
@@ -278,7 +279,8 @@ def custom_openapi() -> dict[str, object]:
     _inline_enum_defaults_in_parameters(openapi_schema)
     _normalize_component_schema_examples(openapi_schema)
     # Examples hold literal upstream image URLs; show them as the API now returns them.
-    schema = wsrv_json(openapi_schema)
+    # They also show the source's internal fields, which answers no longer carry (`core/public_fields.py`).
+    schema = public_examples(wsrv_json(openapi_schema))
     app.openapi_schema = schema
     return schema
 

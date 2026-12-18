@@ -109,7 +109,7 @@ _SEARCH = Query(
         "    - **data.title**: Video title.\n"
         "    - **data.cover**: Cover image URL.\n"
         "    - **data.start_time**: Publication time (Unix milliseconds).\n"
-        "    - **data.channel**: Channels the video appears in.\n"
+        "    - **data.channel**: Channels the video appears in, each as `key` (the value the `channel` filter takes) and `title`.\n"
         "    - **data.tag**: Tags of the video (ID and name).\n"
         "    - **dynamic.views**: View count.\n"
         "- **total**: Number of videos that match.\n\n"
@@ -213,7 +213,7 @@ _FAN_ART_SHAPE = (
     "    - **data.images**: The pictures, each with **url**, **width** and **height** (in pixels, when the site gives them).\n"
     "    - **data.cover**: Thumbnail URL.\n"
     "    - **data.author**: Account that posted it, with its avatar.\n"
-    "    - **data.channel**: Channels the post appears in.\n"
+    "    - **data.channel**: Channels the post appears in, each as `key` (the value the `channel` filter takes) and `title`.\n"
     "    - **dynamic.views**: View count.\n"
 )
 

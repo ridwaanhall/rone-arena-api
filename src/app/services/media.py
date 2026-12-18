@@ -15,7 +15,7 @@ from __future__ import annotations
 import html
 import re
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
 
 from app.core.enums import (
     FanArtChannelEnum,
@@ -252,6 +252,15 @@ def banner_target(url: Any) -> dict[str, Any] | None:
     return None
 
 
+def official_link(url: Any) -> Any:
+    """A banner's link to the official site without the channel id it carries (the page opens the same without it)."""
+    if not isinstance(url, str) or "channelid=" not in url:
+        return url
+    parts = urlsplit(url)
+    query = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True) if key.lower() != "channelid"]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
 def fetch_banners(lang: str) -> Any:
     """The home page carousel in the site's own order, each banner with the post it opens."""
     payload = build_query(
@@ -272,5 +281,6 @@ def fetch_banners(lang: str) -> Any:
         if not isinstance(record, dict):
             continue
         record_data = record.get("data") if isinstance(record.get("data"), dict) else {}
-        shaped.append({**record, "data": {**record_data, "target": banner_target(record_data.get("url"))}})
+        url = record_data.get("url")
+        shaped.append({**record, "data": {**record_data, "url": official_link(url), "target": banner_target(url)}})
     return {**answer, "data": {**data, "records": shaped}}

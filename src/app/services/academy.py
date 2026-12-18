@@ -5,6 +5,7 @@ from typing import Any
 from app.core import config
 from app.core.exceptions import AppError
 from app.core.http import UpstreamHeaderBuilder, request_json
+from app.core.public_fields import public_json
 from app.core.security import BasePathProvider, UpstreamProvider
 from app.core.upstream_cache import upstream_cache
 from app.services.source import post_source
@@ -56,6 +57,6 @@ def fetch_ratings(lang: str, subject: str | None = None) -> Any:
                 message="Hero ratings are not available from the game's server right now.",
                 details={"upstream_code": answer.get("code"), "upstream_message": answer.get("message")},
             )
-        return answer
+        return public_json(answer)
 
     return upstream_cache.get(("ratings", base_path, subject, lang), load)

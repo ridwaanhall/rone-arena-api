@@ -21,7 +21,7 @@ router = APIRouter(
 )
 
 _EXAMPLE_TAGS = [
-    {"_object": 2677469, "id": 2694030, "parent": {"_object": 2677469, "id": 2692461, "title": "tag"}, "title": "Patch"},
+    {"id": 2694030, "parent": {"id": 2692461, "title": "tag"}, "title": "Patch"},
 ]
 _EXAMPLE_COVER = "https://akmweb.youngjoygame.com/web/gms/image/f5f8e6c24c3dd560836df725b08cf05f.jpg"
 
@@ -51,7 +51,7 @@ _EXAMPLE_COVER = "https://akmweb.youngjoygame.com/web/gms/image/f5f8e6c24c3dd560
         "    - **data.kind**: `article` or `video`.\n"
         "    - **data.cover**: Cover image URL.\n"
         "    - **data.start_time**: Publication time (Unix milliseconds).\n"
-        "    - **data.channel**: Channels the post appears in.\n"
+        "    - **data.channel**: Channels the post appears in, each as `key` (the value the `channel` filter takes) and `title`.\n"
         "    - **data.tag**: Tags of the post (ID and name).\n"
         "    - **dynamic.views**: View count.\n"
         "- **total**: Number of posts that match.\n\n"

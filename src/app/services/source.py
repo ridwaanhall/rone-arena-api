@@ -13,6 +13,7 @@ from typing import Any
 from app.core import config
 from app.core.game_text import clean_game_json
 from app.core.http import UpstreamHeaderBuilder, request_json
+from app.core.public_fields import public_json
 from app.core.upstream_cache import upstream_cache
 from app.utils.client_ip import get_bound_client_ip
 
@@ -61,8 +62,9 @@ def post_source(base_path: str, source_id: str, payload: dict[str, Any], lang: s
 
     def load() -> Any:
         headers = UpstreamHeaderBuilder.get_academy_header(lang, client_ip=get_bound_client_ip())
-        # The game's texts sometimes arrive with run-time placeholders it never filled in (`core/game_text.py`).
-        return clean_game_json(request_json(method="POST", url=url, payload=payload, headers=headers))
+        # The game's texts sometimes arrive with run-time placeholders it never filled in (`core/game_text.py`), and
+        # every record carries the source's own ids and staff fields, which never reach a caller (`core/public_fields.py`).
+        return public_json(clean_game_json(request_json(method="POST", url=url, payload=payload, headers=headers)))
 
     # The answer depends on the source, the query and the language, never on who asks (`core/upstream_cache.py`).
     key = ("source", base_path, source_id, json.dumps(payload, sort_keys=True, separators=(",", ":")), lang)
