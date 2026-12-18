@@ -360,3 +360,37 @@ def test_the_hero_shortcut_finds_the_slug_in_the_hero_data(site: LoreSite, monke
 
     monkeypatch.setattr(heroes, "fetch_hero_post", lambda source, payload, lang: {"code": 0, "data": {"records": [{"data": {}}]}})
     assert client.get("/api/heroes/lancelot/lore").status_code == 404
+
+
+def test_the_voice_line_comes_from_the_lore_page(monkeypatch) -> None:
+    from app.api.routers import heroes
+
+    monkeypatch.setattr(heroes, "require_hero_id", lambda identifier, lang: 17)
+    story = {
+        "code": 0,
+        "data": {
+            "name": "FANNY",
+            "title": "BLADE DANCER",
+            "quote": "Sir, what's your command?",
+            "voice": "https://audio.test/voice/fanny.mp3",
+            "url": "https://lore.test/hero/Fanny",
+        },
+    }
+    monkeypatch.setattr(heroes, "hero_lore", lambda identifier, lang: story)
+
+    data = client.get("/api/heroes/fanny/voice").json()["data"]
+
+    assert data == {
+        "hero_id": 17,
+        "name": "Fanny",
+        "title": "Blade Dancer",
+        "quote": "Sir, what's your command?",
+        "audio": "https://audio.test/voice/fanny.mp3",
+        "audio_format": "mp3",
+        "lore": "/api/heroes/17/lore",
+        "url": "https://lore.test/hero/Fanny",
+    }
+
+    monkeypatch.setattr(heroes, "hero_lore", lambda identifier, lang: {"code": 0, "data": {**story["data"], "voice": ""}})
+    silent = client.get("/api/heroes/fanny/voice").json()["data"]
+    assert silent["audio"] is None and silent["audio_format"] is None

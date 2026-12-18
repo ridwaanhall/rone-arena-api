@@ -303,31 +303,19 @@ def hero_rank(
         "                - **name**: Hero name.\n"
         "                - **smallmap**: Hero smallmap image URL.\n"
         "                - **roadsort**: Array of lane metadata objects:\n"
-        "                    - **_id**: Unique identifier.\n"
-        "                    - **caption**: Lane caption (localized).\n"
-        "                    - **configId**: Configuration ID.\n"
         "                    - **createdAt**: Creation timestamp.\n"
-        "                    - **createdUser**: Creator username.\n"
         "                    - **data**:\n"
-        "                        - **_object**: Object reference ID.\n"
         "                        - **road_sort_icon**: Lane icon URL.\n"
         "                        - **road_sort_id**: Lane ID.\n"
         "                        - **road_sort_title**: Lane title (e.g., Roam).\n"
         "                    - **updatedAt**: Last update timestamp.\n"
-        "                    - **updatedUser**: Last updater username.\n"
         "                - **sortid**: Array of role metadata objects:\n"
-        "                    - **_id**: Unique identifier.\n"
-        "                    - **caption**: Role caption (localized).\n"
-        "                    - **configId**: Configuration ID.\n"
         "                    - **createdAt**: Creation timestamp.\n"
-        "                    - **createdUser**: Creator username.\n"
         "                    - **data**:\n"
-        "                        - **_object**: Object reference ID.\n"
         "                        - **sort_icon**: Role icon URL.\n"
         "                        - **sort_id**: Role ID.\n"
         "                        - **sort_title**: Role title (e.g., Support).\n"
         "                    - **updatedAt**: Last update timestamp.\n"
-        "                    - **updatedUser**: Last updater username.\n"
         "        - **hero_id**: Unique hero identifier.\n"
         "        - **relation**:\n"
         "            - **assist**:\n"
@@ -496,7 +484,6 @@ def hero_position(
         "The response includes wallpaper details:\n"
         "- **records**: Array of wallpaper entries, each containing:\n"
         "    - **id**: Wallpaper record ID.\n"
-        "    - **caption**: Internal wallpaper caption.\n"
         "    - **data**:\n"
         "        - **heroid**: Array of hero IDs shown in the wallpaper. Absent on event artwork without a hero.\n"
         "        - **pictures**: Array of image variants, each with **resolution**, **url**, and **md5**. "
@@ -529,15 +516,7 @@ def hero_position(
                                     "createdUser": "keiralin",
                                     "data": {
                                         "_object": 1000038,
-                                        "channel": [
-                                            {
-                                                "_object": 1000042,
-                                                "id": 1000024,
-                                                "parent": {"_object": 1000042, "id": 3255311},
-                                                "sort": 1,
-                                                "title": "Wallpaper"
-                                            }
-                                        ],
+                                        "channel": [{"key": "wallpapers", "title": "Wallpaper"}],
                                         "heroid": [111, 59],
                                         "pictures": [
                                             {
@@ -616,11 +595,7 @@ def wallpapers(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero details:\n"
         "- **records**: Array of hero entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **caption**: Caption or localized label.\n"
-        "    - **configId**: Configuration ID.\n"
         "    - **createdAt**: Creation timestamp.\n"
-        "    - **createdUser**: Creator username.\n"
         "    - **data**:\n"
         "        - **head**: Hero portrait image URL.\n"
         "        - **head_big**: Larger hero portrait image URL.\n"
@@ -907,6 +882,83 @@ def hero_lore(
     return fetch_story_for_hero(detail, hero_identifier, lang)
 
 
+_VOICE_EXAMPLE = {
+    "code": 0,
+    "message": "OK",
+    "data": {
+        "hero_id": 17,
+        "name": "Fanny",
+        "title": "Blade Dancer",
+        "quote": "Sir, what's your command?",
+        "audio": "https://audio.example.test/fanny.mp3",
+        "audio_format": "mp3",
+        "lore": "/api/heroes/17/lore",
+        "url": "https://play.mobilelegends.com/lore/hero/Fanny",
+    },
+}
+
+
+@router.get(
+    path="/heroes/{hero_identifier}/voice",
+    name="api.heroes.hero_voice",
+    summary="Hero voice line",
+    description=(
+        "Get a hero's voice line from the game's lore site: the line as text and a link to its recording.\n\n"
+        "Path parameters:\n"
+        "- **hero_identifier**: Hero identifier as numeric hero ID or hero name. Accepts values like `1`, `Miya` or `luoyi`.\n\n"
+        "Query parameters:\n"
+        "- **lang**: Language of the line: `en` (default), `id`, `ms` (Malay), `pt` (Portuguese) or `es`. The recording "
+        "is the same in every language, and some lines are only written in English.\n\n"
+        "The response includes:\n"
+        "- **hero_id**, **name** and **title**: The hero, as the lore site names them.\n"
+        "- **quote**: The voice line as text.\n"
+        "- **audio**: Link to the recording (`null` when the hero has none), and **audio_format**.\n"
+        "- **lore**: The hero's full story in this API, and **url**: the story on the lore site.\n\n"
+        "A hero without a story page answers 404 `LORE_NOT_FOUND`.\n\n"
+        "This endpoint is useful for:\n"
+        "- Playing a hero's line on a hero page or in a quiz."
+    ),
+    responses={
+        200: {"description": "Successful Response", "content": {"application/json": {"example": _VOICE_EXAMPLE}}},
+        404: {
+            "description": "No story for this hero",
+            "content": {"application/json": {"example": {"status": "error", "code": "LORE_NOT_FOUND", "message": "A story for hero '130' was not found in the lore.", "timestamp": "2026-12-17T00:00:00Z"}}},
+        },
+    },
+)
+def hero_voice(
+    hero_identifier: HeroIdentifier,
+    lang: Annotated[
+        LoreLanguageEnum,
+        Query(title="Language", description="Language of the line: `en`, `id`, `ms` (Malay), `pt` or `es`."),
+    ] = LoreLanguageEnum.ENGLISH,
+) -> object:
+    hero_id = require_hero_id(hero_identifier, LanguageEnum.ENGLISH.value)
+    story = hero_lore(hero_identifier, lang)
+    data = story.get("data") if isinstance(story, dict) else None
+    if not isinstance(data, dict):
+        return story
+    audio = data.get("voice") if isinstance(data.get("voice"), str) and data.get("voice") else None
+    extension = audio.rsplit(".", 1)[-1].split("?", 1)[0].lower() if audio and "." in audio.rsplit("/", 1)[-1] else None
+    name = data.get("name")
+    title = data.get("title")
+    return {
+        "code": 0,
+        "message": "OK",
+        "data": {
+            "hero_id": hero_id,
+            # The lore site writes names and titles in capitals ("FANNY", "BLADE DANCER").
+            "name": name.title() if isinstance(name, str) and name.isupper() else name,
+            "title": title.title() if isinstance(title, str) and title.isupper() else title,
+            "quote": data.get("quote"),
+            "audio": audio,
+            "audio_format": extension if extension and extension.isalnum() and len(extension) <= 4 else None,
+            "lore": f"/api/heroes/{hero_id}/lore",
+            "url": data.get("url"),
+        },
+    }
+
+
 @router.get(
     path="/heroes/{hero_identifier}/stats",
     name="api.heroes.hero_detail_stats",
@@ -924,9 +976,6 @@ def hero_lore(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero statistics:\n"
         "- **records**: Array of hero entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **main_hero**:\n"
         "            - **data**:\n"
@@ -1085,11 +1134,7 @@ def hero_detail_stats(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero skill combo details:\n"
         "- **records**: Array of combo entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **caption**: Caption or localized label (e.g., laning, teamfight).\n"
-        "    - **configId**: Configuration ID.\n"
         "    - **createdAt**: Creation timestamp.\n"
-        "    - **createdUser**: Creator username.\n"
         "    - **data**:\n"
         "        - **hero_id**: Hero ID.\n"
         "        - **title**: Combo title (e.g., 'TEAMFIGHT COMBOS').\n"
@@ -1098,9 +1143,7 @@ def hero_detail_stats(
         "        - **skill_id**: Array of skills in recommended sequence, each containing:\n"
         "            - **skillid**: Skill ID.\n"
         "            - **skillicon**: Skill icon URL.\n"
-        "            - **_id**, **_createdAt**, **_updatedAt**: Metadata fields.\n"
-        "    - **updatedAt**: Last update timestamp.\n"
-        "    - **updatedUser**: Last updater username.\n\n"
+        "    - **updatedAt**: Last update timestamp.\n\n"
         "This endpoint is useful for:\n"
         "- Guiding players on optimal skill usage patterns.\n"
         "- Teaching effective combos for laning and teamfight scenarios.\n"
@@ -1185,11 +1228,7 @@ def hero_skill_combo(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero wallpaper details:\n"
         "- **records**: Array of wallpaper entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **caption**: Internal wallpaper caption.\n"
-        "    - **configId**: Configuration ID.\n"
         "    - **createdAt**: Creation timestamp.\n"
-        "    - **createdUser**: Creator username.\n"
         "    - **data**:\n"
         "        - **heroid**: Array of hero IDs shown in the wallpaper (all heroes for event artwork).\n"
         "        - **pictures**: Array of image variants, each with **resolution**, **url**, and **md5**. "
@@ -1198,7 +1237,6 @@ def hero_skill_combo(
         "        - **channel**: Wallpaper channel metadata.\n"
         "        - **update_time**: Last content update time.\n"
         "    - **updatedAt**: Last update timestamp.\n"
-        "    - **updatedUser**: Last updater username.\n"
         "- **total**: Total number of matching wallpapers.\n\n"
         "This endpoint is useful for:\n"
         "- Building hero galleries and fan sites.\n"
@@ -1223,15 +1261,7 @@ def hero_skill_combo(
                                     "createdUser": "v_zhoujie",
                                     "data": {
                                         "_object": 1000038,
-                                        "channel": [
-                                            {
-                                                "_object": 1000042,
-                                                "id": 1000024,
-                                                "parent": {"_object": 1000042, "id": 3255311},
-                                                "sort": 1,
-                                                "title": "Wallpaper"
-                                            }
-                                        ],
+                                        "channel": [{"key": "wallpapers", "title": "Wallpaper"}],
                                         "heroid": [133],
                                         "pictures": [
                                             {
@@ -1310,9 +1340,6 @@ def hero_wallpapers(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero rate trend data:\n"
         "- **records**: Array of hero entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **main_heroid**: Hero ID.\n"
         "        - **bigrank**: Rank tier identifier.\n"
@@ -1491,9 +1518,6 @@ def hero_relation(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero counter data:\n"
         "- **records**: Array of hero entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **main_hero**:\n"
         "            - **data**:\n"
@@ -1654,9 +1678,6 @@ def hero_counter(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero compatibility data:\n"
         "- **records**: Array of hero entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **main_hero**:\n"
         "            - **data**:\n"
