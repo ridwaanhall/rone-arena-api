@@ -30,7 +30,7 @@ from app.web.showcase import SHOWCASE, SUBMIT_URL
 
 SUMMARY = (
     "Free, unofficial REST API for Mobile Legends: Bang Bang game data: heroes, win rates, "
-    "builds, counters, academy guides, official news and patch notes, hero lore and comics, player records, pro league results and team "
+    "builds, counters, academy guides, official news and patch notes, videos and fan art, hero lore and comics, player records, pro league results and team "
     "rosters, returned as JSON, "
     "with interactive web docs."
 )
@@ -50,6 +50,7 @@ KEY_FACTS: list[str] = [
     "obtained by `POST /api/user/auth/send-vc` (a code sent to the player's in-game mail) then `POST /api/user/auth/login`.",
     "Heroes are addressed by numeric ID or by name (`hero_identifier`, for example `1` or `miya`).",
     "Lore endpoints (`/api/lore/...`) take `lang` = `en`, `id`, `ms`, `pt` or `es` only; their items carry a `detail` path to the next endpoint, and their lists have `has_more` instead of a total.",
+    "Fan art (`/api/media/fan-art`) belongs to the players who made it: show the artist credit in its title next to the picture.",
     "Image URLs in responses go through the wsrv.nl image proxy.",
     "A 503 response means maintenance or high traffic; read `alternative_endpoint` in the body for a fallback host.",
     "A 503 `UPSTREAM_UNAVAILABLE` means the game service itself refuses that data (the deprecated hero ratings, offline since Dec 2026); the other host will say the same.",
@@ -58,7 +59,7 @@ KEY_FACTS: list[str] = [
     "A 429 `UPSTREAM_RATE_LIMITED` means the game service is throttling; back off for a few minutes instead of retrying in parallel.",
     "Use is free and not for profit: personal projects, community tools and an individual's own stream are fine; selling, ads in apps or sites, paid tournaments, sponsored or company shows and trading need written permission from RoneAI (hello@rone.dev) until paid plans open in 2027. Show a visible credit: \"Data from Rone Arena API (https://arena.rone.dev). Game data © Moonton.\" Full rules: HOSTED_API_TERMS.md in the repository.",
     "Public hero, academy and esports answers carry an `ETag`. Send it back as `If-None-Match` to get `304 Not Modified` with no body when nothing changed.",
-    "Hero, academy, news and lore answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
+    "Hero, academy, news, media and lore answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
     "If one host answers 5xx or times out, call the other: both run the same code and data.",
     "The full machine-readable schema is the OpenAPI document at `{openapi}`.",
     "Any page of the website also answers markdown at its own URL when asked with `Accept: text/markdown`.",

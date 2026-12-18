@@ -12,8 +12,11 @@ IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".bmp", "
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
-def wsrv_url(url: str) -> str:
+def wsrv_url(url: str, *, image: bool = False) -> str:
     """Proxy an absolute image URL through wsrv.nl; anything else is returned unchanged.
+
+    An image is recognised by its file extension; ``image=True`` says the caller knows the URL is one even without it
+    (the fan art pictures are served as ``.../image_<hash>``).
 
     Already-proxied URLs and local hosts (which the proxy could not reach) are skipped,
     so the rewrite is idempotent. SVGs are proxied too; the proxy serves them rasterised.
@@ -27,7 +30,7 @@ def wsrv_url(url: str) -> str:
     host = (parts.hostname or "").lower()
     if host == WSRV_HOST or host in _LOCAL_HOSTS or host.endswith(".localhost"):
         return url
-    if not parts.path.lower().endswith(IMAGE_EXTENSIONS):
+    if not image and not parts.path.lower().endswith(IMAGE_EXTENSIONS):
         return url
     return f"https://{WSRV_HOST}/?url={quote(url, safe='')}"
 
