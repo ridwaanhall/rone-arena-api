@@ -119,3 +119,14 @@ def test_private_errors_and_posts_carry_no_etag() -> None:
     assert "etag" not in client.get("/api/heroes/rank", headers={"Authorization": "Bearer x"}).headers
     assert "etag" not in client.get("/api/heroes/missing").headers
     assert "etag" not in client.post("/api/esports/id/standings/simulate").headers
+
+
+def test_published_patches_and_hero_patch_history_are_kept_six_hours() -> None:
+    """A published patch never changes, and a hero's history reads every patch (6 to 8 s on a fresh Worker copy), so
+    both are kept 6 hours; the patch list and the latest patch keep 5 minutes so a new patch shows up there first."""
+    from app.core.cache_headers import REFERENCE_MAX_AGE, public_cache_control
+
+    for path in ("/api/patches/2.2.38", "/api/heroes/fanny/patches", "/api/heroes/17/patches/"):
+        assert f"max-age={REFERENCE_MAX_AGE}" in public_cache_control(path), path
+    for path in ("/api/patches", "/api/patches/latest", "/api/heroes/fanny/lore", "/api/heroes/patches"):
+        assert "max-age=300" in public_cache_control(path), path
