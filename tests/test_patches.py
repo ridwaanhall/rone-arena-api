@@ -11,7 +11,7 @@ from app.services.heroes import HeroIndex
 
 client = TestClient(app)
 
-HERO_IDS = {"masha": 47, "dori": 134, "aurora": 23, "zilong": 16, "ixia": 110, "fanny": 17}
+HERO_IDS = {"masha": 47, "dori": 134, "aurora": 23, "zilong": 16, "ixia": 110, "fanny": 17, "chip": 125, "helcurt": 38}
 
 BODY = """
 <p>Patch notes for the next update.</p>
@@ -127,6 +127,56 @@ def test_sub_headings_scopes_and_hero_versions() -> None:
     # Mode balance lines are kept whole: they do not split into one before and after.
     brawl = sections[3]["entries"][0]
     assert brawl["changes"] == [{"text": "Damage Dealt -4%, Damage Taken: +2% >> +4%", "stat": None, "before": None, "after": None}]
+
+
+# Older posts (1.8.56, 1.8.78): every line sits after an empty block, heroes and parts carry no brackets, a hero ends
+# with an unmarked "Others" part, and a revamped hero's skills are plain lines.
+OLD_LAYOUT = "<div></div>".join(f"<div>{line}</div>" for line in (
+    "Revamped Heroes: Shadowbringer - Helcurt",
+    "Hero Feature: A hunter that strikes from the shadows.",
+    "Passive - Shadow of Styx",
+    "Gains a stack when hidden.",
+    "Skill 1 - Hidden Terror",
+    "Hero Adjustments",
+    "Chip (&uarr;)",
+    "Attributes (&uarr;)",
+    "Physical Defense Growth: 4.2 &gt;&gt; 7.2",
+    "Special Skill (&uarr;)",
+    "Cooldown: 40s &gt;&gt; 20s",
+    "Others Removed Chip's Camera Overlay Feature",
+    "The overlay may cause lag, so it is removed for now.",
+    "Fanny (&uarr;)",
+    "Reduced the Energy Cost of some skills.",
+    "Skill 1 - Steel Cable (&uarr;)",
+    "Ultimate (&darr;)",
+    "Remove Effect: Remove debuffs",
+    "Energy Cost: 20 &gt;&gt; 15",
+    "Others",
+    "Adjusted her hitbox.",
+))
+
+
+def test_the_older_layout_keeps_parts_with_their_hero() -> None:
+    sections = patches.parse_patch(f"<h2>Hero Adjustments</h2>{OLD_LAYOUT}", HERO_IDS)["sections"]
+    # The plain "Hero Adjustments" line opens a sub-section; nothing else does ("Others" stays a part).
+    assert [(s["title"], s["group"]) for s in sections] == [("Hero Adjustments", "Hero Adjustments")] * 2
+    (helcurt,), (chip, fanny) = sections[0]["entries"], sections[1]["entries"]
+    assert (helcurt["hero_id"], helcurt["change"]) == (38, "revamp")
+    assert [p["name"] for p in helcurt["parts"]] == ["Passive - Shadow of Styx", "Skill 1 - Hidden Terror"]
+    assert helcurt["parts"][0]["notes"] == ["Gains a stack when hidden."]
+    assert [(p["name"], p["change"]) for p in chip["parts"]] == [("Attributes", "buff"), ("Special Skill", "buff"), ("Others", None)]
+    assert chip["parts"][1]["changes"][0]["after"] == "20s"
+    assert chip["parts"][2]["notes"] == ["Removed Chip's Camera Overlay Feature", "The overlay may cause lag, so it is removed for now."]
+    assert [(p["name"], p["change"]) for p in fanny["parts"]] == [("Skill 1 - Steel Cable", "buff"), ("Ultimate", "nerf"), ("Others", None)]
+    ultimate = fanny["parts"][1]
+    assert ultimate["notes"] == ["Remove Effect: Remove debuffs"] and ultimate["changes"][0]["stat"] == "Energy Cost"
+
+
+def test_an_unknown_marked_name_outside_a_hero_is_not_a_part() -> None:
+    # "Skill 2 (↑)" is only a part while a hero is open; "Others" is only a part of a hero.
+    sections = patches.parse_patch("<h2>System Adjustments</h2><div>Skill 2 (&uarr;)</div><div></div><div>Others</div><div></div><div>Updated the Jungle icon.</div>", HERO_IDS)["sections"]
+    assert all(entry["name"] != "Others" for section in sections for entry in section["entries"])
+    assert sections[-1]["title"] == "Others" and sections[-1]["notes"] == ["Updated the Jungle icon."]
 
 
 def test_each_hero_is_listed_once_preferring_the_regular_game() -> None:

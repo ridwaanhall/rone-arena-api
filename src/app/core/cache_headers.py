@@ -37,6 +37,9 @@ PUBLIC_CACHE_CONTROL = f"public, max-age={PUBLIC_MAX_AGE}, stale-while-revalidat
 # Reference data changes only with a game patch, so it is kept 6 hours (Arena Academy's REFERENCE_TTL does the
 # same): items, emblems, spells, roles, ranks, the hero list and positions. Hero statistics such as
 # /api/heroes/rank change daily and keep the 5 minutes above. Matching is exact: /api/heroes is the list only.
+# A published patch's notes never change, so /api/patches/{version} and a hero's patch history
+# (/api/heroes/{hero}/patches, which reads every patch one after another: 6 to 8 s on a fresh Worker copy) are kept
+# 6 hours too; the patch list and /api/patches/latest keep 5 minutes, so a new patch shows up there first.
 REFERENCE_MAX_AGE = 6 * 3600
 REFERENCE_PATHS = (
     "/api/academy/equipment",
@@ -52,9 +55,16 @@ REFERENCE_CACHE_CONTROL = f"public, max-age={REFERENCE_MAX_AGE}, stale-while-rev
 
 
 def is_reference_path(path: str) -> bool:
-    """Patch-only data: one of REFERENCE_PATHS, or a single rank under /api/academy/ranks/."""
+    """Patch-only data: one of REFERENCE_PATHS, a single rank under /api/academy/ranks/, one patch by version, or a
+    hero's patch history."""
     path = path.rstrip("/") or "/"
-    return path in REFERENCE_PATHS or path.startswith("/api/academy/ranks/")
+    if path in REFERENCE_PATHS or path.startswith("/api/academy/ranks/"):
+        return True
+    parts = path.split("/")
+    # ["", "api", "patches", version] or ["", "api", "heroes", hero, "patches"]
+    if len(parts) == 4 and parts[2] == "patches":
+        return parts[3] != "latest"
+    return len(parts) == 5 and parts[2] == "heroes" and parts[4] == "patches"
 
 
 def public_cache_control(path: str) -> str:

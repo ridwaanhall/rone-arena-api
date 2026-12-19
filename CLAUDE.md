@@ -68,7 +68,7 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
 - **Usage management, not paid plans** (2 Dec 2026; arena-academy#47 and #164 are parked): the Cloudflare rule blocks an
   IP for 10 s once over the limit; callers are asked to send an identifying `User-Agent` (HOSTED_API_TERMS.md). Patch-only
   reference data (`REFERENCE_PATHS` in `core/cache_headers.py`: items, emblems, spells, roles, ranks, `/api/heroes`,
-  `/api/heroes/positions`) is cached 6 h at the edge and in browsers; everything else keeps 5 min. In Cloudflare
+  `/api/heroes/positions`, one patch by version and `/api/heroes/{hero}/patches`, which reads every patch: 6 to 8 s on a fresh Worker copy) is cached 6 h at the edge and in browsers; everything else keeps 5 min (the patch list and `/api/patches/latest` included, so a new patch shows there first). In Cloudflare
   analytics, `504 | earlyHintsCache` rows are Early Hints lookups, not failures callers see (so were the
   `504 | edgeWorkerCacheAPI` rows before 1.9.13 moved the edge cache to Workers Cache).
 
@@ -233,7 +233,9 @@ LIVE_UPSTREAM=1 pytest tests/test_live_upstream.py
    the layout stays a note. Sections: a heading opens one (`group` = itself), a short plain line after an empty block opens a sub-section
    (`group` = the heading); `kind` comes from the group and `scope` is `all`, `mythical-honor` or `mode` (mode `>>` lines stay whole).
    A marked bracketed name ending in a hero ("[Classic Zilong] (↓)") is that hero with a `variant`, never the previous hero's part;
-   some posts drop the brackets ("Zilong (↑)"), read only when the name is a hero. Always the English posts (the Indonesian list
+   some posts drop the brackets ("Zilong (↑)"), read only when the name is a hero. Older posts (1.8.56, 1.8.78) also
+   drop them on parts ("Skill 2 (↑)", read as a part only while a hero is open), end a hero with an unmarked "Others" part,
+   write a revamped hero's skills as plain lines, and put an empty block before every line (so any short line looks like a sub-heading). Always the English posts (the Indonesian list
    holds a user agreement titled with a version; Russian hero names do not match). `/api/heroes/{hero}/patches` reads every
    patch one after another, each parsed once a day. Some posts have no body (`has_text: false`). There is **no skin list**: `hero.data.heroskin` is empty
    for every hero and the official site has no skin data; wallpapers carry only `skin00`-style ids.

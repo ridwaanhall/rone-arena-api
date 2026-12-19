@@ -48,7 +48,10 @@ _TITLE_NUMBER = re.compile(r"^\s*\d+\s*[.)]\s*")
 _LIST_NUMBER = re.compile(r"^\d+\s*[.)]")
 _STAT_VALUE = re.compile(r":\s*[-+(\d]")
 _MARK = re.compile(r"\([↑↓~]\)")
-_ADDED_REMOVED = re.compile(r"^(added|removed|new effect)\s*:", re.IGNORECASE)
+# Older posts (1.8.78) end a hero's changes with an unmarked "Others" part, sometimes with its title on the same line
+# ("Others Removed Chip's Camera Overlay Feature").
+_OTHERS_PART = re.compile(r"^Others?\b\s*(?P<rest>.*)$")
+_ADDED_REMOVED = re.compile(r"^(added|removed?(\s+effect)?|new effect)\s*:", re.IGNORECASE)
 _KINDS = (
     ("designers", re.compile(r"designer")),
     ("mode", re.compile(r"\bmode|brawl|arcade|event mode")),
@@ -254,14 +257,28 @@ def parse_patch(body: str, hero_ids: dict[str, int]) -> dict[str, Any]:
             entry = {"name": name, "change": change, "hero_id": hero_id, "variant": None, "notes": [], "changes": [], "parts": []}
             section["entries"].append(entry)
             continue
+        others = _OTHERS_PART.match(line) if entry is not None and entry["hero_id"] is not None else None
+        if others is not None:
+            # Read before sub-headings: these posts put an empty block before every line, so "Others" would open one.
+            entry["parts"].append({"name": "Others", "change": None, "notes": [others.group("rest")] if others.group("rest") else [], "changes": []})
+            continue
+        if entry is not None and entry["hero_id"] is not None and _PART.match(line) and _is_subheading(line):
+            # An unmarked part of the hero being read ("Passive - Shadow of Styx" under a revamped hero), not a section.
+            entry["parts"].append({"name": line, "change": None, "notes": [], "changes": []})
+            continue
         if was_after_blank and _is_subheading(line) and section_title(line):
             close()
             section, entry = _section(section_title(line), group), None
             continue
         match = _ENTRY.match(line)
         bare = None if match else _BARE_ENTRY.match(line)
-        if bare is not None and hero_ids.get(normalize_hero_name(bare.group("name").strip())) is not None:
-            match = bare
+        if bare is not None:
+            bare_name = bare.group("name").strip()
+            # A hero, or (older posts) a part of the hero being read: "Skill 2 (↑)", "Skill 1 - Wolf Form (↑)".
+            if hero_ids.get(normalize_hero_name(bare_name)) is not None or (
+                entry is not None and entry["hero_id"] is not None and _PART.match(bare_name) is not None
+            ):
+                match = bare
         if match:
             name, change = match.group("name").strip(), CHANGES.get(match.group("mark") or "")
             hero_id, variant = hero_ids.get(normalize_hero_name(name)), None
