@@ -20,6 +20,19 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.14.1",
+        "date": "2026-12-19",
+        "summary": "Older patch notes read correctly, and a hero's patch history loads faster.",
+        "improved": [
+            "A hero's patch history and each patch's changes load faster after the first visit.",
+        ],
+        "fixed": [
+            "Older patches (such as 1.8.78) no longer put most hero changes under a wrong section.",
+            "Skill changes in older patches now show as their own before and after tables.",
+            "Revamped heroes in older patches keep their skill descriptions together.",
+        ],
+    },
+    {
         "version": "1.14.0",
         "date": "2026-12-18",
         "summary": "Follow one hero through every patch, and read patch notes more accurately.",
