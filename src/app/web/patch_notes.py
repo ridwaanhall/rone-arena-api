@@ -20,6 +20,17 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.14.3",
+        "date": "2026-12-20",
+        "summary": "There will be no paid plans.",
+        "improved": [
+            "Permissions you already have stay valid until withdrawn, with at least 30 days' notice.",
+        ],
+        "removed": [
+            "Paid plans are no longer planned for 2027. Free use stays as it is.",
+        ],
+    },
+    {
         "version": "1.14.2",
         "date": "2026-12-20",
         "summary": "A new community project joins the showcase.",

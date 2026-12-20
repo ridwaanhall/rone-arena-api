@@ -143,8 +143,7 @@ syarat: izin Anda tidak pernah bergantung padanya.
 **Jika ketentuan ini dilanggar**, kami dapat memblokir lalu lintasnya atau meminta
 pemakaian itu dihentikan atau dihapus. Biasanya kami menulis lebih dulu.
 
-**Rencana 2027.** Paket berbayar yang mengizinkan pemakaian komersial direncanakan untuk
-2027. Pemakaian gratis seperti di atas tetap ada. Sebelum batas untuk pemakaian gratis
+**Pemakaian gratis tetap ada** seperti dijelaskan di atas. Sebelum batas untuk pemakaian gratis
 berubah, perubahan itu akan diumumkan lebih dulu di <https://arena.rone.dev/whats-new>.
 
 **Kode sumber berbeda.** Ketentuan ini mengatur layanan yang di-hosting. Kode di repositori

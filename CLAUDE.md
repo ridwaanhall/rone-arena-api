@@ -61,11 +61,11 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   gifts/ads allowed) and donations that only cover costs are fine; selling, ads in apps or sites, paid tournaments,
   sponsored or company shows and trading need written permission (answered within 3 business days, withdrawable with
   30 days' notice); the credit ("Data from Rone Arena API ... Game data © Moonton") is required;
-  commercial use opens with paid plans in 2027 (arena-academy issue #47). Every commercial permission also recommends
+  there are no paid plans (Dec 2026). Every commercial permission also recommends
   supporting the project at `/buckme` (data: `GET /api/buckme`); it is a recommendation, never a condition (Dec 2026). The code stays BSD-3-Clause. When the rule changes, change all of these and the grant email in
   rone-dev's `records/permissions.ts`. rone.dev's terms and FAQ (Dec 2026) state only the general rule and refer to
   `HOSTED_API_TERMS.md` for the details, so they change only if the general rule does.
-- **Usage management, not paid plans** (2 Dec 2026; arena-academy#47 and #164 are parked): the Cloudflare rule blocks an
+- **Usage management, not paid plans** (2 Dec 2026; #164 is closed as not planned): the Cloudflare rule blocks an
   IP for 10 s once over the limit; callers are asked to send an identifying `User-Agent` (HOSTED_API_TERMS.md). Patch-only
   reference data (`REFERENCE_PATHS` in `core/cache_headers.py`: items, emblems, spells, roles, ranks, `/api/heroes`,
   `/api/heroes/positions`, one patch by version and `/api/heroes/{hero}/patches`, which reads every patch: 6 to 8 s on a fresh Worker copy) is cached 6 h at the edge and in browsers; everything else keeps 5 min (the patch list and `/api/patches/latest` included, so a new patch shows there first). In Cloudflare

@@ -146,8 +146,7 @@ condition: your permission never depends on it.
 **If these terms are broken**, we may block the traffic or ask for the use to
 stop or be removed. We usually write first.
 
-**Plans for 2027.** Paid plans that allow commercial use are planned for 2027.
-Free use as described here stays. Before any limit for free use changes, it will
+**Free use stays** as described here. Before any limit for free use changes, it will
 be announced on <https://arena.rone.dev/whats-new> with notice in advance.
 
 **The source code is different.** These terms cover the hosted service. The code
