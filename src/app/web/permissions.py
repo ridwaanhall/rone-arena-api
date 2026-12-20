@@ -42,7 +42,8 @@ STATUSES: dict[str, str] = {
     "Ended": "Stopped by the holder, or not seen within 30 days.",
 }
 
-ENDS_UNTIL_PLANS = "Until paid plans open, with at least 30 days' notice"
+# No end date: it runs until RoneAI withdraws it.
+ENDS_UNTIL_PLANS = "Until withdrawn, with at least 30 days' notice"
 
 # The email a project sends to ask (shown on the page, with a copy button). Every line maps to a field: the public
 # ones go straight into PERMISSIONS, the private ones only into RoneAI's own records.
