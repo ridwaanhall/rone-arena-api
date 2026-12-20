@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.14.2",
+        "date": "2026-12-20",
+        "summary": "A new community project joins the showcase.",
+        "new": [
+            "Meet Dex on the showcase: a free hero stats and builds site in nine languages.",
+        ],
+    },
+    {
         "version": "1.14.1",
         "date": "2026-12-19",
         "summary": "Older patch notes read correctly, and a hero's patch history loads faster.",
