@@ -160,15 +160,15 @@ API_STATUS_MESSAGES: dict[str, dict[str, str | list[str]]] = {
 SUPPORT_STATUS_MESSAGES: dict[str, str] = {
     "maintenance": env_str(
         "SUPPORT_MESSAGE_MAINTENANCE",
-        default="API is under maintenance. Donations help cover hosting and ongoing development.",
+        default="The API is under maintenance. Support pays for the services that keep it running.",
     ),
     "limited": env_str(
         "SUPPORT_MESSAGE_LIMITED",
-        default="API is currently in maintenance mode. Donations help cover hosting and performance scaling.",
+        default="The API is limited because of high traffic. Support pays for the services that keep it running.",
     ),
     "available": env_str(
         "SUPPORT_MESSAGE_AVAILABLE",
-        default="All API endpoints are fully operational. Donations help cover hosting and performance scaling.",
+        default="All API endpoints are fully operational. Support pays for the services that keep it running.",
     ),
 }
 

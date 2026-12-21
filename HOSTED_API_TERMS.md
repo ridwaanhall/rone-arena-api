@@ -141,9 +141,9 @@ if it is not seen within 30 days, the permission ends.
 
 **Please support the project.** Every reply that gives permission for commercial use, such
 as ads, subscriptions, paid tiers, sponsorship or top-up links, also asks you to support
-RoneAI. We recommend a donation through any of the ways on <https://arena.rone.dev/buckme>
+RoneAI. We recommend any of the ways on <https://arena.rone.dev/buckme>
 (the older <https://arena.rone.dev/support> address leads to the same page). An app can read
-the same links and wallets from `GET https://arena.rone.dev/api/buckme`. Support pays for the
+the same links from `GET https://arena.rone.dev/api/buckme`. Support pays for the
 hosting and the time that keep the API free for everyone. It is a recommendation, not a
 condition: your permission never depends on it.
 

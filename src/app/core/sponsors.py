@@ -29,13 +29,13 @@ from typing import Any
 
 # Cheapest first. `places` is None for an unlimited tier; `logo` says whether the tier shows a logo.
 TIERS: list[dict[str, Any]] = [
-    {"key": "supporter", "name": "Supporter", "monthly": 5, "yearly": 50, "places": None, "logo": False, "perk": "Your name on the sponsors page"},
-    {"key": "backer", "name": "Backer", "monthly": 15, "yearly": 150, "places": None, "logo": False, "perk": "Your name and link"},
-    {"key": "app-partner", "name": "App partner", "monthly": 20, "yearly": 200, "places": None, "logo": False, "perk": "Name, link and a showcase badge"},
-    {"key": "bronze", "name": "Bronze", "monthly": 45, "yearly": 450, "places": 10, "logo": True, "perk": "Small logo on the sponsors page"},
-    {"key": "silver", "name": "Silver", "monthly": 110, "yearly": 1100, "places": 5, "logo": True, "perk": "Bronze, plus the footer of both sites"},
-    {"key": "gold", "name": "Gold", "monthly": 220, "yearly": 2200, "places": 3, "logo": True, "perk": "Silver, plus both home pages"},
-    {"key": "title", "name": "Title", "monthly": 450, "yearly": 4500, "places": 1, "logo": True, "perk": "Gold, plus your name under the home page heading"},
+    {"key": "supporter", "name": "Supporter", "monthly": 5, "yearly": 50, "places": None, "logo": False, "perk": "Your name on the support page"},
+    {"key": "backer", "name": "Backer", "monthly": 15, "yearly": 150, "places": None, "logo": False, "perk": "Your name and link on the support page"},
+    {"key": "app-partner", "name": "App partner", "monthly": 20, "yearly": 200, "places": None, "logo": False, "perk": "Your app's name and link on the support page, plus a badge in the API showcase"},
+    {"key": "bronze", "name": "Bronze", "monthly": 45, "yearly": 450, "places": 10, "logo": True, "perk": "Your small logo and link on the support page"},
+    {"key": "silver", "name": "Silver", "monthly": 110, "yearly": 1100, "places": 5, "logo": True, "perk": "A larger logo, plus the footer of both sites and the API docs"},
+    {"key": "gold", "name": "Gold", "monthly": 220, "yearly": 2200, "places": 3, "logo": True, "perk": "Everything in Silver, plus your logo on both home pages"},
+    {"key": "title", "name": "Title", "monthly": 450, "yearly": 4500, "places": 1, "logo": True, "perk": "Everything in Gold, plus your name under the heading of both home pages and the API docs"},
 ]
 TIER_KEYS: tuple[str, ...] = tuple(tier["key"] for tier in TIERS)
 
