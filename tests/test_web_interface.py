@@ -693,8 +693,9 @@ def test_support_data_is_served_once_for_both_sites() -> None:
     assert data["goal"]["now"] == DONATION_NOW and data["goal"]["target"] == DONATION_TARGET
     assert data["goal"]["since"] == DONATION_SINCE and data["goal"]["currency"] == "USD"
     assert [(link["name"], link["url"]) for link in data["links"]] == LINKS
-    # GitHub first; older readers take the first "monthly" link as the main button.
-    assert data["links"][0]["name"] == "GitHub Sponsors" and data["links"][0]["kind"] == "monthly"
+    # The membership page first: it sells the tiers, and older readers take the first "monthly" link as the main button.
+    assert data["links"][0]["name"] == "Buy Me a Coffee" and data["links"][0]["kind"] == "monthly"
+    assert data["links"][0]["url"].endswith("/membership")
     assert {link["name"] for link in data["links"] if link["currency"] == "IDR"} == {"Saweria", "Sociabuzz"}
     assert data["wallets"] == []  # kept empty for older readers
     assert [tier["key"] for tier in data["tiers"]] == [tier["key"] for tier in TIERS]

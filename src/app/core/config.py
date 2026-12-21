@@ -128,8 +128,8 @@ SUPPORT_DETAILS: dict[str, str] = {
         "money pays the services first, then the maintainer, and the rest is saved for RoneAI projects."
     ),
     "github_sponsors": "https://github.com/sponsors/ridwaanhall",
-    "buymeacoffee": "https://buymeacoffee.com/ridwaanhall",
-    "donation_link": "https://github.com/sponsors/ridwaanhall",
+    "buymeacoffee": "https://buymeacoffee.com/ridwaanhall/membership",
+    "donation_link": "https://buymeacoffee.com/ridwaanhall/membership",
 }
 
 # =========================

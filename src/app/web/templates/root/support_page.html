@@ -19,7 +19,7 @@
 	<div class="actions">
 		{% for name, href in usd_links %}
 			{% if loop.first %}
-				<a class="button button--mark" href="{{ href }}" target="_blank" rel="noreferrer noopener"><svg class="support-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg>Sponsor on GitHub</a>
+				<a class="button button--mark" href="{{ href }}" target="_blank" rel="noreferrer noopener"><svg class="support-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg>Become a member</a>
 			{% else %}
 				<a class="button button--line" href="{{ href }}" target="_blank" rel="noreferrer noopener">{{ name }}</a>
 			{% endif %}
@@ -195,7 +195,7 @@
 				</li>
 			{% endfor %}
 		</ul>
-		<p class="quiet tier-note">Yearly is the price of 10 months. For a logo tier, email us before you pay. If we cannot accept a sponsorship, we return your payment minus the platform's fees.</p>
+		<p class="quiet tier-note">{{ where }} For a logo tier, email us before you pay. If we cannot accept a sponsorship, we return your payment minus the platform's fees.</p>
 		{{ sponsor_buttons() }}
 	</div>
 </section>

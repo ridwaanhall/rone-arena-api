@@ -85,7 +85,7 @@ def get_available_endpoints(app, include_methods: set[str] | None = None) -> lis
         "        - **donation_target**: Donation target (the last of the three stages).\n"
         "        - **donation_stages**: The goal's stages, filled in order: services, maintainer, RoneAI projects.\n"
         "        - **donation_currency**: Currency used.\n"
-        "        - **donation_links**: Links for support (GitHub Sponsors, BuyMeACoffee).\n"
+        "        - **donation_links**: Links for support (Buy Me a Coffee, GitHub Sponsors).\n"
         "        - **message**: Support message.\n"
         "- **endpoints**: List of available API endpoints (e.g., `/api/hero-list`, `/api/academy/heroes/{hero_identifier}/stats`).\n"
         "- **links**:\n"
@@ -136,8 +136,8 @@ async def api_index(request: Request) -> dict:
                 "donation_currency": DONATION_CURRENCY,
                 "donation_period": DONATION_PERIOD,
                 "donation_links": {
-                    "github_sponsors": SUPPORT_DETAILS["github_sponsors"],
                     "buymeacoffee": SUPPORT_DETAILS["buymeacoffee"],
+                    "github_sponsors": SUPPORT_DETAILS["github_sponsors"],
                 },
                 # Every link, the tiers, the sponsors and the whole goal: GET /api/buckme.
                 "details": f"{base_api_url}/buckme",

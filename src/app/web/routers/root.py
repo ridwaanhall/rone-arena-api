@@ -512,6 +512,7 @@ def support_page(request: Request) -> HTMLResponse:
         schema="WebPage",
         intro=support.INTRO,
         funding=support.FUNDING,
+        where=support.WHERE,
         usd_links=support.usd_links(),
         rupiah_links=support.rupiah_links(),
         wall=wall,

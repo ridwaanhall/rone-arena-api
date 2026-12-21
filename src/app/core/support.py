@@ -10,11 +10,12 @@ from __future__ import annotations
 
 REPOSITORY_URL = "https://github.com/ridwaanhall/rone-arena-api"
 
-# Where to sponsor. GitHub Sponsors and Buy Me a Coffee sell the tiers in US dollars (GitHub first); Saweria and
-# Sociabuzz take rupiah, at the JISDOR rate of the payment day (sponsors.RUPIAH_NOTE). The page gives each pair its own place.
+# Where to sponsor. In US dollars the tiers are sold on Buy Me a Coffee only (it can limit places), so its membership
+# page comes first and is the main button; GitHub Sponsors takes simple support. Saweria and Sociabuzz take rupiah, at the
+# JISDOR rate of the payment day (sponsors.RUPIAH_NOTE). The page gives each pair its own place.
 LINKS: list[tuple[str, str]] = [
+    ("Buy Me a Coffee", "https://buymeacoffee.com/ridwaanhall/membership"),
     ("GitHub Sponsors", "https://github.com/sponsors/ridwaanhall"),
-    ("Buy Me a Coffee", "https://buymeacoffee.com/ridwaanhall"),
     ("Saweria", "https://saweria.co/ridwaanhall"),
     ("Sociabuzz", "https://sociabuzz.com/ridwaanhall/support"),
 ]
@@ -28,6 +29,11 @@ UPDATES: dict[str, str] = {"name": "RoneAI Updates", "url": "https://whatsapp.co
 INTRO = "Rone Arena is free to use, funded by the community. Support buys no extra access."
 # The approved public wording of where the money goes (also in HOSTED_API_TERMS.md).
 FUNDING = "Money pays the services first, then the maintainer. The rest is saved for RoneAI projects."
+# What each dollar platform is for, on /buckme and its twin.
+WHERE = (
+    "In US dollars, tiers are sold on Buy Me a Coffee, by the month or by the year (the price of 10 months). "
+    "GitHub Sponsors is for simple support: once, or $10 a month."
+)
 
 
 def usd_links() -> list[tuple[str, str]]:
@@ -53,7 +59,7 @@ def payload() -> dict[str, object]:
             "since": DONATION_SINCE,
             "stages": [{"amount": amount, "label": label} for amount, label in DONATION_STAGES],
         },
-        # `kind` is kept for older readers: "monthly" for the tier platforms, "once" for the rupiah ones.
+        # `kind` is kept for older readers: "monthly" for the dollar platforms, "once" for the rupiah ones.
         "links": [
             {
                 "name": name,

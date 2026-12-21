@@ -526,7 +526,7 @@ def support_markdown(include_sponsors: bool = True) -> str:
     lines += [f"Raised this {goal['period']}: {progress}. Goals: {stages}. {support.FUNDING}", ""]
     lines += ["## Sponsor", ""]
     lines += [f"- [{name}]({href})" for name, href in support.usd_links()]
-    lines += ["", f"{sponsors.BOTH_SITES} Yearly is the price of 10 months.", ""]
+    lines += ["", f"{support.WHERE} {sponsors.BOTH_SITES}", ""]
     lines += ["| Tier | Monthly | Yearly | What you get | Places |", "| --- | ---: | ---: | --- | ---: |"]
     for tier in reversed(sponsors.wall()):
         places = "Unlimited" if tier["places"] is None else ("Full" if tier["open"] == 0 else f"{tier['open']} left")

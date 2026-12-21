@@ -59,8 +59,9 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   and the Gold row from the start (`sponsors.home()`, `partials/home_sponsors.html`; Arena Academy's `HomeSponsors.tsx`): an open
   place is a sample brand ("Your brand") that leads to `/buckme#tiers`. Footer and docs logos are built when the first Silver, Gold or
   Title sponsor joins.
-- **Support data is shared with Arena Academy**: the sponsor links live only in `core/support.py` (GitHub Sponsors and
-  Buy Me a Coffee in dollars, Saweria and Sociabuzz in rupiah; PayPal and crypto wallets were removed, and `wallets` stays an
+- **Support data is shared with Arena Academy**: the sponsor links live only in `core/support.py` (Buy Me a Coffee's
+  membership page first: the only place that sells the tiers in dollars, since it can limit places; GitHub Sponsors takes simple
+  support, once or $10 a month; Saweria and Sociabuzz in rupiah; PayPal and crypto wallets were removed, and `wallets` stays an
   empty list for older readers). `GET /api/buckme` (`api_support`, hidden from the schema, open in maintenance, public 300 s
   cache; the old `/api/support` 308-redirects to it, as `/support` 301s to the `/buckme` page) serves them with the goal, the
   tiers and the current sponsors; Arena Academy's `/buckme` page and its `.md` twin read it and keep no copy.
