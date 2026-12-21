@@ -9,7 +9,7 @@ Rules (kept by the tests):
 - A sponsor whose period is over (`until` is past) or has not started is hidden everywhere.
 - Logo tiers hold a fixed number of places (`places`); the others are unlimited.
 - Logos are stored on our own site, under `public/images/sponsors/`: `logo` in full colour for `/buckme`,
-  `logo_mono` in one colour (drawn in the text colour) for every other place.
+  `logo_mono` in one colour (drawn in the text colour) for every other place (the home page shows the Title name and the Gold row; open places show a sample brand).
 - One price covers Rone Arena API and Arena Academy. App partner is for apps built on the API.
 
 To add a sponsor, after the email and the payment are checked:
@@ -118,6 +118,22 @@ def wall(on: date | None = None, sponsors: list[dict[str, str]] | None = None) -
             }
         )
     return rows
+
+
+def home(on: date | None = None) -> dict[str, Any]:
+    """What both home pages show: the Title sponsor under the heading and the Gold row, open places included.
+
+    An open place is drawn as a sample brand that leads to the tiers, so visitors see where a sponsor would go.
+    """
+    rows = {tier["key"]: tier for tier in wall(on)}
+    title, gold = rows["title"], rows["gold"]
+    return {
+        "title": title["sponsors"][0] if title["sponsors"] else None,
+        "title_tier": title,
+        "gold": gold["sponsors"],
+        "gold_open": gold["open"],
+        "gold_tier": gold,
+    }
 
 
 def has_sponsors(on: date | None = None) -> bool:

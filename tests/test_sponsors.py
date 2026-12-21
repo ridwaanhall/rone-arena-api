@@ -105,7 +105,7 @@ def test_sponsors_show_on_the_support_page_and_its_twin(listed: list[dict[str, s
 
 def test_sponsors_never_reach_llms_files_other_pages_or_api_answers(listed: list[dict[str, str]]) -> None:
     names = [row["name"] for row in listed]
-    for path in ("/llms.txt", "/llms-full.txt", "/index.md", "/showcase.md", "/", "/docs/heroes", "/api", "/api/openapi.json"):
+    for path in ("/llms.txt", "/llms-full.txt", "/index.md", "/showcase.md", "/docs/heroes", "/api", "/api/openapi.json"):
         response = client.get(path)
         text = response.text + "".join(f"{k}: {v}" for k, v in response.headers.items())
         assert not any(name in text for name in names), path
@@ -121,3 +121,25 @@ def test_an_app_partner_gets_the_showcase_badge(listed: list[dict[str, str]]) ->
     assert "Built with Rone Arena" in card
     other = page[page.index('id="project-arena-academy"'):]
     assert "Built with Rone Arena" not in other[: other.index("</section>")]
+
+
+def test_an_empty_home_page_shows_open_places_that_lead_to_the_tiers() -> None:
+    if sponsors.has_sponsors():
+        pytest.skip("there are sponsors")
+    page = client.get("/").text
+    # One Title place under the heading and three Gold places in the "Supported by" section.
+    assert page.count("<span>Your brand</span>") == 4 and page.count("brand-slot") == 3
+    assert page.count('href="/buckme#tiers"') >= 5 and 'id="sponsors"' in page
+    assert "3 of 3 places open." in page and 'rel="sponsored' not in page
+
+
+def test_the_home_page_shows_only_title_and_gold_sponsors(listed: list[dict[str, str]], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sponsors, "SPONSORS", [*listed, entry("Gold Row Example", "gold")])
+    page = client.get("/").text
+    assert "Zeta Title Example" in page and 'alt="Gold Row Example"' in page and "gold-row-example-mono.svg" in page
+    for name in ("Quill Silver Example", "Partner App Example", "Backer Person Example", "Old Gold Example"):
+        assert name not in page
+    assert page.count('rel="sponsored noopener"') == 2
+    # The Title place is taken; two Gold places stay open.
+    assert page.count("<span>Your brand</span>") == 2 and "2 of 3 places open." in page
+    assert "Zeta Title Example" not in client.get("/index.md").text

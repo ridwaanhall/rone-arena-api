@@ -307,6 +307,7 @@ def landing_page(request: Request) -> HTMLResponse:
             keywords="rone arena, mobile legends data, api docs, esports standings, analytics api",
             products=_showcase_products(_operations_by_group(request.app)),
             language_total=len(LanguageEnum),
+            home_sponsors=sponsors.home(),
         )
     if IS_MAINTENANCE:
         return _page(

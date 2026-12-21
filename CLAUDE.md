@@ -55,8 +55,10 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   (name, link, tier, start and end date, a full-colour and a one-colour logo under `public/images/sponsors/`). One price
   covers both Arena sites; App partners get the showcase badge (`showcase` key). Expired entries are hidden everywhere, and
   `page_cache.py` starts over each UTC day so they drop off. Sponsors never appear in a game-data answer or header, in
-  `llms.txt`/`llms-full.txt`, or in a page twin other than `/buckme.md`; every link is `rel="sponsored noopener"`. Footer,
-  home page and docs logos are built when the first Silver, Gold or Title sponsor joins.
+  `llms.txt`/`llms-full.txt`, or in a page twin other than `/buckme.md`; every link is `rel="sponsored noopener"`. Both home pages show the Title sponsor under the heading
+  and the Gold row from the start (`sponsors.home()`, `partials/home_sponsors.html`; Arena Academy's `HomeSponsors.tsx`): an open
+  place is a sample brand ("Your brand") that leads to `/buckme#tiers`. Footer and docs logos are built when the first Silver, Gold or
+  Title sponsor joins.
 - **Support data is shared with Arena Academy**: the sponsor links live only in `core/support.py` (GitHub Sponsors and
   Buy Me a Coffee in dollars, Saweria and Sociabuzz in rupiah; PayPal and crypto wallets were removed, and `wallets` stays an
   empty list for older readers). `GET /api/buckme` (`api_support`, hidden from the schema, open in maintenance, public 300 s

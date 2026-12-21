@@ -657,6 +657,29 @@ ul, ol { margin: 0; padding: 0; }
 @media (min-width: 640px) { .preview-heading { font-size: 2.75rem; } }
 .supported-by { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 20px; }
 .sponsor-tag { padding: 0 5px; border: 1px solid var(--ink-3); border-radius: var(--radius); font-size: 0.75rem; line-height: 1.4; font-weight: 400; color: var(--ink-3); font-variation-settings: normal; }
+/* Home page sponsors (partials/home_sponsors.html): the Title line under the heading, the Gold row, and the
+   sample brand an open place shows (a mark and "Your brand", at the size a logo takes there). */
+.brand-example { display: inline-flex; align-items: center; gap: 0.32em; max-width: 100%; overflow: hidden; color: var(--ink); font-weight: 800; font-variation-settings: "wdth" 72; line-height: 1; white-space: nowrap; }
+.brand-example svg { flex: none; width: 1.05em; height: 1.05em; fill: currentColor; }
+.brand-example--under { font-size: 1.25rem; }
+.brand-example--gold { font-size: 1.5rem; }
+@media (min-width: 640px) { .brand-example--under { font-size: 1.5rem; } .brand-example--gold { font-size: 1.5625rem; } }
+@media (min-width: 1024px) { .brand-example--gold { font-size: 1.6875rem; } }
+.brand-link { display: inline-flex; max-width: 100%; text-decoration: none; }
+.brand-link:hover .brand-example span, .brand-slot:hover .brand-example span { text-decoration: underline; }
+.home-title { margin-top: 14px; }
+.home-title-name { font-size: 1.25rem; }
+@media (min-width: 640px) { .home-title-name { font-size: 1.5rem; } }
+.brand-slot { justify-content: center; color: var(--ink); text-decoration: none; transition: border-color 0.15s, background-color 0.15s; }
+.brand-slot:hover, .brand-slot:focus-visible { border-color: var(--ink); background: var(--paper-2); }
+.home-sponsors { display: grid; gap: 14px; min-width: 0; }
+.home-sponsors-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; }
+.home-logo { display: inline-flex; max-width: 100%; }
+.home-logo img { display: block; height: 28px; width: auto; max-width: 100%; object-fit: contain; }
+@media (min-width: 1024px) { .home-logo img { height: 30px; } }
+:root[data-theme="dark"] .home-logo img { filter: invert(1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .home-logo img { filter: invert(1); } }
+@media (prefers-reduced-motion: reduce) { .brand-slot { transition: none; } }
 .preview-row { display: flex; flex-direction: column; align-items: stretch; gap: 18px; }
 .preview-row-label { display: flex; align-items: center; gap: 10px; font-size: 1.375rem; font-weight: 800; font-variation-settings: "wdth" 72; }
 .preview-row-logos { display: grid; gap: 16px 20px; justify-content: start; }
