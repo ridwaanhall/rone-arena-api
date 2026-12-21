@@ -132,16 +132,18 @@ Kirim persis seperti itu pada setiap permintaan, dan jangan pernah memasukkan al
 User-Agent dipublikasikan. Izin tercantum sebagai Pending sampai User-Agent itu terlihat di
 lalu lintas kami, lalu Active; jika tidak terlihat dalam 30 hari, izin berakhir.
 
-**Mohon dukung proyek ini.** Jika situs Anda menghasilkan uang dengan API ini, kami dengan
-hangat meminta Anda mendukungnya, lewat salah satu cara di <https://arena.rone.dev/support>.
-Dukungan itu membiayai hosting dan waktu yang membuat API tetap gratis untuk semua orang. Izin
-Anda tidak pernah bergantung padanya.
+**Mohon dukung proyek ini.** Setiap balasan yang memberi izin pemakaian komersial, seperti
+iklan, langganan, paket berbayar, sponsor, atau tautan top-up, juga meminta Anda mendukung
+RoneAI. Kami menyarankan donasi lewat salah satu cara di <https://arena.rone.dev/buckme>
+(alamat lama <https://arena.rone.dev/support> mengarah ke halaman yang sama). Aplikasi dapat
+membaca tautan dan dompet yang sama dari `GET https://arena.rone.dev/api/buckme`. Dukungan itu
+membiayai hosting dan waktu yang membuat API tetap gratis untuk semua orang. Ini saran, bukan
+syarat: izin Anda tidak pernah bergantung padanya.
 
 **Jika ketentuan ini dilanggar**, kami dapat memblokir lalu lintasnya atau meminta
 pemakaian itu dihentikan atau dihapus. Biasanya kami menulis lebih dulu.
 
-**Rencana 2027.** Paket berbayar yang mengizinkan pemakaian komersial direncanakan untuk
-2027. Pemakaian gratis seperti di atas tetap ada. Sebelum batas untuk pemakaian gratis
+**Pemakaian gratis tetap ada** seperti dijelaskan di atas. Sebelum batas untuk pemakaian gratis
 berubah, perubahan itu akan diumumkan lebih dulu di <https://arena.rone.dev/whats-new>.
 
 **Kode sumber berbeda.** Ketentuan ini mengatur layanan yang di-hosting. Kode di repositori

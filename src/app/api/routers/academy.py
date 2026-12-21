@@ -45,6 +45,25 @@ router = APIRouter(
 )
 
 
+# Dec 2026: the game's server took the ratings offline and answers code 10407; `fetch_ratings` turns that into a 503.
+_RATINGS_UNAVAILABLE = {
+    503: {
+        "description": "The game's server refuses the ratings (it took them offline in Dec 2026).",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "code": "UPSTREAM_UNAVAILABLE",
+                    "message": "Hero ratings are not available from the game's server right now.",
+                    "timestamp": "2026-12-17T00:00:00Z",
+                    "details": {"upstream_code": 10407, "upstream_message": "接口下线"},
+                }
+            }
+        },
+    }
+}
+
+
 def _matchup_filters(hero_id: int, rank: str, *, camp_type: str | int) -> list[dict[str, Any]]:
     """Counter (camp_type 0) and teammate (camp_type "1") statistics."""
     return [eq("main_heroid", hero_id), eq("camp_type", camp_type), eq("big_rank", rank_code(rank))]
@@ -66,13 +85,10 @@ def _matchup_filters(hero_id: int, rank: str, *, camp_type: str | int) -> list[d
         "The response includes game version data:\n"
         "- **records**: Array of version entries, each containing:\n"
         "    - **id**: Unique version record identifier.\n"
-        "    - **uin**: User identifier associated with the record.\n"
         "    - **createdAt**: Creation timestamp.\n"
         "    - **updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **game_version**: Version string (e.g., `2.1.18`).\n"
-        "    - **form**:\n"
-        "        - **id**: Form ID reference.\n"
         "    - **vote_all** (optional): Voting metadata, if available:\n"
         "        - **target**: Target record ID.\n"
         "        - **vote**:\n"
@@ -157,17 +173,12 @@ def version(
         "            - **data**:\n"
         "                - **name**: Hero name.\n"
         "                - **roadsort**: Lane assignment metadata:\n"
-        "                    - **_id**: Unique identifier.\n"
-        "                    - **caption**: Lane caption (localized).\n"
-        "                    - **configId**: Configuration ID.\n"
         "                    - **createdAt**: Creation timestamp.\n"
-        "                    - **createdUser**: Creator username.\n"
         "                    - **data**:\n"
         "                        - **road_sort_icon**: Lane icon URL.\n"
         "                        - **road_sort_id**: Lane ID.\n"
         "                        - **road_sort_title**: Lane title (e.g., Roam).\n"
         "                    - **updatedAt**: Last update timestamp.\n"
-        "                    - **updatedUser**: Last updater username.\n"
         "        - **hero_id**: Unique hero identifier.\n\n"
         "This endpoint is useful for:\n"
         "- Displaying hero collections.\n"
@@ -259,21 +270,13 @@ def heroes_old(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes role data:\n"
         "- **records**: Array of role entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **caption**: Localized role caption (e.g., '坦克', '法师').\n"
-        "    - **configId**: Configuration ID.\n"
         "    - **createdAt**: Creation timestamp.\n"
-        "    - **createdUser**: Creator username.\n"
         "    - **updatedAt**: Last update timestamp.\n"
-        "    - **updatedUser**: Last updater username.\n"
         "    - **data**:\n"
         "        - **emblem_id**: Emblem ID associated with the role.\n"
         "        - **emblem_title**: Emblem title (e.g., 'Tank', 'Mage').\n"
         "        - **emblem_icon**: Emblem icon URL.\n"
         "        - **emblem_detail**:\n"
-        "            - **_id**: Emblem detail record ID.\n"
-        "            - **_createdAt**: Creation timestamp.\n"
-        "            - **_updatedAt**: Last update timestamp.\n"
         "            - **data**:\n"
         "                - **emblemid**: Emblem ID.\n"
         "                - **emblemname**: Emblem name (e.g., 'Assassin').\n"
@@ -373,15 +376,11 @@ def roles(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes equipment data:\n"
         "- **records**: Array of equipment entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **equipid**: Equipment ID.\n"
         "        - **equipname**: Equipment name (e.g., 'Bud of Hope').\n"
         "        - **equipicon**: Equipment icon URL.\n"
-        "    - **id**: Internal record ID.\n"
-        "    - **sourceId**: Source reference ID.\n\n"
+        "    - **id**: Internal record ID.\n\n"
         "This endpoint is useful for:\n"
         "- Displaying the full equipment catalog.\n"
         "- Browsing available items.\n"
@@ -440,9 +439,6 @@ def equipment(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes detailed equipment data:\n"
         "- **records**: Array of equipment entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **equipid**: Equipment ID.\n"
         "        - **equipname**: Equipment name (e.g., 'Demon Boots - Favor').\n"
@@ -453,8 +449,7 @@ def equipment(
         "        - **equipskilldesc**: Full description of equipment skills and effects.\n"
         "        - **equiptips**: Item tips or stat bonuses (e.g., '+40 Movement Speed').\n"
         "        - **targetequipid**: Target equipment ID (if linked).\n"
-        "    - **id**: Internal record ID.\n"
-        "    - **sourceId**: Source reference ID.\n\n"
+        "    - **id**: Internal record ID.\n\n"
         "This endpoint is useful for:\n"
         "- Displaying full item details.\n"
         "- Explaining equipment effects and passive skills.\n"
@@ -524,9 +519,6 @@ def equipment_expanded(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes battle spell data:\n"
         "- **records**: Array of spell entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **battleskillid**: Battle spell ID.\n"
         "        - **skillid**: Skill ID.\n"
@@ -536,8 +528,7 @@ def equipment_expanded(
         "        - **skilldesc**: Full description of spell effects.\n"
         "        - **skilldescemblem**: Emblem-specific description (if applicable).\n"
         "        - **skillvideo**: Video reference (if available).\n"
-        "    - **id**: Internal record ID.\n"
-        "    - **sourceId**: Source reference ID.\n\n"
+        "    - **id**: Internal record ID.\n\n"
         "This endpoint is useful for:\n"
         "- Displaying the complete catalog of battle spells.\n"
         "- Explaining spell effects and mechanics.\n"
@@ -604,9 +595,6 @@ def spells(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes emblem data:\n"
         "- **records**: Array of emblem entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **giftid**: Emblem ID.\n"
         "        - **gifttiers**: Emblem tier level.\n"
@@ -619,8 +607,7 @@ def spells(
         "            - **skilldesc_text**: Template-based description with placeholders.\n"
         "            - **skilldescemblem**: Emblem-specific description.\n"
         "            - **numdescribe**: Numeric effect values (e.g., '5%').\n"
-        "    - **id**: Internal record ID.\n"
-        "    - **sourceId**: Source reference ID.\n\n"
+        "    - **id**: Internal record ID.\n\n"
         "This endpoint is useful for:\n"
         "- Displaying the full emblem catalog.\n"
         "- Explaining emblem effects and associated skills.\n"
@@ -687,13 +674,8 @@ def emblems(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes rank data:\n"
         "- **records**: Array of rank entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **configId**: Configuration ID.\n"
-        "    - **caption**: Localized caption (e.g., '1-4勇士Ⅲ').\n"
         "    - **createdAt**: Creation timestamp.\n"
-        "    - **createdUser**: Creator username.\n"
         "    - **updatedAt**: Last update timestamp.\n"
-        "    - **updatedUser**: Last updater username.\n"
         "    - **data**:\n"
         "        - **bigrank**: Major rank ID (e.g., 1).\n"
         "        - **bigrank_name**: Major rank name (e.g., '勇士').\n"
@@ -773,13 +755,8 @@ def ranks(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes detailed rank data:\n"
         "- **records**: Array of rank entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **configId**: Configuration ID.\n"
-        "    - **caption**: Localized caption (e.g., '236-9999荣耀神话').\n"
         "    - **createdAt**: Creation timestamp.\n"
-        "    - **createdUser**: Creator username.\n"
         "    - **updatedAt**: Last update timestamp.\n"
-        "    - **updatedUser**: Last updater username.\n"
         "    - **data**:\n"
         "        - **bigrank**: Major rank ID (e.g., 7).\n"
         "        - **bigrank_name**: Major rank name (e.g., '荣耀神话').\n"
@@ -787,7 +764,6 @@ def ranks(
         "        - **rankid_start**: Starting rank ID in the range.\n"
         "        - **rankid_end**: Ending rank ID in the range.\n"
         "    - **id**: Internal record ID.\n"
-        "    - **linkId**: Linked object references.\n"
         "    - **sort**: Sorting index.\n\n"
         "This endpoint is useful for:\n"
         "- Displaying detailed information about a single rank tier.\n"
@@ -1471,9 +1447,6 @@ def heroes(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero statistics data:\n"
         "- **records**: Array of hero entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **main_hero**:\n"
         "            - **data**:\n"
@@ -1630,13 +1603,8 @@ def heroes_stats(
         "        - **hero**:\n"
         "            - **data**:\n"
         "                - **roadsort**: Array of lane assignments, each containing:\n"
-        "                    - **_id**: Unique record identifier.\n"
-        "                    - **caption**: Localized lane caption (e.g., '打野').\n"
-        "                    - **configId**: Configuration ID.\n"
         "                    - **createdAt**: Creation timestamp.\n"
-        "                    - **createdUser**: Creator username.\n"
         "                    - **updatedAt**: Last update timestamp.\n"
-        "                    - **updatedUser**: Last updater username.\n"
         "                    - **data**:\n"
         "                        - **road_sort_id**: Lane ID (e.g., '4').\n"
         "                        - **road_sort_title**: Lane title (e.g., 'Jungle').\n"
@@ -1727,9 +1695,6 @@ def heroes_lane(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero lane time-based win rate data:\n"
         "- **records**: Array of hero entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **heroid**: Hero ID.\n"
         "        - **hero_name**: Hero name.\n"
@@ -1825,9 +1790,6 @@ def heroes_time_win_rate(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero build data:\n"
         "- **records**: Array of build entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **heroid**: Hero ID.\n"
         "        - **hero_name**: Hero name.\n"
@@ -1963,9 +1925,6 @@ def heroes_builds(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero counter data:\n"
         "- **records**: Array of hero entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **main_heroid**: Target hero ID.\n"
         "        - **main_hero_ban_rate**: Ban rate of the target hero.\n"
@@ -2050,9 +2009,6 @@ def heroes_counters(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero teammate data:\n"
         "- **records**: Array of hero entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **main_heroid**: Target hero ID.\n"
         "        - **main_hero_ban_rate**: Ban rate of the target hero.\n"
@@ -2138,9 +2094,6 @@ def heroes_teammates(
         "- **lang**: Language code for localized content (default: `en`).\n\n"
         "The response includes hero performance trend data:\n"
         "- **records**: Array of hero entries, each containing:\n"
-        "    - **_id**: Unique record identifier.\n"
-        "    - **_createdAt**: Creation timestamp.\n"
-        "    - **_updatedAt**: Last update timestamp.\n"
         "    - **data**:\n"
         "        - **main_heroid**: Hero ID.\n"
         "        - **bigrank**: Rank context ID.\n"
@@ -2424,7 +2377,7 @@ def heroes_recommended(
     response_model=AcademyRatingsResponse,
     summary="Hero ratings index",
     description=(
-        "Retrieve a list of all hero ratings and community polls. "
+                "Retrieve a list of all hero ratings and community polls. "
         "Supports query parameter for localization.\n\n"
         "Query parameters:\n"
         "- **lang**: Language code for localized content (default: `en`).\n\n"
@@ -2448,10 +2401,12 @@ def heroes_recommended(
         "This endpoint is useful for:\n"
         "- Displaying community-driven hero ratings.\n"
         "- Tracking popularity trends.\n"
-        "- Surfacing thematic polls such as 'Most Charismatic Hero' or 'Top Jungler'."
+        "- Surfacing thematic polls such as 'Most Charismatic Hero' or 'Top Jungler'.\n\n"
+        "Deprecated: the game's server took the ratings offline in Dec 2026, so this endpoint answers 503 `UPSTREAM_UNAVAILABLE` (or the last good answer, up to a day old, while one is cached)."
     ),
     deprecated=True,
     responses={
+        **_RATINGS_UNAVAILABLE,
         200: {
             "description": "Successful Response",
             "content": {
@@ -2503,7 +2458,7 @@ def heroes_ratings(
     response_model=AcademyRatingsResponse,
     summary="Hero ratings by subject",
     description=(
-        "Retrieve hero ratings for a specific subject from the ratings index. "
+                "Retrieve hero ratings for a specific subject from the ratings index. "
         "Supports query parameter for localization.\n\n"
         "Path parameters:\n"
         "- **subject**: Rating subject key from the ratings index response (7 characters).\n\n"
@@ -2524,10 +2479,12 @@ def heroes_ratings(
         "This endpoint is useful for:\n"
         "- Displaying detailed ratings within a chosen poll or theme.\n"
         "- Allowing players to explore community sentiment.\n"
-        "- Surfacing popularity for heroes in specific categories (e.g., 'Top Jungler', 'Most Charismatic Hero')."
+        "- Surfacing popularity for heroes in specific categories (e.g., 'Top Jungler', 'Most Charismatic Hero').\n\n"
+        "Deprecated: the game's server took the ratings offline in Dec 2026, so this endpoint answers 503 `UPSTREAM_UNAVAILABLE` (or the last good answer, up to a day old, while one is cached)."
     ),
     deprecated=True,
     responses={
+        **_RATINGS_UNAVAILABLE,
         200: {
             "description": "Successful Response",
             "content": {

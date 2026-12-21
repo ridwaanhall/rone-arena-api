@@ -135,16 +135,18 @@ exactly, on every request, and never put an email address in it: it is published
 permission is listed as Pending until that User-Agent is seen in our traffic, then Active;
 if it is not seen within 30 days, the permission ends.
 
-**Please support the project.** If your site earns money with the API, we warmly ask you to
-support it, through any of the ways on <https://arena.rone.dev/support>. It pays for the
-hosting and the time that keep the API free for everyone. Your permission never depends on
-it.
+**Please support the project.** Every reply that gives permission for commercial use, such
+as ads, subscriptions, paid tiers, sponsorship or top-up links, also asks you to support
+RoneAI. We recommend a donation through any of the ways on <https://arena.rone.dev/buckme>
+(the older <https://arena.rone.dev/support> address leads to the same page). An app can read
+the same links and wallets from `GET https://arena.rone.dev/api/buckme`. Support pays for the
+hosting and the time that keep the API free for everyone. It is a recommendation, not a
+condition: your permission never depends on it.
 
 **If these terms are broken**, we may block the traffic or ask for the use to
 stop or be removed. We usually write first.
 
-**Plans for 2027.** Paid plans that allow commercial use are planned for 2027.
-Free use as described here stays. Before any limit for free use changes, it will
+**Free use stays** as described here. Before any limit for free use changes, it will
 be announced on <https://arena.rone.dev/whats-new> with notice in advance.
 
 **The source code is different.** These terms cover the hosted service. The code

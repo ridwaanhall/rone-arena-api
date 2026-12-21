@@ -30,7 +30,8 @@ from app.web.showcase import SHOWCASE, SUBMIT_URL
 
 SUMMARY = (
     "Free, unofficial REST API for Mobile Legends: Bang Bang game data: heroes, win rates, "
-    "builds, counters, academy guides, player records, pro league results and team rosters, returned as JSON, "
+    "builds, counters, academy guides, official news and patch notes (also read change by change, per patch and per hero), videos and fan art, hero lore and comics, player records, pro league results and team "
+    "rosters, returned as JSON, "
     "with interactive web docs."
 )
 
@@ -48,13 +49,21 @@ KEY_FACTS: list[str] = [
     "No API key. Public endpoints need no sign-in; `user` endpoints need `Authorization: Bearer <jwt>`, "
     "obtained by `POST /api/user/auth/send-vc` (a code sent to the player's in-game mail) then `POST /api/user/auth/login`.",
     "Heroes are addressed by numeric ID or by name (`hero_identifier`, for example `1` or `miya`).",
+    "Lore endpoints (`/api/lore/...`) take `lang` = `en`, `id`, `ms`, `pt` or `es` only; their items carry a `detail` path to the next endpoint, and their lists have `has_more` instead of a total.",
+    "Search everything at once with `GET /api/search?q=...` (heroes, items, spells, emblems, news, videos); each result has a `detail` path to its full data.",
+    "News, videos, fan art, lore and patch notes come as RSS or Atom feeds: `/api/feeds/{{news|videos|fan-art|lore|patches}}.rss` (or `.atom`), with the list endpoints' `channel` filter.",
+    "`/api/patches/{{version}}` (or `latest`) reads the official patch notes into sections, heroes and items, each change marked `buff`, `nerf`, `adjust`, `new` or `revamp`, with `before`/`after` values; `?hero=` keeps one hero, and `/api/heroes/{{hero}}/patches` gathers one hero's changes from every patch in one request. Each section has a `scope`: `all`, `mythical-honor` or `mode`. Patch notes are always the English posts. There is no skin list: the game's data has no skin names.",
+    "Answers carry only game data: the source's internal ids and staff fields are removed, and channels are given as `{{key, title}}`, where `key` is the value the `channel` filter takes.",
+    "Fan art (`/api/media/fan-art`) belongs to the players who made it: show the artist credit in its title next to the picture.",
     "Image URLs in responses go through the wsrv.nl image proxy.",
     "A 503 response means maintenance or high traffic; read `alternative_endpoint` in the body for a fallback host.",
+    "A 503 `UPSTREAM_UNAVAILABLE` means the game service itself refuses that data (the deprecated hero ratings, offline since Dec 2026); the other host will say the same.",
     f"`arena.rone.dev` allows {EDGE_RATE_LIMIT_REQUESTS} requests every {EDGE_RATE_LIMIT_SECONDS} seconds per IP on `/api/` paths; over that it answers a plain 429 and blocks the address for 10 seconds, so wait and send requests one at a time.",
     "Send a User-Agent that names your app and a contact, for example `MyApp/1.0 (+https://example.com; me@example.com)`. Patch-only reference data (items, emblems, spells, roles, ranks, the hero list, positions) is cached for 6 hours: cache it on your side too.",
     "A 429 `UPSTREAM_RATE_LIMITED` means the game service is throttling; back off for a few minutes instead of retrying in parallel.",
-    "Use is free and not for profit: personal projects, community tools and an individual's own stream are fine; selling, ads in apps or sites, paid tournaments, sponsored or company shows and trading need written permission from RoneAI (hello@rone.dev) until paid plans open in 2027. Show a visible credit: \"Data from Rone Arena API (https://arena.rone.dev). Game data © Moonton.\" Full rules: HOSTED_API_TERMS.md in the repository.",
-    "Hero and academy answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
+    "Use is free and not for profit: personal projects, community tools and an individual's own stream are fine; selling, ads in apps or sites, paid tournaments, sponsored or company shows and trading need written permission from RoneAI (hello@rone.dev). Show a visible credit: \"Data from Rone Arena API (https://arena.rone.dev). Game data © Moonton.\" Full rules: HOSTED_API_TERMS.md in the repository.",
+    "Public hero, academy and esports answers carry an `ETag`. Send it back as `If-None-Match` to get `304 Not Modified` with no body when nothing changed.",
+    "Hero, academy, news, media and lore answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
     "If one host answers 5xx or times out, call the other: both run the same code and data.",
     "The full machine-readable schema is the OpenAPI document at `{openapi}`.",
     "Any page of the website also answers markdown at its own URL when asked with `Accept: text/markdown`.",
@@ -401,7 +410,8 @@ def permissions_markdown() -> str:
         "## How to get permission",
         "",
         "1. Email hello@rone.dev, filling in the email below. Each line becomes a line of your entry.",
-        "2. We reply within three business days with your permission number, the User-Agent to send and the conditions. The reply is your written permission.",
+        "2. We reply within three business days with your permission number, the User-Agent to send, the conditions and a request to support the "
+        "project. The reply is your written permission.",
         "3. Send that exact User-Agent on every request, and show the credit on every page with the data.",
         "4. Your entry is listed as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends.",
         "5. We check every month that each User-Agent is still seen and within the rate limit. A permission can be withdrawn with 30 days' notice, and stays listed with its status.",
@@ -454,8 +464,9 @@ def permissions_markdown() -> str:
         "The project, holder, country, use, User-Agent, dates, status and conditions. Never an email address, a phone number or traffic "
         "figures, and a person's name only if they agree.",
         "",
-        f"If your site earns money with the API, we warmly ask you to support the project ({absolute_url('/buckme')}). It keeps the API free "
-        "for everyone; your permission never depends on it.",
+        "If your site earns money with the API, through ads, subscriptions, sponsorship or anything else, we recommend you support the "
+        f"project ({absolute_url('/buckme')}). It keeps the API free for everyone. It is a recommendation, not a condition: your "
+        "permission never depends on it.",
     ]
     return "\n".join(lines) + "\n"
 

@@ -76,3 +76,98 @@ class WallpaperDeviceEnum(str, Enum):
     '''Target device for hero wallpapers.'''
     DESKTOP = "desktop"
     MOBILE = "mobile"
+
+
+class NewsChannelEnum(str, Enum):
+    '''Channels of the game's official news page.'''
+    FOR_YOU = "for-you"
+    PATCH = "patch"
+    EVENTS = "events"
+    ESPORTS = "esports"
+    BULLETIN = "bulletin"
+
+
+class VideoChannelEnum(str, Enum):
+    '''Channels of the official site's video page.'''
+    FOR_YOU = "for-you"
+    HOT = "hot"
+    HEROES = "heroes"
+    PATCH = "patch"
+    SKINS = "skins"
+
+
+class FanArtChannelEnum(str, Enum):
+    '''Channels of the official site's fan art page.'''
+    NEW = "new"
+    ILLUSTRATION = "illustration"
+    DESIGN = "design"
+    COMICS = "comics"
+    FUN_CORNER = "fun-corner"
+
+
+class FanArtSortEnum(str, Enum):
+    '''Order of a fan art list (its posts carry no date, so there is no oldest-first).'''
+    LATEST = "latest"
+    POPULAR = "popular"
+
+
+class LoreLanguageEnum(str, Enum):
+    '''Languages the lore site is written in (it shows anything else in English).'''
+    ENGLISH = "en"
+    INDONESIAN = "id"
+    MALAY = "ms"
+    PORTUGUESE = "pt"
+    SPANISH = "es"
+
+
+class LoreFeedEnum(str, Enum):
+    '''The lore home page's lists.'''
+    NEWEST = "newest"
+    HOTTEST = "hottest"
+
+
+class LoreCollectionTabEnum(str, Enum):
+    '''Tabs of the lore collections page.'''
+    ALL = "all"
+    TEASER = "teaser"
+    SIDE_STORY = "side-story"
+    COMIC = "comic"
+
+
+class LoreSortEnum(str, Enum):
+    '''Order of the lore collections.'''
+    NEWEST = "newest"
+    OLDEST = "oldest"
+    HOTTEST = "hottest"
+
+
+class LoreEventEnum(str, Enum):
+    '''Themed event pages of the lore site.'''
+    FORSAKEN_LIGHT = "forsaken-light"
+    NECROKEEP = "necrokeep"
+
+
+class NewsSortEnum(str, Enum):
+    '''Order of a news list.'''
+    LATEST = "latest"
+    POPULAR = "popular"
+    OLDEST = "oldest"
+
+
+class SearchTypeEnum(str, Enum):
+    '''What `/api/search` looks through.'''
+    HEROES = "heroes"
+    ITEMS = "items"
+    SPELLS = "spells"
+    EMBLEMS = "emblems"
+    NEWS = "news"
+    VIDEOS = "videos"
+
+
+class FeedEnum(str, Enum):
+    '''Feeds under `/api/feeds`.'''
+    NEWS = "news"
+    VIDEOS = "videos"
+    FAN_ART = "fan-art"
+    LORE = "lore"
+    PATCHES = "patches"

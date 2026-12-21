@@ -274,3 +274,99 @@ def test_esports_ph_schedule_standings_and_match() -> None:
 
     playoffs = client.get("/api/esports/ph/playoffs").json()
     assert playoffs["days"] and playoffs["seeds"] and playoffs["bracket_image"].startswith("https://wsrv.nl/")
+
+
+# ---------------------------------------------------------------- news
+
+
+@pytest.mark.parametrize("channel", ["for-you", "patch", "events", "esports", "bulletin"])
+def test_news_channels_list_titled_posts(channel: str) -> None:
+    posts = records("/api/news", channel=channel, size=5)
+    assert all(post["title"] and post["kind"] in {"article", "video"} and post["start_time"] for post in posts)
+
+
+def test_news_search_sort_and_article() -> None:
+    found = records("/api/news", search="patch notes", channel="patch", size=3)
+    assert all("patch notes" in post["title"].lower() for post in found)
+
+    popular = client.get("/api/news", params={"sort": "popular", "size": 5}).json()["data"]["records"]
+    views = [post["dynamic"]["views"] for post in popular]
+    assert views == sorted(views, reverse=True)
+
+    newest = client.get("/api/news", params={"channel": "patch", "size": 1}).json()["data"]["records"][0]
+    article = records(f"/api/news/{newest['id']}")[0]
+    assert article["title"] == newest["data"]["title"] and article["body"] and article["author"]["name"]
+
+    assert client.get("/api/news/999999999").status_code == 404
+
+
+# ---------------------------------------------------------------- media
+
+
+@pytest.mark.parametrize("channel", ["for-you", "hot", "heroes", "patch", "skins"])
+def test_video_channels_list_titled_videos(channel: str) -> None:
+    videos = records("/api/media/videos", channel=channel, size=5)
+    assert all(video["title"] and video["kind"] == "video" and video["cover"] for video in videos)
+
+
+def test_videos_by_hero_and_a_video() -> None:
+    newest = client.get("/api/media/videos", params={"channel": "heroes", "size": 1}).json()["data"]["records"][0]
+    video = records(f"/api/media/videos/{newest['id']}")[0]
+    assert video["title"] == newest["data"]["title"] and video["video"]
+    hero_id = video["hero"][0]["hero_id"]
+    assert any(v["id"] == newest["id"] for v in client.get("/api/media/videos", params={"hero": hero_id, "size": 20}).json()["data"]["records"])
+    assert client.get("/api/media/videos/999999999").status_code == 404
+
+
+@pytest.mark.parametrize("channel", ["new", "illustration", "design", "comics", "fun-corner"])
+def test_fan_art_channels_list_pictures(channel: str) -> None:
+    posts = records("/api/media/fan-art", channel=channel, size=5)
+    assert all(post["title"] and post["images"] and "body" not in post for post in posts)
+    assert all(image["url"].startswith("https://wsrv.nl/") for post in posts for image in post["images"])
+
+
+def test_banners_open_posts_the_api_answers() -> None:
+    banners = records("/api/media/banners")
+    assert all(banner["picture"] and banner["url"] for banner in banners)
+    for banner in banners:
+        if banner["target"]:
+            assert client.get(banner["target"]["path"]).status_code == 200
+
+
+# ---------------------------------------------------------------- lore
+def lore(path: str, **params: Any) -> Any:
+    response = client.get(path, params=params)
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
+def test_lore_lists_lead_to_their_details() -> None:
+    heroes = lore("/api/lore/heroes")
+    assert heroes["count"] == 15 and heroes["has_more"]
+    story = lore(heroes["records"][0]["detail"])
+    assert story["hero_id"] and story["content"] and story["content"][0]["text"]
+
+    region = lore("/api/lore/regions")["records"][0]
+    assert lore(region["detail"])["sections"]
+
+    for tab in ("teaser", "side-story", "comic"):
+        item = lore("/api/lore/collections", tab=tab, size=1)["records"][0]
+        assert item["type"] == tab
+        detail = lore(item["detail"])
+        assert detail["video"] or detail["content"] or detail["pages"]
+
+    feed = lore("/api/lore/feed", size=5)
+    assert feed["records"] and all(item["detail"] for item in feed["records"])
+
+
+def test_lore_home_metaverse_events_and_languages() -> None:
+    home = lore("/api/lore/home")
+    assert home["banners"] and home["featured"]
+    assert lore("/api/lore/metaverse")["heroes"]
+    assert lore("/api/lore/events/forsaken-light")["heroes"]
+    assert lore("/api/lore/events/necrokeep")["characters"]
+
+    english = lore("/api/lore/heroes/Miya")["content"][0]["text"]
+    assert lore("/api/lore/heroes/Miya", lang="ms")["content"][0]["text"] != english
+    assert lore(f"/api/heroes/{MIYA}/lore")["slug"] == "Miya"
+    assert client.get("/api/lore/heroes/NoSuchHeroHere").status_code == 404

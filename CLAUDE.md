@@ -13,9 +13,12 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
 
 ## Working with the owner
 
-- **Every finished change is released on its branch**: bump the version (`bump-version`), add patch notes
-  (`patch-notes`), commit and push to the working branch (never to `main`), then **ask the owner whether to open a PR**.
-  Open or merge a PR only when asked.
+- **Commit and push work without a version**: every finished change is committed and pushed to the working branch
+  (never to `main`), **without** a version bump or patch notes; then **ask the owner whether to open a PR**. Open or
+  merge a PR only when asked. Several features and fixes can share one branch and one release.
+- **Bump at merge time, never before**: when the owner asks to merge, the bump (`bump-version`) and its patch notes
+  (`patch-notes`) are the **last commit on the branch, right before the merge**. Every merge to `main` that ships a
+  visible change must carry that bump: never merge without it, and never bump a branch that is not being merged now.
 - An instruction such as "don't bump" or "don't merge" applies only to the task it was given for, not to later work.
 - When the owner asks to merge, merge without waiting for the builds or checks to finish.
 - **After every deploy, watch the Worker's errors for 30 minutes** and roll back if they jump (`release` skill, step 4):
@@ -29,6 +32,9 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   `IS_AVAILABLE` in `config.py` is derived from them, not read from the environment.
 - Settings are read from `os.environ` (plus `.env` locally), and on Cloudflare Workers from the
   Worker's `env` binding (`from workers import env`), since `os.environ` is empty there.
+- **Never show a real game account**: no real role ID, zone ID, player name or avatar URL in code, docs or example
+  responses. Use placeholders such as `1234567890` / `1234` (Dec 2026: the owner's account sat in `config.py` and in
+  the profile example, and kept getting strangers' sign-in codes). `test_no_real_game_account_in_the_project` enforces it.
 - `USE_WSRV` (default `true`): every image URL, SVG included, goes through the wsrv.nl proxy. `core/images.py` rewrites
   upstream JSON (`core/http.py`), the OpenAPI examples, the esports schemas and web pages (`| image` template filter).
   `.ico` is never proxied (wsrv cannot serve it), and wsrv rasterises SVGs.
@@ -55,13 +61,16 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   gifts/ads allowed) and donations that only cover costs are fine; selling, ads in apps or sites, paid tournaments,
   sponsored or company shows and trading need written permission (answered within 3 business days, withdrawable with
   30 days' notice); the credit ("Data from Rone Arena API ... Game data © Moonton") is required;
-  commercial use opens with paid plans in 2027 (arena-academy issue #47). The code stays BSD-3-Clause. When the rule changes, change all of these and rone.dev's
-  terms and FAQ.
-- **Usage management, not paid plans** (2 Dec 2026; arena-academy#47 and #164 are parked): the Cloudflare rule blocks an
+  there are no paid plans (Dec 2026). Every commercial permission also recommends
+  supporting the project at `/buckme` (data: `GET /api/buckme`); it is a recommendation, never a condition (Dec 2026). The code stays BSD-3-Clause. When the rule changes, change all of these and the grant email in
+  rone-dev's `records/permissions.ts`. rone.dev's terms and FAQ (Dec 2026) state only the general rule and refer to
+  `HOSTED_API_TERMS.md` for the details, so they change only if the general rule does.
+- **Usage management, not paid plans** (2 Dec 2026; #164 is closed as not planned): the Cloudflare rule blocks an
   IP for 10 s once over the limit; callers are asked to send an identifying `User-Agent` (HOSTED_API_TERMS.md). Patch-only
   reference data (`REFERENCE_PATHS` in `core/cache_headers.py`: items, emblems, spells, roles, ranks, `/api/heroes`,
-  `/api/heroes/positions`) is cached 6 h at the edge and in browsers; everything else keeps 5 min. In Cloudflare
-  analytics, `504 | edgeWorkerCacheAPI` rows are edge-cache misses, not failures callers see.
+  `/api/heroes/positions`, one patch by version and `/api/heroes/{hero}/patches`, which reads every patch: 6 to 8 s on a fresh Worker copy) is cached 6 h at the edge and in browsers; everything else keeps 5 min (the patch list and `/api/patches/latest` included, so a new patch shows there first). In Cloudflare
+  analytics, `504 | earlyHintsCache` rows are Early Hints lookups, not failures callers see (so were the
+  `504 | edgeWorkerCacheAPI` rows before 1.9.13 moved the edge cache to Workers Cache).
 
 ## Layout & Deploy
 
@@ -111,11 +120,12 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
 - **Backup host on the server**: `src/worker.py` answers 307 to the same path and query on `ALTERNATIVE_ENDPOINT_URL`
   when the app raises or returns 500/502/504 (`app/core/fallback.py`; 503 is left alone). It cannot help when the
   Worker dies before Python runs (Cloudflare 1102 CPU/memory limits).
-- **Shared edge cache**: `src/worker.py` keeps successful `GET` answers under `/api/esports/`, `/api/heroes` and
-  `/api/academy` in Cloudflare's Cache API for 300s (`EDGE_CACHE_*` in `app/core/fallback.py`), so Worker copies in one
-  data center share one scrape or one upstream call. Hits carry `X-Rone-Edge-Cache: HIT`. The Cache API hands a hit back
-  with the zone's Browser Cache TTL (`max-age=14400`), so `_edge_answer` rebuilds it with `PUBLIC_CACHE_CONTROL` (1.7.2)
-  and sets `Access-Control-Allow-Origin: *`: the stored answer may come from a request without an `Origin`.
+- **Shared edge cache** (1.9.13): Workers Cache (`"cache": { "enabled": true }` in `wrangler.jsonc`, Wrangler 4.69+)
+  sits in front of the Worker. It is tiered across data centers, joins identical requests that arrive together, follows
+  `Cache-Control`, and a hit never runs Python, though it still counts as a Worker request. Its key includes the Worker
+  version, so every deploy starts empty. It replaced the Cache API code in `src/worker.py` (1.7.2 to 1.9.12), which kept a
+  separate copy per data center and hit about 1 to 9% of calls. Workers Cache keeps a `200` that says nothing about caching
+  for 2 hours (a `404` for 3 minutes), so every answer must say what may be shared: see the next bullets.
 - **Server cache for hero and academy data** (1.8.7, `core/upstream_cache.py`): `services/source.post_source` and the
   academy ratings reuse an answer for 10 minutes, and when the game's server answers 429 or 5xx they serve the last good
   one for up to 24 hours (header `X-Rone-Upstream-Cache: STALE`), leaving a blocked address alone for 60s between tries.
@@ -123,9 +133,13 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   because the upstream firewall blocked FastAPI Cloud's address for most of a day. Cached answers are shared objects:
   do not edit them in place.
 - **Browser and shared caching**: `core/cache_headers.py` (`PublicCacheHeaders`) adds `Cache-Control: public, max-age=300,
-  stale-while-revalidate=60` to successful `GET` answers under `/api/heroes`, `/api/academy` and `/api/esports/`, so callers'
-  browsers and CDNs reuse them. Never on `/api/user` or `/api/addon` (the IP lookup is per visitor), on requests with an
-  `Authorization` or `Cookie` header, on errors, or when a route set its own `Cache-Control`.
+  stale-while-revalidate=60` to successful `GET` answers under `/api/heroes`, `/api/academy`, `/api/esports/`,
+  `/api/buckme` and the other `PUBLIC_PREFIXES` (news, media, lore, patches, search, feeds), so Workers Cache, callers' browsers and CDNs reuse them, and sets `Access-Control-Allow-Origin: *` on them
+  (one stored copy serves every site, and it may come from a request without an `Origin`). Shared `GET` 200s also carry an `ETag`
+  (a blake2b hash of the body) and answer a matching `If-None-Match` (weak comparison) with a bodyless 304 (1.10.0). Every other answer without its
+  own `Cache-Control` gets `Cache-Control: private`: `/api/user`, `/api/addon` (the IP lookup is per visitor), requests
+  with an `Authorization` or `Cookie` header, errors, `POST`s and web pages. A route that sets its own `Cache-Control` keeps
+  it, and a new route that answers per visitor must not say `public`.
 - **Host choice and backup in the browser**: `public/static/js/api.js` (`window.ArenaApi.request`) wraps every API
   call the site's scripts make and sends it to the host picked on the base URL switch (`PUBLIC_API_HOSTS`, passed as
   `data-api-hosts`; "Primary" (FastAPI Cloud) by default, remembered in localStorage), whatever host the URL was built for. On a
@@ -172,6 +186,67 @@ LIVE_UPSTREAM=1 pytest tests/test_live_upstream.py
    `/esports/simulator` page all call that one engine, so the page has no ranking logic of its own. Playoff cut defaults:
    bottom 3 for Indonesia, bottom 2 for the Philippines and Malaysia, bottom 4 for Cambodia, 3 for custom. Head-to-head among 3+ tied teams and the PH tie-breaks
    are assumptions (no such tie exists in the data yet)
+
+10. **News** (`/api/news`, `/api/news/{news_id}`, `services/news.py`): the official news page, from the same content
+   source as the hero data (`post_source` under the hero base path) with the news source, object and five channel IDs as
+   tokens in `UpstreamProvider` (`news*`). Without a channel filter the source also returns community posts, so every
+   query, the single article included, is limited to the five channels (an unknown or community id is 404 `NEWS_NOT_FOUND`).
+   Its `contain` filter reads a value wrapped in slashes as a regular expression, so `search_text` strips them: callers
+   search plain text. The article names its `fields` so staff user names and internal captions stay out, and images in the
+   HTML `body` go through wsrv on a copy (cached answers are shared). Totals differ by language (only posts titled in it).
+
+11. **Lore** (`/api/lore/...`, `/api/heroes/{hero}/lore`, `services/lore.py`): the game's lore site, a separate API
+   (base URL in the `lore_base` token of `UpstreamProvider`) that takes form POSTs with an empty `token=` (as the site
+   sends) and a few GETs, through `upstream_cache`. Answers are reshaped: JSON-in-a-string fields decoded, images
+   given `https:` and stripped of the sizing query before wsrv, text as `{"type": "text"|"image"}` blocks, every list
+   item with a `detail` path. Its language codes differ (`ms`→`my`, `pt`→`pt_BR`; unknown codes fall back to English,
+   so `LoreLanguageEnum` has only en/id/ms/pt/es; the hero and academy source has no Malay). The hero list is 0-based
+   and fixed at 15 a page; the other lists take `page_size` up to 100 and give no totals (`has_more`); Hottest pages
+   come back short with repeats. A missing hero or region is its `code: 404`, a missing collection `code: 0` with
+   `data: []`; both are 404 `LORE_NOT_FOUND`. Skipped on purpose: the quiz, likes (writing), sign-in records and profile
+   (they need a game account), the retired comic reader, and the language endpoint (it returns the caller's IP data).
+   The service is imported on first use to keep it out of the Worker snapshot.
+
+12. **Media** (`/api/media/videos`, `/videos/{id}`, `/fan-art`, `/fan-art/{id}`, `/banners`, `services/media.py`): the official
+   site's video page, fan art page and home page carousel, all from the news source (`fetch_feed`/`fetch_post` in
+   `services/news.py` are shared). Their channel ids and the banner object are tokens in `UpstreamProvider`
+   (`video_channel_*`, `fan_art_channel_*`, `banner_object`), so docs examples must not repeat them (a banner's `url`
+   carries a `channelid`). A video's `hero` list holds the hero's record id in the hero list, not its game id:
+   `hero_record_id` looks it up for the `hero` filter. Fan art `body` is only `<img>` tags, answered as `images`
+   (`url`, `width`, `height` from the sizing query, which is stripped); those pictures have no file extension, so they
+   are proxied with `wsrv_url(..., image=True)`. Fan art posts carry no date, so their sort is `latest`/`popular` only.
+   Banners add `target` (`/api/media/videos/{id}` or `/api/news/{id}`) when the link names a post.
+
+13. **Only game data reaches an answer** (`core/public_fields.py`): `public_json` runs in `services/source.post_source` and on the
+   academy ratings, so every hero, academy, news and media answer loses the source's internal fields (`_id`, `_object`,
+   `sourceId`, `linkId`, `form`, `configId`, `createdUser`/`updatedUser`, `caption`, `uin`, `_createdAt`/`_updatedAt`): they
+   carried the encrypted channel and object ids. Every `channel` list becomes `{key, title}` with our names (`_CHANNEL_KEYS`;
+   `key` is the value the `channel` filter takes), and banner links lose `channelid` (`media.official_link`). OpenAPI examples
+   go through `public_examples`, which never decrypts (the schema is built in the Worker snapshot, and decrypting loads
+   cryptography): write example channels as `{key, title}`. A new field from the source that names an id or a staff member
+   goes in `INTERNAL_FIELDS`.
+
+14. **Patch notes** (`/api/patches`, `/api/patches/{version|latest}`, `services/patches.py`): the academy version list has
+   version numbers only, so changes come from the news `patch` channel, every post titled with a version. Bodies follow one
+   layout (heading per section, `[Name] (↑|↓|~)` per hero or item and per part, `old >> new` lines), read with patterns only;
+   new and revamped heroes open with a line such as "New Hero: Dori - Shepherd of Smiles" and get `new`/`revamp`. Text outside
+   the layout stays a note. Sections: a heading opens one (`group` = itself), a short plain line after an empty block opens a sub-section
+   (`group` = the heading); `kind` comes from the group and `scope` is `all`, `mythical-honor` or `mode` (mode `>>` lines stay whole).
+   A marked bracketed name ending in a hero ("[Classic Zilong] (↓)") is that hero with a `variant`, never the previous hero's part;
+   some posts drop the brackets ("Zilong (↑)"), read only when the name is a hero. Older posts (1.8.56, 1.8.78) also
+   drop them on parts ("Skill 2 (↑)", read as a part only while a hero is open), end a hero with an unmarked "Others" part,
+   write a revamped hero's skills as plain lines, and put an empty block before every line (so any short line looks like a sub-heading). Always the English posts (the Indonesian list
+   holds a user agreement titled with a version; Russian hero names do not match). `/api/heroes/{hero}/patches` reads every
+   patch one after another, each parsed once a day. Some posts have no body (`has_text: false`). There is **no skin list**: `hero.data.heroskin` is empty
+   for every hero and the official site has no skin data; wallpapers carry only `skin00`-style ids.
+
+15. **Search, feeds and voice lines**: `/api/search` (`services/search.py`) matches heroes, items, spells and emblems against
+   the lists their own endpoints fetch (same queries, so one cache) and asks the source for news and video titles. `/api/feeds/
+   {news|videos|fan-art|lore|patches}.{rss|atom}` (`services/feeds.py`) link items to Arena Academy pages with the API URL as
+   their id; lore items have no date, so Atom gives them the start of the day (the body and ETag stay the same all day).
+   `/api/heroes/{hero}/voice` is the lore page's one quote and recording (the same audio in every language; a hero without a
+   lore page is 404 `LORE_NOT_FOUND`). Docs pages of endpoints filed under a group they are not prefixed with drop `/api`
+   (`/docs/addon/search`).
 
 ## Adding or changing an MPL league (esports scrapers)
 

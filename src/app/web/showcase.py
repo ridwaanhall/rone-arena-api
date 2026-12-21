@@ -90,6 +90,25 @@ SHOWCASE: list[dict[str, Any]] = [
             ]),
         ],
     },
+    {
+        "name": "Dex",
+        "url": "https://mlbbdex.com/en",
+        "about": "A free hero stats and builds site for Mobile Legends: Bang Bang players, in nine languages: tier list by rank, counters, duos, builds, win-rate history, and a player profile after sign-in. A companion Discord bot posts the same data in servers.",
+        "shows": "How to keep a large static site fresh on a rate-limited API: a scheduled sync caches answers, deduplicates calls and builds every hero page from the academy and hero endpoints, while sign-in uses the user endpoints at request time.",
+        "contributors": [("Achedon12", "https://github.com/Achedon12")],
+        "features": [
+            ("Hero list and tier list by rank", [("GET", "/api/heroes"), ("GET", "/api/heroes/rank")]),
+            ("Hero page: details and skill combos", [("GET", "/api/heroes/{hero_identifier}"), ("GET", "/api/heroes/{hero_identifier}/skill-combos")]),
+            ("Hero page: counters, duos and teammates", [("GET", "/api/academy/heroes/{hero_identifier}/counters"), ("GET", "/api/heroes/{hero_identifier}/compatibility"), ("GET", "/api/academy/heroes/{hero_identifier}/teammates")]),
+            ("Hero page: builds and recommended setups", [("GET", "/api/academy/heroes/{hero_identifier}/builds"), ("GET", "/api/academy/heroes/{hero_identifier}/recommended")]),
+            ("Hero page: rate trends and win-rate history", [("GET", "/api/academy/heroes/{hero_identifier}/trends"), ("GET", "/api/academy/heroes/{hero_identifier}/win-rate/timeline")]),
+            ("Items, emblems and battle spells", [("GET", "/api/academy/equipment"), ("GET", "/api/academy/emblems"), ("GET", "/api/academy/spells")]),
+            ("Rank names and scale", [("GET", "/api/academy/ranks")]),
+            ("Sign-in with the in-game mail code", [("POST", "/api/user/auth/send-vc"), ("POST", "/api/user/auth/login")]),
+            ("Player profile: info, stats, seasons, most played heroes", [("GET", "/api/user/info"), ("GET", "/api/user/stats"), ("GET", "/api/user/season"), ("GET", "/api/user/heroes/frequent")]),
+            ("Player match history and match details", [("GET", "/api/user/matches"), ("GET", "/api/user/matches/{match_id}")]),
+        ],
+    },
 ]
 
 

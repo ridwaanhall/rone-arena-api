@@ -20,11 +20,146 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.14.3",
+        "date": "2026-12-20",
+        "summary": "There will be no paid plans.",
+        "improved": [
+            "Permissions you already have stay valid until withdrawn, with at least 30 days' notice.",
+        ],
+        "removed": [
+            "Paid plans are no longer planned for 2027. Free use stays as it is.",
+        ],
+    },
+    {
+        "version": "1.14.2",
+        "date": "2026-12-20",
+        "summary": "A new community project joins the showcase.",
+        "new": [
+            "Meet Dex on the showcase: a free hero stats and builds site in nine languages.",
+        ],
+    },
+    {
+        "version": "1.14.1",
+        "date": "2026-12-19",
+        "summary": "Older patch notes read correctly, and a hero's patch history loads faster.",
+        "improved": [
+            "A hero's patch history and each patch's changes load faster after the first visit.",
+        ],
+        "fixed": [
+            "Older patches (such as 1.8.78) no longer put most hero changes under a wrong section.",
+            "Skill changes in older patches now show as their own before and after tables.",
+            "Revamped heroes in older patches keep their skill descriptions together.",
+        ],
+    },
+    {
+        "version": "1.14.0",
+        "date": "2026-12-18",
+        "summary": "Follow one hero through every patch, and read patch notes more accurately.",
+        "new": [
+            "See every change a hero got, patch after patch, in one list.",
+            "Skin-specific changes, such as a Classic skin's, now show which skin they are for.",
+        ],
+        "improved": [
+            "Patch changes are split into the same sections and sub-sections as the official notes.",
+            "Each patch section says whether it is for everyone, Mythical Honor or a game mode.",
+            "Hero changes written without brackets are no longer missed.",
+            "Emblem search results now use the same numbers as the rest of the emblem data.",
+            "Patch items in feeds now open the patch's own page on Arena Academy.",
+        ],
+    },
+    {
+        "version": "1.13.0",
+        "date": "2026-12-18",
+        "summary": "Read every patch change by change, search everything at once, and follow updates in a feed reader.",
+        "new": [
+            "Read any patch's changes hero by hero, each marked as a buff, nerf, adjustment, new hero or revamp.",
+            "See the old and new numbers side by side for every change in a patch.",
+            "Pick a hero and see only what changed for them in a patch.",
+            "Search heroes, items, battle spells, emblems, news and videos from one search box.",
+            "Follow news, videos, fan art, lore and patch notes in any feed reader or chat bot (RSS and Atom).",
+            "Hear each hero's voice line, with its quote as text.",
+        ],
+        "removed": [
+            "Breaking change for apps: answers no longer include the game source's internal ids and staff fields.",
+            "Breaking change for apps: channels now come as a name and title instead of the source's numbers.",
+            "Banner links no longer carry the source's channel number; use each banner's own link instead.",
+        ],
+    },
+    {
+        "version": "1.12.0",
+        "date": "2026-12-18",
+        "summary": "Official videos, fan art and the game's home page banners are now available.",
+        "new": [
+            "Browse the game's official videos: trailers, hero spotlights, patch previews and skin showcases.",
+            "Find the videos about any hero, or search videos by title.",
+            "Browse fan art shared on the game's official site: illustrations, hero designs, comics and fun posts.",
+            "Open any fan art post with all its pictures at full size and the artist's credit.",
+            "See the banners on the game's home page right now, each linked to its video or news post.",
+        ],
+    },
+    {
+        "version": "1.11.1",
+        "date": "2026-12-18",
+        "summary": "Hero stories and lore comics now read cleanly, with their pictures in place.",
+        "fixed": [
+            "Some hero stories showed bits of web page code in their text; it is gone now.",
+            "Pictures placed inside a story now show as pictures, where the story puts them.",
+            "Pictures with a broken address in some lore comics and side stories now load.",
+        ],
+    },
+    {
+        "version": "1.11.0",
+        "date": "2026-12-17",
+        "summary": "Game news and the full hero lore are now available, in several languages.",
+        "new": [
+            "Read the game's official news: patch notes, events, esports and notices, with search.",
+            "Open any news post in full, with its pictures, tables, video and featured heroes.",
+            "Read every hero's full story, quote, voice line, relations and home region.",
+            "Explore the regions of the Land of Dawn and their history, chapter by chapter.",
+            "Browse lore comics, side stories and teasers, plus the Sephirah Universe and past lore events.",
+            "Lore comes in English, Indonesian, Malay, Portuguese and Spanish.",
+            "Each hero now links to its full story on the game's lore site.",
+        ],
+        "fixed": [
+            "Hero ratings now say clearly when the game's server is unavailable, instead of failing silently.",
+        ],
+    },
+    {
+        "version": "1.10.0",
+        "date": "2026-12-17",
+        "summary": "Apps that check for new hero, academy and esports data can now skip data they already have.",
+        "new": [
+            "Apps can ask whether data changed since their last visit, and get a tiny reply when it has not.",
+        ],
+        "improved": [
+            "Sites and bots that refresh data often now use far less traffic, so updates feel quicker.",
+        ],
+    },
+    {
+        "version": "1.9.13",
+        "date": "2026-12-16",
+        "summary": "Hero, academy and esports answers now come back faster, wherever you are.",
+        "improved": [
+            "Hero, academy and esports data is now shared between visitors, so it loads faster for everyone.",
+            "Busy times put less load on the game's servers, so fewer requests are turned away.",
+        ],
+    },
+    {
+        "version": "1.9.12",
+        "date": "2026-12-13",
+        "summary": "The owner's game account no longer appears anywhere on the site or in its code.",
+        "fixed": [
+            "The owner's game account was removed from the project's public code.",
+            "The example profile in the docs now shows made-up player details instead of a real account.",
+        ],
+    },
+    {
         "version": "1.9.11",
         "date": "2026-12-13",
-        "summary": "VAYNEXO joins the Permissions page.",
-        "new": [
-            "VAYNEXO, a Telegram app for players in Uzbekistan, is now on the Permissions page. It shows hero rates and counters.",
+        "summary": "The terms now recommend that sites earning money with the data support the project.",
+        "improved": [
+            "Anyone given permission for ads, subscriptions or other paid use is now asked to support the project.",
+            "Support links in the terms and the README now go to the Support page at its new address.",
         ],
     },
     {

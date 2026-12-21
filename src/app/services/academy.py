@@ -3,7 +3,9 @@ from __future__ import annotations
 from typing import Any
 
 from app.core import config
+from app.core.exceptions import AppError
 from app.core.http import UpstreamHeaderBuilder, request_json
+from app.core.public_fields import public_json
 from app.core.security import BasePathProvider, UpstreamProvider
 from app.core.upstream_cache import upstream_cache
 from app.services.source import post_source
@@ -43,6 +45,18 @@ def fetch_ratings(lang: str, subject: str | None = None) -> Any:
 
     def load() -> Any:
         headers = UpstreamHeaderBuilder.get_academy_header(lang, client_ip=get_bound_client_ip())
-        return request_json(method="GET", url=url, headers=headers)
+        answer = request_json(method="GET", url=url, headers=headers)
+        # The game's server reports a refusal with HTTP 200 and a non-zero `code` (Dec 2026: 10407 "接口下线",
+        # endpoint offline). Passed on as is, that was a 200 marked `public`: an error cached as data. A 503 is
+        # sent `private`, lets `upstream_cache` serve the last good copy, and is not redirected to the backup
+        # host, which asks the same game server.
+        if isinstance(answer, dict) and answer.get("code") not in (None, 0):
+            raise AppError(
+                status_code=503,
+                code="UPSTREAM_UNAVAILABLE",
+                message="Hero ratings are not available from the game's server right now.",
+                details={"upstream_code": answer.get("code"), "upstream_message": answer.get("message")},
+            )
+        return public_json(answer)
 
     return upstream_cache.get(("ratings", base_path, subject, lang), load)

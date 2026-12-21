@@ -13,6 +13,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.core.cache_headers import PublicCacheHeaders
 from app.core.config import DEBUG, IS_AVAILABLE, PROJECT_VERSION
 from app.core.images import wsrv_json
+from app.core.public_fields import public_examples
 from app.core.paths import PUBLIC_DIR
 
 from app.api.dependencies import service_unavailable_error
@@ -21,6 +22,12 @@ from app.api.routers.heroes import router as heroes_router
 from app.api.routers.academy import router as academy_router
 from app.api.routers.addon import router as addon_router
 from app.api.routers.esports import router as esports_router
+from app.api.routers.news import router as news_router
+from app.api.routers.media import router as media_router
+from app.api.routers.lore import router as lore_router
+from app.api.routers.patches import router as patches_router
+from app.api.routers.search import router as search_router
+from app.api.routers.feeds import router as feeds_router
 from app.api.routers.user import router as user_router
 from app.web.routers.llms import router as llms_router
 from app.web.routers.root import router as web_router
@@ -32,11 +39,14 @@ from app.core.errors import AppError, app_error_handler, safe_error_payload, unh
 app = FastAPI(
     debug=DEBUG,
     title="Rone Arena API",
-    summary="Unofficial community data API for the game Mobile Legends: Bang Bang, providing hero data, analytics, academy resources, user endpoints, professional league data, and utility tools.",
+    summary="Unofficial community data API for the game Mobile Legends: Bang Bang, providing hero data, analytics, academy resources, official news, videos and fan art, hero lore, user endpoints, professional league data, and utility tools.",
     description=(
         "Rone Arena API is a comprehensive community data API for the game Mobile Legends: Bang Bang, built for developers, analysts, and fans who need structured and reliable game data. "
         "It provides access to hero information including listings, rankings, positions, detailed statistics, performance trends, skill combos, counters, compatibility, and hero relationships. "
         "In addition, the API includes academy resources such as roles, equipment, emblems, spells, builds, lane distribution, win rate timelines, and performance ratings to support deeper analysis and game understanding. "
+        "The official news page is available too: patch notes, events, esports news and announcements, with search, tags and sorting, "
+        "as are the official site's videos, player-made fan art and home page banners. "
+        "The game's lore site is mapped too: hero stories, regions, side stories, teasers, comics, the Sephirah Universe and themed event pages, in English, Indonesian, Malay, Portuguese and Spanish. "
         "User-related endpoints are available for authentication, profile data, match history, and player statistics, while professional league schedules, playoffs, standings, and match details are available for the Indonesian, Philippine, Malaysian and Cambodian leagues, while utility tools such as win rate calculators and IP lookup enhance integration capabilities. "
         "The API is designed with a consistent and RESTful structure, supports flexible hero identifiers using either ID or name, and delivers standardized responses optimized for seamless integration into applications, dashboards, and analytics systems.\n\n"
         "**Disclaimer:** Rone Arena is an unofficial, community-maintained project. It is not affiliated with, endorsed by, sponsored by, or associated with Shanghai Moonton Technology Co., Ltd. "
@@ -77,11 +87,23 @@ app = FastAPI(
         },
         {
             "name": "addon",
-            "description": "Utility tools and extra features.",
+            "description": "Search across the API, RSS and Atom feeds, and other utility tools.",
         },
         {
             "name": "esports",
             "description": "Professional league schedules, playoffs, standings, and match details.",
+        },
+        {
+            "name": "news",
+            "description": "The game's official news: patch notes, events, esports and announcements, and every patch's changes.",
+        },
+        {
+            "name": "media",
+            "description": "The official site's videos, player-made fan art and home page banners.",
+        },
+        {
+            "name": "lore",
+            "description": "The game's lore site: hero stories, regions, collections (side stories, teasers, comics), the metaverse and event pages.",
         },
     ]
 )
@@ -260,7 +282,8 @@ def custom_openapi() -> dict[str, object]:
     _inline_enum_defaults_in_parameters(openapi_schema)
     _normalize_component_schema_examples(openapi_schema)
     # Examples hold literal upstream image URLs; show them as the API now returns them.
-    schema = wsrv_json(openapi_schema)
+    # They also show the source's internal fields, which answers no longer carry (`core/public_fields.py`).
+    schema = public_examples(wsrv_json(openapi_schema))
     app.openapi_schema = schema
     return schema
 
@@ -303,6 +326,12 @@ app.include_router(academy_router)
 app.include_router(user_router)
 app.include_router(addon_router)
 app.include_router(esports_router)
+app.include_router(news_router)
+app.include_router(media_router)
+app.include_router(lore_router)
+app.include_router(patches_router)
+app.include_router(search_router)
+app.include_router(feeds_router)
 
 # web routes; old addresses redirect first, then the markdown twins (`/x.md`), so that
 # `/docs/{group}/{path}` does not catch them
