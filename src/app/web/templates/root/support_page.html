@@ -54,7 +54,7 @@
 	{% for tier in wall %}
 		<div class="wall-row wall-row--{{ tier.key }}">
 			<div>
-				<h3 class="wall-tier">{% if tier.places is none and tier.sponsors %}{{ tier.name }}s{% else %}{{ tier.name }}{% endif %}</h3>
+				<h3 class="wall-tier">{% if tier.places is none and tier.sponsors %}{{ tier.name }}s{% else %}{{ tier.name }}{% endif %} <span class="sponsor-tag mono">Sponsor</span></h3>
 				<p class="wall-meta">
 					{% if tier.places is not none %}
 						{% if tier.sponsors %}{{ tier.sponsors | length }} of {{ tier.places }} {{ "place" if tier.places == 1 else "places" }}{% else %}${{ "{:,}".format(tier.monthly) }} a month<br>{{ tier.open }} open {{ "place" if tier.open == 1 else "places" }}{% endif %}

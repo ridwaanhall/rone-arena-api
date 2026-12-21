@@ -568,7 +568,7 @@ ul, ol { margin: 0; padding: 0; }
 .sponsor-wall-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin-bottom: 22px; }
 .sponsor-wall-head p { font-size: 0.875rem; }
 .wall-row { display: grid; gap: 12px; align-items: center; padding-block: 20px; border-top: 1px solid var(--rule); }
-.wall-tier { font-size: 1.5rem; line-height: 1.1; }
+.wall-tier { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 1.5rem; line-height: 1.1; }
 .wall-meta { font-size: 0.875rem; color: var(--ink-3); }
 .wall-body { min-width: 0; }
 @media (min-width: 640px) { .sponsor-wall { padding-block: 44px 32px; } .wall-row { gap: 14px; padding-block: 22px; } }
