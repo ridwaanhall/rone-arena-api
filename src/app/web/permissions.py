@@ -141,6 +141,25 @@ PERMISSIONS: list[dict[str, Any]] = [
         "conditions": ["C1", "C2", "C3", "C4", "C5"],
         "extra": [],
     },
+    {
+        "ref": "P-2026-004",
+        "status": "Pending",
+        "project": "VAYNEXO",
+        "url": "https://t.me/vaynexobot",
+        "holder": "VAYNEXO",
+        "contact": None,
+        "contact_consent": False,
+        "country": "Uzbekistan",
+        "scope": "Hero win, pick and ban rates and counters in a Telegram app that sells game top-ups, which caches each answer for 6 hours.",
+        "assigned_user_agent": "VaynexoBot/1.0 (+https://t.me/vaynexobot; P-2026-004)",
+        "user_agent": "VaynexoBot/1.0 (+https://t.me/vaynexobot)",
+        "seen": "2026-12",
+        "switch_by": "2026-12-12",
+        "granted": "2026-12-12",
+        "ends": ENDS_UNTIL_PLANS,
+        "conditions": ["C1", "C2", "C3", "C4", "C5"],
+        "extra": ["Keeps the data out of the app's account marketplace."],
+    },
 ]
 
 
