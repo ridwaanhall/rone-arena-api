@@ -1,59 +1,228 @@
 {% extends "layout.html" %}
 
+{% macro goal_stages(donation) %}
+	<span class="stages" role="img" aria-label="{{ donation.reached }} of {{ donation.stages | length }} goals reached this {{ donation.period }}">
+		{% for stage in donation.stages %}
+			<span class="stage-col" style="flex-grow: {{ stage.width }}">
+				<span class="stage{{ ' is-reached' if stage.reached }}"></span>
+				<span class="stage-label"><span class="mono">{{ stage.text }}</span> {{ stage.label }}</span>
+			</span>
+		{% endfor %}
+	</span>
+{% endmacro %}
+
+{% macro your_logo(size) %}
+	<a class="your-logo your-logo--{{ size }}" href="#tiers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 16h14l-5-7-3.500 4.500L8 12z"/></svg><span>Your logo</span></a>
+{% endmacro %}
+
+{% macro sponsor_buttons() %}
+	<div class="actions">
+		{% for name, href in usd_links %}
+			{% if loop.first %}
+				<a class="button button--mark" href="{{ href }}" target="_blank" rel="noreferrer noopener"><svg class="support-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg>Sponsor on GitHub</a>
+			{% else %}
+				<a class="button button--line" href="{{ href }}" target="_blank" rel="noreferrer noopener">{{ name }}</a>
+			{% endif %}
+		{% endfor %}
+	</div>
+{% endmacro %}
+
 {% block content %}
-<header class="page-head">
-	<h1>Support</h1>
-	<p class="lede">{{ intro }}</p>
+<header class="page-head support-head">
+	<div>
+		<h1>Support</h1>
+		<p class="lede">{{ intro }}</p>
+		{{ sponsor_buttons() }}
+	</div>
 	<div class="goal">
-		<p><strong class="mono">{{ donation.now_text }}</strong> of <strong class="mono">{{ donation.target_text }}</strong> raised this {{ donation.period }}</p>
-		<meter min="0" max="{{ donation.target }}" value="{{ donation.now }}" aria-label="{{ donation.now_text }} of {{ donation.target_text }} raised this {{ donation.period }}"></meter>
+		<p>
+			<strong class="mono">{{ donation.now_text }}</strong>
+			{% if donation.next %}of <strong class="mono">{{ donation.next_text }}</strong> raised this {{ donation.period }}{% else %}raised this {{ donation.period }}. All three goals are covered.{% endif %}
+		</p>
+		{{ goal_stages(donation) }}
+		<p class="goal-note">{{ funding }}</p>
 	</div>
 </header>
 
-<section class="section" id="donate">
-	<div class="section-aside">
-		<h2 class="section-title">Sponsor or donate</h2>
-		<p>Monthly through GitHub Sponsors, or once through any of the others.</p>
+{# Sponsors, the largest tier first. Logo tiers show their sponsors, then their open places as outlines:
+   the first open place says "Your logo" at the tier's real size and leads to the tiers table. #}
+<section class="sponsor-wall" id="sponsors" aria-labelledby="sponsors-title">
+	<div class="sponsor-wall-head">
+		<h2 class="section-title" id="sponsors-title">Sponsors</h2>
+		<p class="quiet">{% if has_sponsors %}Thank you to everyone who keeps these projects free.{% else %}No sponsors yet. These are the open places, with logos at their real size.{% endif %}</p>
 	</div>
-	<div class="give">
-		{# The first link is the monthly one. #}
-		<a class="button button--mark give-monthly" href="{{ links[0][1] }}" target="_blank" rel="noreferrer noopener">
-			<span class="give-name"><svg class="support-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg>{{ links[0][0] }}</span>
-			<span class="mono">Monthly</span>
-		</a>
-		<p class="give-sub mono">Or give once</p>
-		<div class="give-once">
-			{% for name, href in links[1:] %}
-				<a class="button button--bare" href="{{ href }}" target="_blank" rel="noreferrer noopener">{{ name }}</a>
+	{% for tier in wall %}
+		<div class="wall-row wall-row--{{ tier.key }}">
+			<div>
+				<h3 class="wall-tier">{% if tier.places is none and tier.sponsors %}{{ tier.name }}s{% else %}{{ tier.name }}{% endif %}</h3>
+				<p class="wall-meta">
+					{% if tier.places is not none %}
+						{% if tier.sponsors %}{{ tier.sponsors | length }} of {{ tier.places }} {{ "place" if tier.places == 1 else "places" }}{% else %}${{ "{:,}".format(tier.monthly) }} a month<br>{{ tier.open }} open {{ "place" if tier.open == 1 else "places" }}{% endif %}
+					{% elif tier.sponsors %}
+						{% if tier.key == "app-partner" %}Built on the API{% else %}{{ tier.sponsors | length }} this month{% endif %}
+					{% else %}
+						${{ tier.monthly }} a month
+					{% endif %}
+				</p>
+			</div>
+			<div class="wall-body">
+				{% if tier.logo %}
+					<div class="logo-grid logo-grid--{{ tier.key }}">
+						{% for sponsor in tier.sponsors %}
+							<div class="logo-cell">
+								<a class="sponsor-logo sponsor-logo--{{ tier.key }}" href="{{ sponsor.url }}" target="_blank" rel="sponsored noopener"><img src="{{ sponsor.logo }}" alt="{{ sponsor.name }}" loading="lazy" /></a>
+							</div>
+						{% endfor %}
+						{% for _ in range(tier.open) %}
+							<div class="logo-cell logo-slot logo-slot--{{ tier.key }}{{ ' is-first' if loop.first }}"{% if not loop.first %} aria-hidden="true"{% endif %}>
+								{% if loop.first %}{{ your_logo(tier.key) }}{% endif %}
+							</div>
+						{% endfor %}
+					</div>
+				{% elif tier.key == "app-partner" %}
+					{% if tier.sponsors %}
+						<ul class="name-grid">
+							{% for sponsor in tier.sponsors %}
+								<li><a class="sponsor-name" href="{{ sponsor.url }}" target="_blank" rel="sponsored noopener">{{ sponsor.name }}</a><span class="sponsor-host mono">{{ sponsor.url | replace("https://", "") | trim("/") }}</span></li>
+							{% endfor %}
+						</ul>
+					{% else %}
+						<div class="partner-open">
+							<div><a class="sponsor-name" href="#tiers">Your app</a><span class="sponsor-host mono">yourapp.example</span></div>
+							{% include "partials/built_with.html" %}
+						</div>
+					{% endif %}
+				{% elif tier.key == "backer" %}
+					{% if tier.sponsors %}
+						<ul class="name-list">
+							{% for sponsor in tier.sponsors %}
+								<li>{% if sponsor.url %}<a class="link" href="{{ sponsor.url }}" target="_blank" rel="sponsored noopener">{{ sponsor.name }}</a>{% else %}{{ sponsor.name }}{% endif %}</li>
+							{% endfor %}
+						</ul>
+					{% else %}
+						<a class="link" href="#tiers">Your name, with a link</a>
+					{% endif %}
+				{% else %}
+					{% if tier.sponsors %}
+						<ul class="name-list quiet">
+							{% for sponsor in tier.sponsors %}<li>{{ sponsor.name }}</li>{% endfor %}
+						</ul>
+					{% else %}
+						<span class="quiet">Your name</span>
+					{% endif %}
+				{% endif %}
+			</div>
+		</div>
+	{% endfor %}
+</section>
+
+{% if not has_sponsors %}
+<section class="section" id="where">
+	<div class="section-aside">
+		<h2 class="section-title">Where else your logo shows</h2>
+		<p>Outside this page, logos use one colour.</p>
+	</div>
+	<div class="previews">
+		{% for place in places_elsewhere %}
+			<div class="preview">
+				<h3 class="wall-tier">{{ place.tiers }}</h3>
+				<p class="quiet">{{ place.where }}</p>
+				{% if loop.index == 1 %}
+					<div class="preview-frame">
+						<p class="preview-heading">Game data, ready to call</p>
+						<p class="supported-by"><span class="quiet">Supported by</span>{{ your_logo("under") }}<span class="sponsor-tag mono">Sponsor</span></p>
+					</div>
+				{% elif loop.index == 2 %}
+					<div class="preview-frame">
+						<div class="preview-row">
+							<p class="preview-row-label">Supported by <span class="sponsor-tag mono">Sponsors</span></p>
+							<div class="preview-row-logos">
+								<span class="ghost ghost--row-title" aria-hidden="true"></span>
+								{{ your_logo("row") }}
+								<span class="ghost ghost--row" aria-hidden="true"></span>
+								<span class="ghost ghost--row" aria-hidden="true"></span>
+							</div>
+						</div>
+					</div>
+				{% else %}
+					<div class="preview-frame preview-frame--footer">
+						<div class="preview-footer">
+							<p class="footer-label mono">Sponsors</p>
+							<div class="preview-footer-logos">
+								{% for width in [5, 6.2, 5, 5.6] %}<span class="ghost ghost--footer" style="width: {{ width }}em" aria-hidden="true"></span>{% endfor %}
+								{{ your_logo("footer") }}
+								{% for width in [5.6, 6, 5, 5.4] %}<span class="ghost ghost--footer" style="width: {{ width }}em" aria-hidden="true"></span>{% endfor %}
+							</div>
+						</div>
+					</div>
+				{% endif %}
+			</div>
+		{% endfor %}
+	</div>
+</section>
+{% endif %}
+
+<section class="section" id="tiers">
+	<div class="section-aside">
+		<h2 class="section-title">Tiers</h2>
+		<p>{{ both_sites }}{% if wall | selectattr("open", "equalto", 0) | list %} Is the tier you want full? Email <a class="link" href="mailto:{{ sponsor_email }}">{{ sponsor_email }}</a> and we will suggest another.{% endif %}</p>
+	</div>
+	<div class="tiers">
+		<div class="table-scroll tiers-wide">
+			<table class="ruled tier-table">
+				<thead>
+					<tr><th scope="col">Tier</th><th scope="col" class="num">Monthly</th><th scope="col" class="num">Yearly</th><th scope="col" class="tier-perk">What you get</th><th scope="col" class="places">Places</th></tr>
+				</thead>
+				<tbody>
+					{% for tier in tiers %}
+						<tr>
+							<th scope="row">{{ tier.name }}</th>
+							<td class="num mono">${{ "{:,}".format(tier.monthly) }}</td>
+							<td class="num mono">${{ "{:,}".format(tier.yearly) }}</td>
+							<td class="tier-perk">{{ tier.perk }}</td>
+							<td class="places">{% if tier.places is none %}Unlimited{% elif tier.open == 0 %}<strong>Full</strong>{% else %}{{ tier.open }} {{ "place" if tier.open == 1 else "places" }} left{% endif %}</td>
+						</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+		<ul class="tier-list">
+			{% for tier in tiers %}
+				<li>
+					<div class="tier-list-top"><strong>{{ tier.name }}</strong><span class="mono">${{ "{:,}".format(tier.monthly) }} a month</span></div>
+					<p>{{ tier.perk }}</p>
+					<p class="quiet">${{ "{:,}".format(tier.yearly) }} a year. {% if tier.places is none %}Unlimited{% elif tier.open == 0 %}<strong>Full</strong>{% else %}{{ tier.open }} {{ "place" if tier.open == 1 else "places" }} left{% endif %}</p>
+				</li>
+			{% endfor %}
+		</ul>
+		<p class="quiet tier-note">Yearly is the price of 10 months. For a logo tier, email us before you pay. If we cannot accept a sponsorship, we return your payment minus the platform's fees.</p>
+		{{ sponsor_buttons() }}
+	</div>
+</section>
+
+<section class="section" id="rupiah">
+	<div class="section-aside">
+		<h2 class="section-title">Pay in rupiah</h2>
+		<p>For Indonesia, with QRIS and e&#8209;wallets.</p>
+	</div>
+	<div>
+		<p class="measure">Multiply the price by Bank Indonesia's <a class="link ext" href="{{ jisdor_url }}" target="_blank" rel="noreferrer noopener">JISDOR rate</a> on the day you pay, rounded up to Rp 1.000. One payment covers one month.</p>
+		<div class="actions">
+			{% for name, href in rupiah_links %}
+				<a class="button button--line" href="{{ href }}" target="_blank" rel="noreferrer noopener">{{ name }}</a>
 			{% endfor %}
 		</div>
 	</div>
 </section>
 
-<section class="section" id="crypto">
+<section class="section" id="good-to-know">
 	<div class="section-aside">
-		<h2 class="section-title">Crypto</h2>
-		<p>Scan a wallet's QR code, or copy its address.</p>
+		<h2 class="section-title">Good to know</h2>
 	</div>
-	<div class="wallets" data-wallets>
-		{# Without scripts every wallet is listed in turn; arena.js turns the list into tabs, one wallet at a time. #}
-		<div class="wallet-tabs" role="tablist" aria-label="Network" hidden>
-			{% for wallet in wallets %}
-				<button type="button" class="button button--bare wallet-tab" role="tab" id="wallet-tab-{{ wallet.slug }}" aria-controls="wallet-{{ wallet.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ wallet.network }}</button>
-			{% endfor %}
-		</div>
-		{% for wallet in wallets %}
-			<div class="wallet" id="wallet-{{ wallet.slug }}" role="tabpanel" aria-labelledby="wallet-tab-{{ wallet.slug }}">
-				<img class="qr-code" src="/images/support/{{ wallet.slug }}.svg?v={{ asset_version }}" width="200" height="200" alt="QR code of the {{ wallet.network }} address" loading="lazy" />
-				<div class="wallet-info">
-					<h3 class="wallet-name">{{ wallet.network }} <span class="mono faint">{{ wallet.ticker }}</span></h3>
-					<p class="wallet-address mono" aria-label="{{ wallet.network }} address {{ wallet.address }}">{% for group in wallet.groups %}<span aria-hidden="true">{{ group }}</span> {% endfor %}</p>
-					<div><button type="button" class="button button--mark" data-copy-command="{{ wallet.address }}"><span data-label>Copy address</span></button></div>
-					<p class="wallet-warn">Only send <strong class="mono">{{ wallet.ticker }}</strong> on <strong>{{ wallet.network }}</strong> to this address.</p>
-				</div>
-			</div>
+	<ul class="good-to-know">
+		{% for head, text in rules %}
+			<li><strong>{{ head }}</strong> {{ text }}</li>
 		{% endfor %}
-		<p class="quiet wallet-note">{{ crypto_note }}</p>
-	</div>
+	</ul>
 </section>
 {% endblock %}

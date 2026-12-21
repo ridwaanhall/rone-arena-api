@@ -611,25 +611,19 @@ def test_public_pages_never_name_the_hosting_providers() -> None:
         assert not re.search(r"(?i)cloudflare|fastapi ?cloud|fastapi-cloud", text), path
 
 
-def test_support_page_lists_every_wallet_with_its_qr_code() -> None:
-    from pathlib import Path
-
-    from app.core.support import LINKS, WALLETS
+def test_support_page_lists_every_link_and_tier() -> None:
+    from app.core.sponsors import TIERS
+    from app.core.support import LINKS
 
     page = client.get("/buckme")
     assert page.status_code == 200
     for _, href in LINKS:
         assert href in page.text
-    public = Path(__file__).resolve().parent.parent / "public"
-    for wallet in WALLETS:
-        assert wallet["address"] in page.text
-        assert f'id="wallet-{wallet["slug"]}"' in page.text
-        assert f'data-copy-command="{wallet["address"]}"' in page.text
-        # Drawn by scripts/support_qr.py; rerun it when an address changes.
-        assert (public / "images" / "support" / f"{wallet['slug']}.svg").is_file()
-
-    twin = client.get("/buckme.md").text
-    assert all(wallet["address"] in twin for wallet in WALLETS)
+    for tier in TIERS:
+        assert f">{tier['name']}</th>" in page.text and f"${tier['monthly']:,}" in page.text
+    # Crypto wallets and PayPal are gone.
+    assert "data-wallets" not in page.text and "Copy address" not in page.text and "paypal" not in page.text.lower()
+    assert "JISDOR" in page.text and "One price covers both sites" in page.text
     assert "/buckme</loc>" in client.get("/sitemap.xml").text
 
 
@@ -660,12 +654,14 @@ def test_search_index_lists_every_endpoint() -> None:
 
 
 def test_support_bar_and_status_are_on_every_page() -> None:
-    from app.core.config import DONATION_NOW, DONATION_PERIOD, DONATION_TARGET
+    from app.core.config import DONATION_NOW, DONATION_PERIOD, DONATION_STAGES
 
     for path in ("/", "/docs/heroes", "/esports", "/guides", "/whats-new", "/buckme", "/showcase"):
         page = client.get(path).text
         bar = page[page.index('class="support-bar"'): page.index("</aside>", page.index('class="support-bar"'))]
-        assert f"${DONATION_NOW}</span> of <span" in bar and f"${DONATION_TARGET}</span> this {DONATION_PERIOD}" in bar, path
+        # It counts toward the first stage not yet covered.
+        assert f"${DONATION_NOW}</span> of <span" in bar and f"${DONATION_STAGES[0][0]}</span> this {DONATION_PERIOD}" in bar, path
+        assert len(re.findall(r'class="stage(?: is-reached)?"', bar)) == len(DONATION_STAGES), path
         assert "button" not in bar, path  # no way to close it
         assert 'data-state="available">All endpoints working</a>' in page, path
         # The bar sits above the top bar.
@@ -673,18 +669,22 @@ def test_support_bar_and_status_are_on_every_page() -> None:
 
 
 def test_donation_numbers_have_one_source() -> None:
-    from app.core.config import DONATION_NOW, DONATION_PERIOD, DONATION_TARGET, SUPPORT_DETAILS
+    from app.core.config import DONATION_NOW, DONATION_PERIOD, DONATION_STAGES, DONATION_TARGET, SUPPORT_DETAILS
 
+    assert DONATION_TARGET == DONATION_STAGES[-1][0] == 1000
+    assert [amount for amount, _ in DONATION_STAGES] == [100, 600, 1000]
     support = client.get("/api").json()["meta"]["support"]
     assert (support["donation_now"], support["donation_target"], support["donation_period"]) == (DONATION_NOW, DONATION_TARGET, DONATION_PERIOD)
+    assert [stage["amount"] for stage in support["donation_stages"]] == [amount for amount, _ in DONATION_STAGES]
     assert f"${DONATION_TARGET} USD per {DONATION_PERIOD}" in SUPPORT_DETAILS["support_message"]
-    assert f"${DONATION_NOW} of ${DONATION_TARGET}" in client.get("/buckme.md").text
+    assert f"${DONATION_NOW} of ${DONATION_STAGES[0][0]}" in client.get("/buckme.md").text
 
 
 def test_support_data_is_served_once_for_both_sites() -> None:
     """Arena Academy's /support page reads this answer instead of keeping its own copy."""
     from app.core.config import DONATION_NOW, DONATION_SINCE, DONATION_TARGET
-    from app.core.support import LINKS, WALLETS
+    from app.core.sponsors import TIERS
+    from app.core.support import LINKS
 
     response = client.get("/api/buckme")
     assert response.status_code == 200
@@ -693,9 +693,15 @@ def test_support_data_is_served_once_for_both_sites() -> None:
     assert data["goal"]["now"] == DONATION_NOW and data["goal"]["target"] == DONATION_TARGET
     assert data["goal"]["since"] == DONATION_SINCE and data["goal"]["currency"] == "USD"
     assert [(link["name"], link["url"]) for link in data["links"]] == LINKS
-    assert [link["kind"] for link in data["links"]] == ["monthly"] + ["once"] * (len(LINKS) - 1)
-    assert [wallet["address"] for wallet in data["wallets"]] == [wallet["address"] for wallet in WALLETS]
-    assert data["intro"] and data["crypto_note"] and data["repository_url"].startswith("https://github.com/")
+    # GitHub first; older readers take the first "monthly" link as the main button.
+    assert data["links"][0]["name"] == "GitHub Sponsors" and data["links"][0]["kind"] == "monthly"
+    assert {link["name"] for link in data["links"] if link["currency"] == "IDR"} == {"Saweria", "Sociabuzz"}
+    assert data["wallets"] == []  # kept empty for older readers
+    assert [tier["key"] for tier in data["tiers"]] == [tier["key"] for tier in TIERS]
+    assert [tier["monthly"] for tier in data["tiers"]] == [5, 15, 20, 45, 110, 220, 450]
+    assert [tier["places"] for tier in data["tiers"]] == [None, None, None, 10, 5, 3, 1]
+    assert isinstance(data["sponsors"], list) and data["rupiah"]["note"] and data["email"] == "hello@rone.dev"
+    assert data["intro"] and data["repository_url"].startswith("https://github.com/")
     # /api's short list of links agrees with the full one.
     links = client.get("/api").json()["meta"]["support"]["donation_links"]
     assert set(links.values()) <= {url for _, url in LINKS}
@@ -993,7 +999,7 @@ def test_rate_limit_and_commercial_terms_agree_everywhere() -> None:
 
     terms = (Path(__file__).resolve().parent.parent / "HOSTED_API_TERMS.md").read_text()
     assert f"{n} requests every {s} seconds per IP address" in terms
-    assert "## Use: free, and not for profit" in terms and "Needs written permission from RoneAI" in terms
+    assert "## Use: free, funded by the community" in terms and "Needs written permission from RoneAI" in terms
     # Indonesian version (PP 71/2019 art. 47), and callers are pointed to the terms.
     root = Path(__file__).resolve().parent.parent
     assert "the Indonesian version governs" in terms and (root / "HOSTED_API_TERMS.id.md").is_file()

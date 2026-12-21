@@ -93,10 +93,14 @@ the corner of an overlay. A shorter form ("Data: Rone Arena API") is fine where
 space is tight, as long as it links to <https://arena.rone.dev> or names it. The
 source-code licence asks for the same credit in projects built from the code.
 
-## Use: free, and not for profit
+## Use: free, funded by the community
 
-The hosted API, like every service RoneAI hosts, is free, and no RoneAI project
-charges anyone. In return, it is for use that does not make a profit from it.
+The hosted API, like every service RoneAI hosts, is free to use, funded by the
+community: money pays the services first, then the maintainer, and the rest is
+saved for RoneAI projects. No RoneAI project charges for access, and sponsors
+get the same API and limits as everyone else
+(<https://arena.rone.dev/buckme>). In return, the API is for use that does not
+make a profit from it.
 
 **Allowed without asking**, with the credit above shown:
 

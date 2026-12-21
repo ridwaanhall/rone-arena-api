@@ -13,6 +13,7 @@ from app.core.config import (
     DONATION_MIN,
     DONATION_NOW,
     DONATION_PERIOD,
+    DONATION_STAGES,
     DONATION_TARGET,
     DOCS_BASE_URL,
     IS_AVAILABLE,
@@ -81,7 +82,8 @@ def get_available_endpoints(app, include_methods: set[str] | None = None) -> lis
         "        - **status**: Availability status.\n"
         "        - **donation_min**: Minimum donation amount.\n"
         "        - **donation_now**: Current donation progress.\n"
-        "        - **donation_target**: Donation target.\n"
+        "        - **donation_target**: Donation target (the last of the three stages).\n"
+        "        - **donation_stages**: The goal's stages, filled in order: services, maintainer, RoneAI projects.\n"
         "        - **donation_currency**: Currency used.\n"
         "        - **donation_links**: Links for support (GitHub Sponsors, BuyMeACoffee).\n"
         "        - **message**: Support message.\n"
@@ -130,13 +132,14 @@ async def api_index(request: Request) -> dict:
                 "donation_min": DONATION_MIN,
                 "donation_now": DONATION_NOW,
                 "donation_target": DONATION_TARGET,
+                "donation_stages": [{"amount": amount, "label": label} for amount, label in DONATION_STAGES],
                 "donation_currency": DONATION_CURRENCY,
                 "donation_period": DONATION_PERIOD,
                 "donation_links": {
                     "github_sponsors": SUPPORT_DETAILS["github_sponsors"],
                     "buymeacoffee": SUPPORT_DETAILS["buymeacoffee"],
                 },
-                # Every link, every wallet and the whole goal: GET /api/buckme.
+                # Every link, the tiers, the sponsors and the whole goal: GET /api/buckme.
                 "details": f"{base_api_url}/buckme",
                 "message": SUPPORT_STATUS_MESSAGES[status_key],
             },
@@ -156,9 +159,9 @@ async def api_index(request: Request) -> dict:
     summary="Ways to support the project",
     include_in_schema=False,
     description=(
-        "The donation goal, the donation links and the crypto wallets, in one answer. Rone Arena's "
-        "`/buckme` page and Arena Academy's both read this data, so it is kept in one place "
-        "(`app/core/support.py` and the `DONATION_*` settings). It stays available in maintenance."
+        "The goal and its stages, the sponsor links, the tiers and the current sponsors, in one answer. "
+        "Rone Arena's `/buckme` page and Arena Academy's both read this data, so it is kept in one place "
+        "(`app/core/support.py`, `app/core/sponsors.py` and the `DONATION_*` settings). It stays available in maintenance."
     ),
 )
 async def api_support() -> dict:

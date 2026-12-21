@@ -26,6 +26,7 @@
 		<div class="section-aside">
 			<h2 class="section-title">{{ product.name }}</h2>
 			<a class="link ext" href="{{ product.url }}" target="_blank" rel="noreferrer noopener">{{ product.url | replace("https://", "") | trim("/") }}</a>
+			{% if product.partner %}<p><a href="/buckme#sponsors" class="badge-link" title="App partner: this project sponsors Rone Arena">{% include "partials/built_with.html" %}</a></p>{% endif %}
 			<p class="byline">Built by
 				{% for person in product.contributors %}<a class="link" href="{{ person.url }}" target="_blank" rel="noreferrer noopener">{{ person.name }}</a>{{ ", " if not loop.last }}{% endfor %}
 			</p>

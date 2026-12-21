@@ -1,7 +1,7 @@
 """Written permissions to use the hosted Rone Arena API commercially: shown on `/permissions`.
 
-The hosted terms (`HOSTED_API_TERMS.md`, "Use: free, and not for profit") make every commercial use need
-written permission from RoneAI, and say every permission is listed here. Free, not-for-profit use needs no
+The hosted terms (`HOSTED_API_TERMS.md`, "Use: free, funded by the community") make every commercial use need
+written permission from RoneAI, and say every permission is listed here. Free use that makes no profit needs no
 permission and is not listed. This register covers the Rone Arena API only.
 
 This file holds the PUBLIC fields only; it lives in a public repository. The full records (contact names and

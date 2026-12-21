@@ -47,17 +47,26 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   automatically calls its own host and the playground avoids CORS errors locally. There is no
   request-volume host switch.
 
-- **Donations**: `DONATION_NOW`, `DONATION_TARGET` and `DONATION_PERIOD` (`core/config.py`, 0 of 500 USD for December 2026; `DONATION_SINCE` is the period's first day, reset `DONATION_NOW` to 0 each month)
-  are the only place the numbers live; the support bar, `/support`, `/api` and llms.txt read them. The bar has no close button.
-- **Support data is shared with Arena Academy**: the donation links and crypto wallets live only in `core/support.py`.
-  `GET /api/buckme` (`api_support`, hidden from the schema, open in maintenance, public 300 s cache; the old `/api/support` 308-redirects to it, as `/support` 301s to the `/buckme` page) serves them with
-  the goal; Arena Academy's `/support` page and its `.md` twin read it and keep no copy. Change a link or address here,
-  rerun `scripts/support_qr.py`, and both sites follow.
+- **Donations**: `DONATION_NOW` and `DONATION_PERIOD` (`core/config.py`; `DONATION_SINCE` is the period's first day, reset
+  `DONATION_NOW` to 0 each month) and the goal's three stages, `DONATION_STAGES` ($100 services, $600 maintainer, $1,000
+  RoneAI projects; `DONATION_TARGET` is the last) are the only place the numbers live; the support bar (counting toward the
+  next stage), `/buckme`, `/api` and llms.txt read them. The bar has no close button.
+- **Sponsors** (Dec 2026): the tiers and the one sponsor list live in `core/sponsors.py`
+  (name, link, tier, start and end date, a full-colour and a one-colour logo under `public/images/sponsors/`). One price
+  covers both Arena sites; App partners get the showcase badge (`showcase` key). Expired entries are hidden everywhere, and
+  `page_cache.py` starts over each UTC day so they drop off. Sponsors never appear in a game-data answer or header, in
+  `llms.txt`/`llms-full.txt`, or in a page twin other than `/buckme.md`; every link is `rel="sponsored noopener"`. Footer,
+  home page and docs logos are built when the first Silver, Gold or Title sponsor joins.
+- **Support data is shared with Arena Academy**: the sponsor links live only in `core/support.py` (GitHub Sponsors and
+  Buy Me a Coffee in dollars, Saweria and Sociabuzz in rupiah; PayPal and crypto wallets were removed, and `wallets` stays an
+  empty list for older readers). `GET /api/buckme` (`api_support`, hidden from the schema, open in maintenance, public 300 s
+  cache; the old `/api/support` 308-redirects to it, as `/support` 301s to the `/buckme` page) serves them with the goal, the
+  tiers and the current sponsors; Arena Academy's `/buckme` page and its `.md` twin read it and keep no copy.
 
 - **Rate limit and commercial use**: Cloudflare's dashboard rule on `arena.rone.dev` allows 50 requests per 10 s per IP
   on `/api/*` (a plain 429 above it; `arena.fastapicloud.dev` has no such rule). `EDGE_RATE_LIMIT_*` in `core/config.py`
   holds the numbers for the guide and llms.txt; `HOSTED_API_TERMS.md` states them too (a test keeps all three equal).
-  Every RoneAI hosted service is free and **not for profit**: personal projects, an individual's own stream (platform
+  Every RoneAI hosted service is free to use, **funded by the community** (money pays the services, then the maintainer, the rest is saved for RoneAI projects), and for use that makes no profit from it: personal projects, an individual's own stream (platform
   gifts/ads allowed) and donations that only cover costs are fine; selling, ads in apps or sites, paid tournaments,
   sponsored or company shows and trading need written permission (answered within 3 business days, withdrawable with
   30 days' notice); the credit ("Data from Rone Arena API ... Game data © Moonton") is required;

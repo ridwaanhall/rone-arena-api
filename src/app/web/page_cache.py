@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from datetime import UTC, datetime
 from functools import wraps
 from typing import Any, Callable
 
@@ -18,6 +19,9 @@ ENABLED = sys.platform == "emscripten" and not DEBUG
 # space is bounded by the site's routes; 404s are never stored. Headers carry the content
 # type, since markdown pages and llms.txt are cached here too.
 _pages: dict[tuple[str, str], tuple[int, bytes, dict[str, str]]] = {}
+# The UTC day the stored pages were rendered on. Sponsors come and go by date (`core/sponsors.py`),
+# so a new day empties the store and every page is rendered once more.
+_day: list[str] = [""]
 
 
 def page_cached(view: Callable[..., Response]) -> Callable[..., Response]:
@@ -30,6 +34,10 @@ def page_cached(view: Callable[..., Response]) -> Callable[..., Response]:
 
     @wraps(view)
     def wrapper(request: Request, *args: Any, **kwargs: Any) -> Response:
+        today = datetime.now(UTC).strftime("%Y-%m-%d")
+        if _day[0] != today:
+            _pages.clear()
+            _day[0] = today
         key = (request.url.hostname or "", request.url.path)
         hit = _pages.get(key)
         if hit is not None:

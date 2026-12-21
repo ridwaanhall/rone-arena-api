@@ -91,11 +91,14 @@ sudut overlay. Bentuk yang lebih pendek ("Data: Rone Arena API") boleh dipakai b
 sempit, asalkan menaut ke <https://arena.rone.dev> atau menyebut alamat itu. Lisensi kode
 sumber meminta kredit yang sama untuk proyek yang dibangun dari kodenya.
 
-## Pemakaian: gratis, dan bukan untuk mencari untung
+## Pemakaian: gratis, didanai komunitas
 
-API yang di-hosting ini, seperti setiap layanan yang di-hosting RoneAI, gratis, dan tidak
-ada proyek RoneAI yang mengharuskan siapa pun membayar. Sebagai gantinya, layanan ini untuk
-pemakaian yang tidak mencari untung darinya.
+API yang di-hosting ini, seperti setiap layanan yang di-hosting RoneAI, gratis dipakai dan
+didanai komunitas: uangnya membayar layanan lebih dulu, lalu pengelolanya, dan sisanya
+ditabung untuk proyek RoneAI. Tidak ada proyek RoneAI yang memungut bayaran untuk akses,
+dan sponsor mendapat API dan batas yang sama dengan semua orang
+(<https://arena.rone.dev/buckme>). Sebagai gantinya, layanan ini untuk pemakaian yang
+tidak mencari untung darinya.
 
 **Boleh tanpa izin**, dengan kredit di atas ditampilkan:
 
