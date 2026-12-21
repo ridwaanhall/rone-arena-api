@@ -403,6 +403,12 @@ ul, ol { margin: 0; padding: 0; }
 .version:hover { color: var(--ink); border-color: var(--ink-3); }
 .repo-link { display: none; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px; border-radius: var(--radius); color: var(--ink-2); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
 .repo-link:hover { background: var(--paper-2); color: var(--ink); }
+/* The support page, always one click away (the support bar slides out on scroll): a heart, with "Support" from 1280px. */
+.support-link { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 36px; min-height: 34px; padding: 0 9px; border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+.support-link:hover, .support-link[aria-current="page"] { background: var(--paper-2); border-color: var(--ink-3); }
+.masthead .support-link svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
+.support-label { display: none; }
+@media (min-width: 1280px) { .support-label { display: inline; } }
 .masthead .repo-link svg { fill: currentColor; stroke: none; }
 .repo-label { display: none; }
 .repo-count { font-size: 0.8125rem; font-weight: 400; color: var(--ink-3); }
