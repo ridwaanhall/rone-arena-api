@@ -46,7 +46,7 @@ from app.web.patch_notes import PATCH_NOTES, SECTIONS
 from app.web.releases import FEED_URL, releases
 from app.core import sponsors, support
 from app.web import permissions
-from app.web.showcase import ENTRY_KEYS, SHOWCASE, SUBMIT_URL, format_entry, llm_prompt, with_playground_links
+from app.web.showcase import ENTRY_KEYS, RULES, SHOWCASE, SUBMIT_URL, format_entry, llm_prompt, with_playground_links
 
 router = APIRouter(tags=["web"])
 
@@ -305,7 +305,7 @@ def landing_page(request: Request) -> HTMLResponse:
             web_title="Home",
             description="Free REST API for Mobile Legends: Bang Bang game data: heroes, win rates, builds, counters, academy guides, MPL leagues and player records.",
             keywords="rone arena, mobile legends data, api docs, esports standings, analytics api",
-            products=_showcase_products(_operations_by_group(request.app)),
+            products=[product for product in _showcase_products(_operations_by_group(request.app)) if product["own"]],
             language_total=len(LanguageEnum),
             home_sponsors=sponsors.home(),
         )
@@ -347,6 +347,8 @@ def showcase_page(request: Request) -> HTMLResponse:
         submit_url=SUBMIT_URL,
         entry_keys=ENTRY_KEYS,
         entry_example=format_entry(SHOWCASE[0]),
+        rules=RULES,
+        partner_tier=next(tier for tier in sponsors.TIERS if tier["key"] == "app-partner"),
         llm_prompt=llm_prompt(BASE_URL),
     )
 

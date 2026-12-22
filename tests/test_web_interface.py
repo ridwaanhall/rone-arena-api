@@ -90,6 +90,38 @@ def test_showcase_credits_contributors_and_invites_submissions() -> None:
         assert f'id="{block}"' in response.text and f'data-copy-from="{block}"' in response.text
 
 
+def test_community_projects_are_a_plain_free_listing() -> None:
+    # A free listing must not compete with the sponsor places: it stays off the home page and its links carry
+    # nofollow, while our own two sites keep plain links.
+    from app.web.showcase import OWN_PROJECTS, SHOWCASE
+
+    home, page = client.get("/").text, client.get("/showcase").text
+    assert set(OWN_PROJECTS) <= {product["name"] for product in SHOWCASE}
+    assert page.index('id="roneai"') < page.index('id="community"') < page.index('id="add-your-project"')
+    assert 'href="/showcase#community"' in home
+    for product in SHOWCASE:
+        own = product["name"] in OWN_PROJECTS
+        assert (f'href="{product["url"]}"' in home) is own, product["name"]
+        for url in [product["url"], *(link for _, link in product["contributors"])]:
+            rels = re.findall(rf'href="{re.escape(url)}" target="_blank" rel="([^"]+)"', page)
+            assert rels and all(("nofollow" in rel) is not own for rel in rels), (product["name"], url, rels)
+
+
+def test_showcase_rules_are_the_same_everywhere() -> None:
+    from app.web.showcase import RULES
+
+    page, twin = client.get("/showcase").text, client.get("/showcase.md").text
+    for title, text in RULES:
+        assert title in page
+        assert f"- {title} {text}" in twin
+    assert '<a class="link" href="/permissions">written permission</a>' in page
+    form_path = os.path.join(os.path.dirname(__file__), "..", ".github", "ISSUE_TEMPLATE", "showcase.yml")
+    with open(form_path, encoding="utf-8") as handle:
+        form = handle.read()
+    for words in ("no prices, offers or referral links", "written permission", "nofollow"):
+        assert words in form
+
+
 def test_showcase_entry_format_pastes_back_into_showcase() -> None:
     # Submissions are pasted into SHOWCASE as-is, so the format the page and the
     # LLM prompt teach must parse back to exactly the entry it came from.

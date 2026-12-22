@@ -17,11 +17,15 @@ writes that dict for submitters, so it should paste in as-is.
    - `name` must not use "MLBB", "Mobile Legends" or "Bang Bang" as its brand (see Branding in `CLAUDE.md`).
      Naming the game descriptively in `about` is fine.
    - `url` opens now and the site really calls this API.
+   - The rules shown on `/showcase` (`RULES` in `showcase.py`) hold: text only, with no prices, offers or referral links. If the
+     project shows ads, sells anything or belongs to a company, it must be in `src/app/web/permissions.py` first; if it is not, ask them to write
+     to hello@rone.dev and leave the issue open.
    - `contributors` are `(name, link)` pairs; links go to the person (site, GitHub, X, Instagram).
    - `features` are `(feature, [(method, path), ...])` with paths exactly as the OpenAPI schema lists them,
      parameters in braces (`/api/heroes/{hero_identifier}/stats`, not `/api/heroes/1/stats`).
    - No em dashes in any text (the UI tests ban them).
-3. Paste the dict into `SHOWCASE` in `src/app/web/showcase.py`. Order is display order.
+3. Paste the dict into `SHOWCASE` in `src/app/web/showcase.py`. Order is display order. The page puts it under "Made by the community"
+   with `nofollow` links by itself; `OWN_PROJECTS` is only for our own sites, the only ones on the home page.
 4. Run the showcase tests:
 
    ```bash
