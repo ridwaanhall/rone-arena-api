@@ -16,7 +16,9 @@
 		{% if operation.requires_auth %}<span class="tag tag--info" title="Send Authorization: Bearer &lt;jwt&gt;">JWT</span>{% endif %}
 		{% if operation.deprecated %}<span class="tag tag--caution">Deprecated</span>{% endif %}
 	</{{ heading }}>
-	{% if not selected_web_path %}
+	{% if selected_web_path %}
+		<p class="endpoint-tools"><button type="button" class="button button--small hidden" data-tour-start>Show me how</button></p>
+	{% else %}
 		<p class="endpoint-tools"><a class="link" href="{{ operation.web_path }}">Open on its own page</a></p>
 	{% endif %}
 

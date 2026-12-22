@@ -36,4 +36,5 @@
 
 {% block scripts %}
 <script src="/static/js/playground.js?v={{ asset_version }}"></script>
+{% if selected_web_path %}<script src="/static/js/tour.js?v={{ asset_version }}"></script>{% endif %}
 {% endblock %}

@@ -790,6 +790,37 @@ main { flex: 1 0 auto; }
 	tab-size: 4;
 }
 
+/* ---------- New here? ---------- */
+/* Three places to start, by goal, right under the opening of the home page. */
+.starts { display: grid; gap: 14px 40px; padding-block: 24px; border-top: 1.5px solid var(--ink); }
+.starts > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.starts h2 { font-size: 1.75rem; }
+.starts ul { display: grid; gap: 14px 32px; margin: 0; padding: 0; list-style: none; }
+.starts li a { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.starts li a:hover { text-decoration-thickness: 3px; }
+.starts li p { margin-top: 4px; font-size: 0.9375rem; color: var(--ink-2); }
+@media (min-width: 640px) { .starts ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+	.starts { grid-template-columns: 200px minmax(0, 1fr); }
+	.starts > div { flex-direction: column; justify-content: start; }
+}
+
+/* ---------- Tour ("Show me how", tour.js) ---------- */
+.tour { position: absolute; z-index: 70; width: 340px; padding: 16px 18px; border: 1.5px solid var(--ink); border-radius: var(--radius); background: var(--paper); }
+.tour:focus { outline: none; }
+.tour.is-pinned { position: fixed; right: 24px; bottom: 24px; }
+.tour.is-pinned.is-left { right: auto; left: 24px; }
+.tour-count { font-size: 0.875rem; color: var(--ink-3); }
+.tour-title { margin-top: 2px; font-size: 1.5rem; }
+.tour-text { margin-top: 6px; font-size: 0.9375rem; color: var(--ink-2); }
+.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+.tour-actions .button--bare { margin-left: -10px; }
+.tour-actions span { display: flex; gap: 8px; }
+.is-tour-target { outline: 2px solid var(--ink); outline-offset: 6px; }
+@media (max-width: 759.98px) {
+	.tour.is-pinned, .tour.is-pinned.is-left { right: 0; bottom: 0; left: 0; width: auto; border-width: 1.5px 0 0; border-radius: 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+
 /* ---------- Products built on the API ---------- */
 .product { display: grid; gap: 16px 32px; padding-block: 28px; border-bottom: 1px solid var(--rule); }
 .product:first-child { padding-top: 0; }

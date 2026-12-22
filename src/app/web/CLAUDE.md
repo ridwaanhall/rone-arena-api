@@ -27,6 +27,9 @@
   list that drops down; guides keep a side column instead from 1024px. Docs pages put the endpoint picker in the same place below 1024px.
   `--head-h` (written by `arena.js`) is the header's height below the bar, so anchors land under it; never add a `scroll-margin-top`. Search (`/`, Ctrl K)
   reads `/search-index.json`. The footer status follows `SERVICE_STATUS_KEY`.
+- **First visit**: nothing opens by itself. The home page has a "New here?" row (three places to start, by goal, right under the
+  opening), and an endpoint's own page has a "Show me how" button that starts `public/static/js/tour.js`: four steps that point at the
+  real field, send button, answer and code. A link ending in `#show-me-how` starts it too ("Send your first request" uses it). It stores nothing, never blocks the page, and moves on by itself when the answer arrives.
 - **Guides** (`web/guides.py`): each step may show `public/images/guides/<image>.png` with numbered marks
   explained below it. `scripts/guide_screenshots.py` takes the pictures; after changing a pictured page,
   run it again. Pictures are served from the site, not the image proxy, so their text stays sharp.

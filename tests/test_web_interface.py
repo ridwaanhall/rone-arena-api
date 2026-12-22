@@ -1176,3 +1176,17 @@ def test_old_support_addresses_redirect_to_buckme() -> None:
     data = client.get("/api/support", follow_redirects=False)
     assert data.status_code == 308 and data.headers["location"] == "/api/buckme"
     assert client.get("/api/support").json()["data"] == client.get("/api/buckme").json()["data"]
+
+
+def test_first_visit_help_is_offered_and_never_opens_by_itself() -> None:
+    home = client.get("/").text
+    assert 'id="new-here"' in home
+    row = home[home.index('id="new-here"') : home.index("</section>", home.index('id="new-here"'))]
+    for path in re.findall(r'href="([^"]+)"', row):
+        assert client.get(path).status_code == 200, path
+
+    endpoint = client.get("/docs/heroes/heroes/rank").text
+    assert "data-tour-start" in endpoint
+    assert "/static/js/tour.js?v=" in endpoint
+    # A group page lists many forms, so it has no tour.
+    assert "tour.js" not in client.get("/docs/heroes").text
