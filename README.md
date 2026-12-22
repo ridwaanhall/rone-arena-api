@@ -33,11 +33,10 @@ curl https://arena.fastapicloud.dev/api/heroes/miya
 
 ## Rules
 
-Free to use, funded by the community. The API is for use that makes no profit from it: personal projects,
-community tools and your own stream are fine. Selling, ads in apps or sites, paid tournaments, sponsored or company
-shows and trading need written permission ([arena.rone.dev/permissions](https://arena.rone.dev/permissions)). With commercial use (ads, subscriptions and
-the like) we recommend supporting the project at [arena.rone.dev/buckme](https://arena.rone.dev/buckme); permission
-never depends on it.
+Free to use, funded by the community. Personal projects, community tools and your own stream are fine. Earning money
+with the API, or using it for a company, needs written permission, and some uses are not allowed:
+[arena.rone.dev/permissions](https://arena.rone.dev/permissions) lists both and shows how to ask. If you earn with it, we
+recommend supporting the project at [arena.rone.dev/buckme](https://arena.rone.dev/buckme); permission never depends on it.
 
 - **Credit is required** wherever you show the data:
   > Data from [Rone Arena API](https://arena.rone.dev). Game data © Moonton.
