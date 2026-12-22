@@ -72,7 +72,7 @@ DEBUG: bool = env_bool("DEBUG", default=False)
 # Release version, shown in the OpenAPI schema, /api metadata, and the web UI.
 # Hardcoded on purpose: a release is a code change, so the version lives with
 # the code instead of drifting per deployment. Keep pyproject.toml in sync.
-PROJECT_VERSION: str = "1.14.4"
+PROJECT_VERSION: str = "1.15.0"
 
 # Two independent reasons the service may be restricted.
 #   IS_MAINTENANCE  - the service is being worked on; no alternative host to
@@ -111,22 +111,25 @@ EDGE_RATE_LIMIT_SECONDS: int = 10
 # The one place the donation numbers live: the support bar, /buckme, /api, /api/buckme and llms.txt
 # all read these, and Arena Academy reads them through /api and /api/buckme. The goal restarts each
 # period: set DONATION_NOW back to 0 and DONATION_SINCE to the period's first day.
+# The goal has three stages, filled in order: the services first, then the maintainer, then savings for
+# RoneAI projects. Each amount is the running total that covers it; the last one is DONATION_TARGET.
+DONATION_STAGES: tuple[tuple[int, str], ...] = ((100, "Services"), (600, "Maintainer"), (1000, "RoneAI projects"))
 DONATION_CURRENCY: str = env_str("DONATION_CURRENCY", default="USD")
 DONATION_MIN: int = env_int("DONATION_MIN", default=5)
 DONATION_NOW: int = env_int("DONATION_NOW", default=0)
-DONATION_TARGET: int = env_int("DONATION_TARGET", default=500)
+DONATION_TARGET: int = DONATION_STAGES[-1][0]
 DONATION_PERIOD: str = env_str("DONATION_PERIOD", default="month")
 DONATION_SINCE: str = env_str("DONATION_SINCE", default="2026-12-01")
 
 SUPPORT_DETAILS: dict[str, str] = {
     "support_message": (
-        f"You can support us by donating from ${DONATION_MIN} {DONATION_CURRENCY} "
-        f"(goal: ${DONATION_TARGET} {DONATION_CURRENCY} per {DONATION_PERIOD}) "
-        "to help enhance API performance and handle high request volumes."
+        f"Rone Arena is free to use, funded by the community. Sponsor from ${DONATION_MIN} {DONATION_CURRENCY} "
+        f"(goal: ${DONATION_TARGET} {DONATION_CURRENCY} per {DONATION_PERIOD}): "
+        "money pays the services first, then the maintainer, and the rest is saved for RoneAI projects."
     ),
     "github_sponsors": "https://github.com/sponsors/ridwaanhall",
-    "buymeacoffee": "https://buymeacoffee.com/ridwaanhall",
-    "donation_link": "https://github.com/sponsors/ridwaanhall",
+    "buymeacoffee": "https://buymeacoffee.com/ridwaanhall/membership",
+    "donation_link": "https://buymeacoffee.com/ridwaanhall/membership",
 }
 
 # =========================
@@ -157,15 +160,15 @@ API_STATUS_MESSAGES: dict[str, dict[str, str | list[str]]] = {
 SUPPORT_STATUS_MESSAGES: dict[str, str] = {
     "maintenance": env_str(
         "SUPPORT_MESSAGE_MAINTENANCE",
-        default="API is under maintenance. Donations help cover hosting and ongoing development.",
+        default="The API is under maintenance. Support pays for the services that keep it running.",
     ),
     "limited": env_str(
         "SUPPORT_MESSAGE_LIMITED",
-        default="API is currently in maintenance mode. Donations help cover hosting and performance scaling.",
+        default="The API is limited because of high traffic. Support pays for the services that keep it running.",
     ),
     "available": env_str(
         "SUPPORT_MESSAGE_AVAILABLE",
-        default="All API endpoints are fully operational. Donations help cover hosting and performance scaling.",
+        default="All API endpoints are fully operational. Support pays for the services that keep it running.",
     ),
 }
 

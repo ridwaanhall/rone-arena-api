@@ -57,7 +57,7 @@ CARDS: dict[str, dict[str, Any]] = {
     },
     "showcase": _card("Built on the", "API", "Community projects, with the endpoints behind each of their pages.", ("Projects", "Working examples"), ("Endpoints", "Page by page"), ("Yours", "Add it"), label="Showcase"),
     "whats-new": _card("What's", "new", "Every release in plain words: new, improved, fixed and removed.", ("Releases", "From GitHub"), ("Filter", "By type of change"), ("Feed", "Follow along"), label="Release notes"),
-    "support": _card("Support", "the project", "The API is free. Donations pay for hosting and the time to keep it running.", ("Sponsor", "GitHub"), ("Donate", "Once or monthly"), ("Crypto", "Five networks"), label="Community"),
+    "support": _card("Support", "the project", "Rone Arena API and Arena Academy are free, funded by the community. Sponsor them or give once.", ("Sponsor", "Monthly or yearly"), ("Logo", "On both sites"), ("Rupiah", "QRIS and e-wallets"), label="Community"),
 }
 
 

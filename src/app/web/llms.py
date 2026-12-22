@@ -22,7 +22,7 @@ from app.core.config import API_URL, EDGE_RATE_LIMIT_REQUESTS, EDGE_RATE_LIMIT_S
 from app.web.guides import GUIDE_TOPICS, GUIDES
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
-from app.core import support
+from app.core import sponsors, support
 from app.web.routers.root import LEAGUES, SITE_NAME, absolute_url, donation, long_date, markdown_path, month_name
 from app.web.credits import DATA_CREDITS
 from app.web import permissions
@@ -61,7 +61,7 @@ KEY_FACTS: list[str] = [
     f"`arena.rone.dev` allows {EDGE_RATE_LIMIT_REQUESTS} requests every {EDGE_RATE_LIMIT_SECONDS} seconds per IP on `/api/` paths; over that it answers a plain 429 and blocks the address for 10 seconds, so wait and send requests one at a time.",
     "Send a User-Agent that names your app and a contact, for example `MyApp/1.0 (+https://example.com; me@example.com)`. Patch-only reference data (items, emblems, spells, roles, ranks, the hero list, positions) is cached for 6 hours: cache it on your side too.",
     "A 429 `UPSTREAM_RATE_LIMITED` means the game service is throttling; back off for a few minutes instead of retrying in parallel.",
-    "Use is free and not for profit: personal projects, community tools and an individual's own stream are fine; selling, ads in apps or sites, paid tournaments, sponsored or company shows and trading need written permission from RoneAI (hello@rone.dev). Show a visible credit: \"Data from Rone Arena API (https://arena.rone.dev). Game data © Moonton.\" Full rules: HOSTED_API_TERMS.md in the repository.",
+    "Use is free, funded by the community, and for use that makes no profit from the API: personal projects, community tools and an individual's own stream are fine; selling, ads in apps or sites, paid tournaments, sponsored or company shows and trading need written permission from RoneAI (hello@rone.dev). Show a visible credit: \"Data from Rone Arena API (https://arena.rone.dev). Game data © Moonton.\" Full rules: HOSTED_API_TERMS.md in the repository.",
     "Public hero, academy and esports answers carry an `ETag`. Send it back as `If-None-Match` to get `304 Not Modified` with no body when nothing changed.",
     "Hero, academy, news, media and lore answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
     "If one host answers 5xx or times out, call the other: both run the same code and data.",
@@ -168,7 +168,7 @@ def llms_txt(app: FastAPI) -> str:
         f"- [What's new]({_md_url('/whats-new')}): what changed in each release, in plain words",
         f"- [Showcase]({_md_url('/showcase')}): projects built on the API and the endpoints each page calls",
         f"- [Permissions]({_md_url('/permissions')}): every written permission to use the API commercially (also {absolute_url('/permissions.json')})",
-        f"- [Support]({_md_url('/buckme')}): sponsorship, donations and crypto wallets",
+        f"- [Support]({_md_url('/buckme')}): sponsor tiers and how to pay, in US dollars or rupiah",
         f"- [Esports]({_md_url('/esports')}): league standings and matches",
         f"- [Standings simulator]({_md_url('/esports/simulator')}): change match results and re-rank a pro league table, or a custom league",
     ]
@@ -188,7 +188,7 @@ def llms_txt(app: FastAPI) -> str:
 
 def llms_full_txt(app: FastAPI) -> str:
     """Every markdown page in one file, for agents that want the whole site in context."""
-    parts = [home_markdown(app), standings_markdown(), whats_new_markdown(), showcase_markdown(), permissions_markdown(), support_markdown()]
+    parts = [home_markdown(app), standings_markdown(), whats_new_markdown(), showcase_markdown(), permissions_markdown(), support_markdown(include_sponsors=False)]
     parts += [guide_markdown(guide) for guide in GUIDES]
     parts += [endpoint_markdown(group, operation, include_response=False) for group, operation in _all_operations(app)]
     return "\n\n---\n\n".join(part.strip() for part in parts) + "\n"
@@ -403,7 +403,7 @@ def permissions_markdown() -> str:
     lines = [
         "# Permissions: commercial use of the Rone Arena API",
         "",
-        "> Every written permission to use the Rone Arena API for something that earns money. Free, not-for-profit use needs no permission and is not listed.",
+        "> Every written permission to use the Rone Arena API for something that earns money. Free use that makes no profit needs no permission and is not listed.",
         "",
         f"Active: {counts['Active']}, pending: {counts['Pending']}. Machine-readable: {absolute_url('/permissions.json')}",
         "",
@@ -517,14 +517,28 @@ def whats_new_markdown() -> str:
     return "\n".join(lines) + "\n"
 
 
-def support_markdown() -> str:
+def support_markdown(include_sponsors: bool = True) -> str:
+    """The `/buckme` twin. Sponsors are named only here, never in `llms-full.txt` (`include_sponsors=False`)."""
     goal = donation()
     lines = ["# Support Rone Arena API", "", f"> {support.INTRO}", ""]
-    lines += [f"Donations this {goal['period']}: {goal['now_text']} of {goal['target_text']}.", "", "## Sponsor or donate", ""]
-    lines += [f"- [{name}]({href})" for name, href in support.LINKS]
-    lines += ["", "## Crypto", "", "Scan a wallet's QR code on the page, or copy its address.", ""]
-    lines += [f"- **{w['network']}** ({w['ticker']}): `{w['address']}`" for w in support.WALLETS]
-    lines += ["", support.CRYPTO_NOTE, "", f"The same goal, links and wallets as JSON: {API_URL}support"]
+    progress = f"{goal['now_text']} of {goal['next_text']}" if goal["next"] else f"{goal['now_text']}, all three goals covered"
+    stages = ", ".join(f"{stage['text']} {stage['label']}" for stage in goal["stages"])
+    lines += [f"Raised this {goal['period']}: {progress}. Goals: {stages}. {support.FUNDING}", ""]
+    lines += ["## Sponsor", ""]
+    lines += [f"- [{name}]({href})" for name, href in support.usd_links()]
+    lines += ["", f"{support.WHERE} {sponsors.BOTH_SITES}", ""]
+    lines += ["| Tier | Monthly | Yearly | What you get | Places |", "| --- | ---: | ---: | --- | ---: |"]
+    for tier in reversed(sponsors.wall()):
+        places = "Unlimited" if tier["places"] is None else ("Full" if tier["open"] == 0 else f"{tier['open']} left")
+        lines.append(f"| {tier['name']} | ${tier['monthly']:,} | ${tier['yearly']:,} | {tier['perk']} | {places} |")
+    if include_sponsors:
+        lines += ["", "## Sponsors", ""]
+        current = [(tier, sponsor) for tier in sponsors.wall() for sponsor in tier["sponsors"]]
+        lines += [f"- {sponsor['name']} ({tier['name']})" for tier, sponsor in current] or ["No sponsors yet: every place is open."]
+    lines += ["", "## Pay in rupiah", "", f"{sponsors.RUPIAH_NOTE} JISDOR rate: {sponsors.JISDOR_URL}", ""]
+    lines += [f"- [{name}]({href})" for name, href in support.rupiah_links()]
+    lines += ["", "## Good to know", "", *[f"- **{head}** {text}" for head, text in sponsors.RULES]]
+    lines += ["", f"The same goal, links and tiers as JSON: {API_URL}buckme"]
     return "\n".join(lines) + "\n"
 
 

@@ -20,6 +20,24 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.15.0",
+        "date": "2026-12-22",
+        "summary": "Sponsor Rone Arena: seven tiers, one price for both Arena sites.",
+        "new": [
+            "Pick one of seven sponsor tiers on the support page, from $5 to $450 a month.",
+            "Sponsors get a place on Rone Arena API and Arena Academy for one price.",
+            "The home page shows the places for Title and Gold sponsors.",
+            "Open the support page from the new button at the top of every page.",
+            "Pay in rupiah through Saweria or Sociabuzz.",
+        ],
+        "improved": [
+            "The monthly goal now has three steps, so you can see what your support pays for.",
+        ],
+        "removed": [
+            "PayPal and crypto wallets are gone. Use Buy Me a Coffee, GitHub Sponsors, Saweria or Sociabuzz.",
+        ],
+    },
+    {
         "version": "1.14.4",
         "date": "2026-12-22",
         "summary": "Draft Master joins the Permissions page.",

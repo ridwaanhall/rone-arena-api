@@ -20,6 +20,7 @@ from app.core.config import (
     DONATION_CURRENCY,
     DONATION_NOW,
     DONATION_PERIOD,
+    DONATION_STAGES,
     DONATION_TARGET,
     IS_AVAILABLE,
     IS_HIGH_TRAFFIC,
@@ -43,7 +44,7 @@ from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.page_cache import page_cached
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
 from app.web.releases import FEED_URL, releases
-from app.core import support
+from app.core import sponsors, support
 from app.web import permissions
 from app.web.showcase import ENTRY_KEYS, SHOWCASE, SUBMIT_URL, format_entry, llm_prompt, with_playground_links
 
@@ -133,7 +134,26 @@ def money(amount: int) -> str:
 
 
 def donation() -> dict[str, object]:
-    return {"now": DONATION_NOW, "target": DONATION_TARGET, "period": DONATION_PERIOD, "now_text": money(DONATION_NOW), "target_text": money(DONATION_TARGET)}
+    """The month's figures and the three stages. `next_*` is the first stage not yet covered (None once all are)."""
+    stages, start = [], 0
+    for amount, label in DONATION_STAGES:
+        # The first stage is small; a floor of a fifth of the goal keeps its label on one line (2:5:4 with today's stages).
+        width = max(amount - start, DONATION_STAGES[-1][0] // 5)
+        stages.append({"amount": amount, "label": label, "text": money(amount), "width": width, "reached": DONATION_NOW >= amount})
+        start = amount
+    upcoming = next((stage for stage in stages if not stage["reached"]), None)
+    reached = sum(stage["reached"] for stage in stages)
+    return {
+        "now": DONATION_NOW,
+        "target": DONATION_TARGET,
+        "period": DONATION_PERIOD,
+        "now_text": money(DONATION_NOW),
+        "target_text": money(DONATION_TARGET),
+        "stages": stages,
+        "reached": reached,
+        "next": upcoming["amount"] if upcoming else None,
+        "next_text": upcoming["text"] if upcoming else None,
+    }
 
 
 def long_date(value: str) -> str:
@@ -217,7 +237,8 @@ def _showcase_products(operations_by_group: dict[str, list[dict[str, object]]]) 
         for operations in operations_by_group.values()
         for operation in operations
     }
-    return with_playground_links(web_paths)
+    # An App partner's project carries the "Built with Rone Arena" badge while the sponsorship is current.
+    return [{**product, "partner": sponsors.app_partner_for(product["name"]) is not None} for product in with_playground_links(web_paths)]
 
 
 def _first_sentence(text: str) -> str:
@@ -286,6 +307,7 @@ def landing_page(request: Request) -> HTMLResponse:
             keywords="rone arena, mobile legends data, api docs, esports standings, analytics api",
             products=_showcase_products(_operations_by_group(request.app)),
             language_total=len(LanguageEnum),
+            home_sponsors=sponsors.home(),
         )
     if IS_MAINTENANCE:
         return _page(
@@ -478,19 +500,30 @@ def guide_page(request: Request, slug: str) -> HTMLResponse:
 @router.get(path="/buckme", include_in_schema=False, response_class=HTMLResponse, name="web.support")
 @page_cached
 def support_page(request: Request) -> HTMLResponse:
+    wall = sponsors.wall()
     return _page(
         request,
         "root/support_page.html",
         title="Support · Rone Arena",
         web_title="Support",
-        description="Ways to support Rone Arena API: sponsorship, one-off donations, and crypto wallets with QR codes.",
-        keywords="support rone arena api, donate, sponsor, crypto, bitcoin, ethereum, solana",
+        description="Sponsor Rone Arena API and Arena Academy: tiers from $5 a month, the current sponsors and the open places.",
+        keywords="support rone arena api, sponsor, sponsorship tiers, github sponsors, buy me a coffee, saweria, sociabuzz",
         card="support",
         schema="WebPage",
         intro=support.INTRO,
-        links=support.LINKS,
-        wallets=[{**wallet, "groups": support.address_groups(wallet["address"])} for wallet in support.WALLETS],
-        crypto_note=support.CRYPTO_NOTE,
+        funding=support.FUNDING,
+        where=support.WHERE,
+        usd_links=support.usd_links(),
+        rupiah_links=support.rupiah_links(),
+        wall=wall,
+        has_sponsors=any(tier["sponsors"] for tier in wall),
+        tiers=list(reversed(wall)),
+        places_elsewhere=sponsors.PLACES_ELSEWHERE,
+        both_sites=sponsors.BOTH_SITES,
+        rupiah_note=sponsors.RUPIAH_NOTE,
+        jisdor_url=sponsors.JISDOR_URL,
+        rules=sponsors.RULES,
+        sponsor_email=sponsors.EMAIL,
     )
 
 

@@ -91,11 +91,14 @@ sudut overlay. Bentuk yang lebih pendek ("Data: Rone Arena API") boleh dipakai b
 sempit, asalkan menaut ke <https://arena.rone.dev> atau menyebut alamat itu. Lisensi kode
 sumber meminta kredit yang sama untuk proyek yang dibangun dari kodenya.
 
-## Pemakaian: gratis, dan bukan untuk mencari untung
+## Pemakaian: gratis, didanai komunitas
 
-API yang di-hosting ini, seperti setiap layanan yang di-hosting RoneAI, gratis, dan tidak
-ada proyek RoneAI yang mengharuskan siapa pun membayar. Sebagai gantinya, layanan ini untuk
-pemakaian yang tidak mencari untung darinya.
+API yang di-hosting ini, seperti setiap layanan yang di-hosting RoneAI, gratis dipakai dan
+didanai komunitas: uangnya membayar layanan lebih dulu, lalu pengelolanya, dan sisanya
+ditabung untuk proyek RoneAI. Tidak ada proyek RoneAI yang memungut bayaran untuk akses,
+dan sponsor mendapat API dan batas yang sama dengan semua orang
+(<https://arena.rone.dev/buckme>). Sebagai gantinya, layanan ini untuk pemakaian yang
+tidak mencari untung darinya.
 
 **Boleh tanpa izin**, dengan kredit di atas ditampilkan:
 
@@ -134,9 +137,9 @@ lalu lintas kami, lalu Active; jika tidak terlihat dalam 30 hari, izin berakhir.
 
 **Mohon dukung proyek ini.** Setiap balasan yang memberi izin pemakaian komersial, seperti
 iklan, langganan, paket berbayar, sponsor, atau tautan top-up, juga meminta Anda mendukung
-RoneAI. Kami menyarankan donasi lewat salah satu cara di <https://arena.rone.dev/buckme>
+RoneAI. Kami menyarankan salah satu cara di <https://arena.rone.dev/buckme>
 (alamat lama <https://arena.rone.dev/support> mengarah ke halaman yang sama). Aplikasi dapat
-membaca tautan dan dompet yang sama dari `GET https://arena.rone.dev/api/buckme`. Dukungan itu
+membaca tautan yang sama dari `GET https://arena.rone.dev/api/buckme`. Dukungan itu
 membiayai hosting dan waktu yang membuat API tetap gratis untuk semua orang. Ini saran, bukan
 syarat: izin Anda tidak pernah bergantung padanya.
 

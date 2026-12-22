@@ -1,0 +1,145 @@
+"""The sponsor list (`core/sponsors.py`): dates, places, and where sponsors may and may not appear."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core import sponsors
+from app.main import app
+
+client = TestClient(app)
+PUBLIC = Path(__file__).resolve().parent.parent / "public"
+
+TODAY = sponsors.today()
+DAY = timedelta(days=1)
+
+
+def entry(name: str, tier: str, since: date = TODAY - DAY, until: date = TODAY + 30 * DAY, **extra: str) -> dict[str, str]:
+    row = {"name": name, "url": f"https://{name.lower().replace(' ', '')}.example", "tier": tier, "since": since.isoformat(), "until": until.isoformat(), **extra}
+    if next(t for t in sponsors.TIERS if t["key"] == tier)["logo"]:
+        slug = name.lower().replace(" ", "-")
+        row |= {"logo": f"/images/sponsors/{slug}.svg", "logo_mono": f"/images/sponsors/{slug}-mono.svg"}
+    return row
+
+
+def test_every_listed_sponsor_is_valid_and_has_its_logo_files() -> None:
+    for sponsor in sponsors.SPONSORS:
+        assert sponsors.check(sponsor) == [], sponsor.get("name")
+        for key in ("logo", "logo_mono"):
+            if sponsor.get(key):
+                assert (PUBLIC / sponsor[key].lstrip("/")).is_file(), sponsor[key]
+
+
+def test_check_names_what_is_wrong() -> None:
+    assert sponsors.check(entry("Fine Co", "silver")) == []
+    assert "tier must be one of" in sponsors.check({**entry("A", "backer"), "tier": "platinum"})[0]
+    assert sponsors.check({**entry("A", "backer"), "url": "http://a.example"}) == ["url must start with https://"]
+    assert sponsors.check({**entry("A", "bronze"), "logo": "https://elsewhere.example/a.svg"}) == ["logo must be a file under /images/sponsors/"]
+    assert sponsors.check({**entry("A", "backer"), "until": "soon"}) == ["until must be YYYY-MM-DD"]
+
+
+def test_only_sponsors_in_their_paid_period_are_shown() -> None:
+    rows = [
+        entry("Current", "backer"),
+        entry("Ended", "backer", since=TODAY - 40 * DAY, until=TODAY - DAY),
+        entry("Not yet", "backer", since=TODAY + DAY),
+        entry("Last day", "backer", until=TODAY),
+        {**entry("Broken", "backer"), "since": "2026-13-01x"},
+    ]
+    assert [s["name"] for s in sponsors.active(TODAY, rows)] == ["Current", "Last day"]
+
+
+def test_places_are_counted_and_never_overfilled() -> None:
+    rows = [entry(f"Bronze {i}", "bronze") for i in range(3)] + [entry(f"Title {i}", "title") for i in range(2)]
+    wall = {tier["key"]: tier for tier in sponsors.wall(TODAY, rows)}
+    assert wall["bronze"]["open"] == 7 and len(wall["bronze"]["sponsors"]) == 3
+    assert wall["title"]["open"] == 0 and [s["name"] for s in wall["title"]["sponsors"]] == ["Title 0"]
+    assert wall["gold"]["open"] == 3 and wall["silver"]["open"] == 5
+    assert wall["backer"]["open"] is None
+    # Largest tier first on the wall.
+    assert [tier["key"] for tier in sponsors.wall(TODAY, [])] == ["title", "gold", "silver", "bronze", "app-partner", "backer", "supporter"]
+
+
+def test_an_empty_wall_shows_every_open_place() -> None:
+    page = client.get("/buckme").text
+    if sponsors.has_sponsors():
+        pytest.skip("there are sponsors")
+    assert "No sponsors yet. These are the open places, with logos at their real size." in page
+    assert page.count("Your logo") >= 4 and "Where else your logo shows" in page
+    assert page.count("logo-slot--bronze") == 10 and page.count("logo-slot--title") == 1
+    assert "Your app" in page and "Built with Rone Arena" in page
+
+
+@pytest.fixture
+def listed(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
+    rows = [
+        entry("Zeta Title Example", "title"),
+        entry("Quill Silver Example", "silver"),
+        entry("Partner App Example", "app-partner", showcase="Arena Card"),
+        entry("Backer Person Example", "backer"),
+        entry("Old Gold Example", "gold", since=TODAY - 60 * DAY, until=TODAY - 2 * DAY),
+    ]
+    monkeypatch.setattr(sponsors, "SPONSORS", rows)
+    return rows
+
+
+def test_sponsors_show_on_the_support_page_and_its_twin(listed: list[dict[str, str]]) -> None:
+    page = client.get("/buckme").text
+    for name in ("Zeta Title Example", "Partner App Example", "Backer Person Example"):
+        assert name in page
+    assert 'alt="Quill Silver Example"' in page
+    assert "Old Gold Example" not in page
+    assert page.count('rel="sponsored noopener"') == 4
+    assert "Where else your logo shows" not in page and "No sponsors yet" not in page
+    assert "Zeta Title Example (Title)" in client.get("/buckme.md").text
+
+    data = client.get("/api/buckme").json()["data"]
+    assert [s["name"] for s in data["sponsors"]] == ["Zeta Title Example", "Quill Silver Example", "Partner App Example", "Backer Person Example"]
+    assert data["sponsors"][0]["logo"].startswith("https://") and data["sponsors"][0]["logo"].endswith("/images/sponsors/zeta-title-example.svg")
+    assert {t["key"]: t["open"] for t in data["tiers"]}["title"] == 0
+
+
+def test_sponsors_never_reach_llms_files_other_pages_or_api_answers(listed: list[dict[str, str]]) -> None:
+    names = [row["name"] for row in listed]
+    for path in ("/llms.txt", "/llms-full.txt", "/index.md", "/showcase.md", "/docs/heroes", "/api", "/api/openapi.json"):
+        response = client.get(path)
+        text = response.text + "".join(f"{k}: {v}" for k, v in response.headers.items())
+        assert not any(name in text for name in names), path
+    # The buckme answer is the one place, and its headers carry nothing either.
+    headers = client.get("/api/buckme").headers
+    assert not any(name in value for value in headers.values() for name in names)
+
+
+def test_an_app_partner_gets_the_showcase_badge(listed: list[dict[str, str]]) -> None:
+    page = client.get("/showcase").text
+    card = page[page.index('id="project-arena-card"'):]
+    card = card[: card.index("</section>")]
+    assert "Built with Rone Arena" in card
+    other = page[page.index('id="project-arena-academy"'):]
+    assert "Built with Rone Arena" not in other[: other.index("</section>")]
+
+
+def test_an_empty_home_page_shows_open_places_that_lead_to_the_tiers() -> None:
+    if sponsors.has_sponsors():
+        pytest.skip("there are sponsors")
+    page = client.get("/").text
+    # One Title place under the heading and three Gold places in the "Supported by" section.
+    assert page.count("<span>Your brand</span>") == 4 and page.count("brand-slot") == 3
+    assert page.count('href="/buckme#tiers"') >= 5 and 'id="sponsors"' in page
+    assert "3 of 3 places open." in page and 'rel="sponsored' not in page
+
+
+def test_the_home_page_shows_only_title_and_gold_sponsors(listed: list[dict[str, str]], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sponsors, "SPONSORS", [*listed, entry("Gold Row Example", "gold")])
+    page = client.get("/").text
+    assert "Zeta Title Example" in page and 'alt="Gold Row Example"' in page and "gold-row-example-mono.svg" in page
+    for name in ("Quill Silver Example", "Partner App Example", "Backer Person Example", "Old Gold Example"):
+        assert name not in page
+    assert page.count('rel="sponsored noopener"') == 2
+    # The Title place is taken; two Gold places stay open.
+    assert page.count("<span>Your brand</span>") == 2 and "2 of 3 places open." in page
+    assert "Zeta Title Example" not in client.get("/index.md").text

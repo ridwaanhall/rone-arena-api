@@ -93,10 +93,14 @@ the corner of an overlay. A shorter form ("Data: Rone Arena API") is fine where
 space is tight, as long as it links to <https://arena.rone.dev> or names it. The
 source-code licence asks for the same credit in projects built from the code.
 
-## Use: free, and not for profit
+## Use: free, funded by the community
 
-The hosted API, like every service RoneAI hosts, is free, and no RoneAI project
-charges anyone. In return, it is for use that does not make a profit from it.
+The hosted API, like every service RoneAI hosts, is free to use, funded by the
+community: money pays the services first, then the maintainer, and the rest is
+saved for RoneAI projects. No RoneAI project charges for access, and sponsors
+get the same API and limits as everyone else
+(<https://arena.rone.dev/buckme>). In return, the API is for use that does not
+make a profit from it.
 
 **Allowed without asking**, with the credit above shown:
 
@@ -137,9 +141,9 @@ if it is not seen within 30 days, the permission ends.
 
 **Please support the project.** Every reply that gives permission for commercial use, such
 as ads, subscriptions, paid tiers, sponsorship or top-up links, also asks you to support
-RoneAI. We recommend a donation through any of the ways on <https://arena.rone.dev/buckme>
+RoneAI. We recommend any of the ways on <https://arena.rone.dev/buckme>
 (the older <https://arena.rone.dev/support> address leads to the same page). An app can read
-the same links and wallets from `GET https://arena.rone.dev/api/buckme`. Support pays for the
+the same links from `GET https://arena.rone.dev/api/buckme`. Support pays for the
 hosting and the time that keep the API free for everyone. It is a recommendation, not a
 condition: your permission never depends on it.
 

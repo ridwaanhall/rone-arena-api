@@ -1,0 +1,46 @@
+{# Sponsors on the home page (`sponsors.home()`): the Title sponsor under the heading and the Gold row.
+   An open place shows a sample brand (a mark and "Your brand") that leads to the tiers on /buckme. #}
+
+{% macro brand_example(size) %}
+	<span class="brand-example brand-example--{{ size }}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 21 7v10l-9 5-9-5V7zm0 5.2L7.5 9.7v4.6L12 16.8l4.5-2.5V9.7z"/></svg><span>Your brand</span></span>
+{% endmacro %}
+
+{% macro title_line(home) %}
+	<p class="supported-by home-title">
+		<span class="quiet">Supported by</span>
+		{% if home.title %}
+			<a class="sponsor-name home-title-name" href="{{ home.title.url }}" target="_blank" rel="sponsored noopener">{{ home.title.name }}</a>
+		{% else %}
+			<a class="brand-link" href="/buckme#tiers" aria-label="Your brand here: see the Title tier">{{ brand_example("under") }}</a>
+		{% endif %}
+		<span class="sponsor-tag mono">Sponsor</span>
+	</p>
+{% endmacro %}
+
+{% macro gold_section(home) %}
+<section class="section" id="sponsors">
+	<div class="section-aside">
+		<h2 class="section-title">Supported by</h2>
+		<p>Rone Arena API and Arena Academy are free to use, funded by the community. Gold sponsors show here on both home pages.</p>
+		<a class="link" href="/buckme">Support the project</a>
+		<a class="link" href="/buckme#tiers">See the tiers</a>
+	</div>
+	<div class="home-sponsors">
+		<div class="logo-grid logo-grid--gold">
+			{% for sponsor in home.gold %}
+				<div class="logo-cell">
+					<a class="home-logo" href="{{ sponsor.url }}" target="_blank" rel="sponsored noopener"><img src="{{ sponsor.logo_mono }}" alt="{{ sponsor.name }}" loading="lazy" /></a>
+				</div>
+			{% endfor %}
+			{% for _ in range(home.gold_open) %}
+				<a class="logo-cell logo-slot logo-slot--gold brand-slot" href="/buckme#tiers" aria-label="Your brand here: see the Gold tier">{{ brand_example("gold") }}</a>
+			{% endfor %}
+		</div>
+		<p class="quiet small home-sponsors-note">
+			<span class="sponsor-tag mono">Sponsor</span>
+			Gold, ${{ "{:,}".format(home.gold_tier.monthly) }} a month.
+			{% if home.gold_open %}{{ home.gold_open }} of {{ home.gold_tier.places }} {{ "place" if home.gold_tier.places == 1 else "places" }} open.{% else %}All places taken.{% endif %}
+		</p>
+	</div>
+</section>
+{% endmacro %}
