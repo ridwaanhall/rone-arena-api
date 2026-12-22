@@ -121,7 +121,7 @@ RULES: list[tuple[str, str]] = [
     ("It runs on the API.", "The project calls Rone Arena endpoints, and anyone can open it now."),
     ("Text only.", "No logos, prices, offers or referral links."),
     ("Permission comes first.", "A project that earns money or belongs to a company needs written permission. Asking is free."),
-    ("Not listed:", "any use the Permissions page says is not allowed, such as account trading, gambling or cheats."),
+    ("Some uses are not listed.", "Anything the Permissions page says is not allowed, such as account trading, gambling or cheats."),
     ("Links carry nofollow.", "A listing does not raise your site in search results."),
     ("It has to keep working.", "We remove a project that is offline or has stopped using the API."),
 ]
