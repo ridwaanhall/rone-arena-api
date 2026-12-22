@@ -120,7 +120,8 @@ OWN_PROJECTS: tuple[str, ...] = ("Arena Academy", "Arena Card")
 RULES: list[tuple[str, str]] = [
     ("It runs on the API.", "The project calls Rone Arena endpoints, and anyone can open it now."),
     ("Text only.", "No logos, prices, offers or referral links."),
-    ("If it earns money, permission comes first.", "Ads, subscriptions and sales need written permission. Asking is free."),
+    ("Permission comes first.", "A project that earns money or belongs to a company needs written permission. Asking is free."),
+    ("Not listed:", "any use the Permissions page says is not allowed, such as account trading, gambling or cheats."),
     ("Links carry nofollow.", "A listing does not raise your site in search results."),
     ("It has to keep working.", "We remove a project that is offline or has stopped using the API."),
 ]
@@ -211,7 +212,7 @@ Output format: one Python dict literal, in a ```python code block, with exactly 
 {example}
 ```
 
-If the project shows ads, or sells anything (subscriptions, paid tiers, top-ups), tell me after the code block that it needs written permission first: {base_url}permissions
+If the project shows ads, sells anything (subscriptions, paid tiers, top-ups) or belongs to a company, tell me after the code block that it needs written permission first, and that some uses are not allowed: {base_url}permissions
 
 After the code block, give me one link that opens the submission form with the entry already filled in: {SUBMIT_URL}&title=%5BShowcase%5D%3A%20<project name, URL-encoded>&entry=<the entry, URL-encoded>
 """

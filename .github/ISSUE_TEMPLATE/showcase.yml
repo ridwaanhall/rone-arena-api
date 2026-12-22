@@ -8,7 +8,7 @@ body:
       value: |
         Thanks for building on Rone Arena. Accepted projects are listed on [arena.rone.dev/showcase](https://arena.rone.dev/showcase) with your name linked to you, and every endpoint you list opens in the playground so other developers can reproduce your pages.
 
-        **What we list:** a listing is free and text only, with no logos, prices, offers or referral links. It is not a sponsorship or a permission: a project that earns money (ads, subscriptions, sales) needs [written permission](https://arena.rone.dev/permissions) first, and asking is free. Links carry `nofollow`, and we remove a project that is offline or has stopped using the API.
+        **What we list:** a listing is free and text only, with no logos, prices, offers or referral links. It is not a sponsorship or a permission: a project that earns money (ads, subscriptions, sales) or belongs to a company needs [written permission](https://arena.rone.dev/permissions) first, and asking is free. That page also lists the uses that are not allowed, which we do not list. Links carry `nofollow`, and we remove a project that is offline or has stopped using the API.
 
         **Fastest way:** copy the prompt from [the showcase page](https://arena.rone.dev/showcase#add-your-project) into Claude, Codex, or any coding assistant opened in your project. It reads your code and writes the entry below for you, plus a link that opens this form already filled in.
 
@@ -66,5 +66,5 @@ body:
           required: true
         - label: The entry has no prices, offers or referral links.
           required: true
-        - label: The project earns no money from ads, subscriptions or sales, or it already has written permission from RoneAI.
+        - label: The project earns no money and does not belong to a company, or it already has written permission from RoneAI.
           required: true

@@ -18,7 +18,7 @@ writes that dict for submitters, so it should paste in as-is.
      Naming the game descriptively in `about` is fine.
    - `url` opens now and the site really calls this API.
    - The rules shown on `/showcase` (`RULES` in `showcase.py`) hold: text only, with no prices, offers or referral links. If the
-     project shows ads or sells anything, it must be in `src/app/web/permissions.py` first; if it is not, ask them to write
+     project shows ads, sells anything or belongs to a company, it must be in `src/app/web/permissions.py` first; if it is not, ask them to write
      to hello@rone.dev and leave the issue open.
    - `contributors` are `(name, link)` pairs; links go to the person (site, GitHub, X, Instagram).
    - `features` are `(feature, [(method, path), ...])` with paths exactly as the OpenAPI schema lists them,
