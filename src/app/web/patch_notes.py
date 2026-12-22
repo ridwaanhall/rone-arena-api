@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.15.1",
+        "date": "2026-12-22",
+        "summary": "Indonesian league data opens more reliably.",
+        "fixed": [
+            "The Indonesian league schedule, standings, playoffs and statistics no longer come back empty so often.",
+        ],
+    },
+    {
         "version": "1.15.0",
         "date": "2026-12-22",
         "summary": "Sponsor Rone Arena: seven tiers, one price for both Arena sites.",
