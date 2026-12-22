@@ -363,6 +363,8 @@ Mobile Legends marks belong to Moonton and cannot be used as this project's bran
 
 - **Never** put `MLBB`, `Mobile Legends`, or `Bang Bang` in the product name, domain, repo name,
   package name, OpenAPI tag, or any other source-identifying position.
+- The official name stays **Rone Arena API** (owner's decision, Dec 2026: "Arena API" alone is too generic to own). Only Arena
+  Academy's interface shortens it to "Arena API"; this site, the terms, the credit line, the badge and GitHub never do.
 - Naming the game **descriptively** ("data for the game Mobile Legends: Bang Bang") is fine and
   intentional - that is nominative fair use.
 - The `Origin`/`Referer` headers pointing at `https://www.mobilelegends.com` in `src/app/core/http.py`
