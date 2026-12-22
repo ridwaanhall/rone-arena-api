@@ -7,7 +7,7 @@ import sys
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -79,6 +79,8 @@ def upstream(monkeypatch):
         )
 
     monkeypatch.setattr(common, "request_page", fake_request_page)
+    # The Indonesian pages are read as text in one go (``fetch_text``).
+    monkeypatch.setattr(common, "request_text", lambda *, url, headers: fake_request_page(method="GET", url=url, headers=headers).text)
     monkeypatch.setattr(philippines, "request_page", fake_request_page)
     monkeypatch.setattr(EsportsSourceProvider, "get_id_base_url", classmethod(lambda cls: ID_BASE))
     monkeypatch.setattr(cambodia, "request_page", fake_request_page)
@@ -147,7 +149,7 @@ def test_ttl_cache_reuses_results_until_cleared() -> None:
 
 
 def test_select_weeks_reports_available_weeks_for_unknown_week() -> None:
-    weeks = indonesia.get_season("en")[0]
+    weeks = indonesia.get_season("en").weeks
 
     assert [w.week for w in select_weeks(weeks, None).weeks] == [1, 8]
     assert [w.week for w in select_weeks(weeks, 8).weeks] == [8]
@@ -190,7 +192,7 @@ def test_id_season_ignores_the_pop_ups_and_junk_after_the_last_week(monkeypatch)
     html = fixture("id_schedule_en.html")
     last = html.rindex('id="standing-regular-season"')
     padded = html[: html.rindex("<div", 0, last)] + junk + html[html.rindex("<div", 0, last) :] + junk
-    monkeypatch.setattr(common, "request_page", lambda **kwargs: type("R", (), {"text": padded})())
+    monkeypatch.setattr(common, "request_text", lambda **kwargs: padded)
     indonesia.get_season.cache_clear()
 
     assert _dump(indonesia.get_season("en")) == plain
@@ -214,6 +216,71 @@ def test_id_season_reports_a_changed_page_instead_of_failing_obscurely() -> None
     with pytest.raises(AppError) as broken:
         indonesia._schedule_days(card_without_scores)
     assert broken.value.status_code == 502
+
+
+def _refuse(*args, **kwargs):
+    raise AssertionError("this answer must not pay for a part of the page it does not show")
+
+
+_SCHEDULE_PARSERS = {"schedule": ("_standing", "_seed"), "standings": ("_schedule_days", "_seed"), "playoffs": ("_standing",)}
+
+
+@pytest.mark.parametrize("asked", _SCHEDULE_PARSERS)
+def test_id_schedule_page_parts_are_parsed_only_when_asked_for(monkeypatch, asked) -> None:
+    # A Worker copy has about 2 s of CPU for everything it does, its own start included (error 1102 above it), so
+    # an answer pays for its own part of the page only.
+    for parser in _SCHEDULE_PARSERS[asked]:
+        monkeypatch.setattr(indonesia, parser, _refuse)
+
+    assert client.get(f"/api/esports/id/{asked}").status_code == 200
+
+
+def test_id_schedule_page_is_fetched_once_for_all_its_parts(upstream) -> None:
+    for part in ("standings", "schedule", "playoffs", "standings"):
+        assert client.get(f"/api/esports/id/{part}").status_code == 200
+    assert [call.url for call in upstream] == [f"{ID_BASE}/en/schedule"]
+
+
+_STATISTICS_PARSERS = {
+    "players": "_player_statistics",
+    "heroes": "_hero_statistics",
+    "hero-pools": "_hero_pools",
+    "player-pools": "_player_pools",
+    "mvp": "_mvp",
+}
+
+
+@pytest.mark.parametrize("asked", ["teams", *_STATISTICS_PARSERS])
+def test_id_statistics_parse_only_the_section_asked_for(upstream, monkeypatch, asked) -> None:
+    # The two pools are most of the page and of its cost.
+    for section, parser in _STATISTICS_PARSERS.items():
+        if section != asked:
+            monkeypatch.setattr(indonesia, parser, _refuse)
+
+    for _ in range(2):
+        assert client.get(f"/api/esports/id/statistics/{asked}").status_code == 200
+    assert [call.url for call in upstream] == [f"{ID_BASE}/en/statistics"]
+
+
+def test_id_statistics_photo_is_found_without_parsing_the_sections(monkeypatch) -> None:
+    for parser in _STATISTICS_PARSERS.values():
+        monkeypatch.setattr(indonesia, parser, _refuse)
+    fetched = []
+
+    def image(*, method, url, headers, payload=None):
+        fetched.append(url)
+        return SimpleNamespace(content=b"PNG", headers={"content-type": "image/png"})
+
+    monkeypatch.setattr(indonesia, "request_page", image)
+    assert client.get("/api/esports/id/images/btr/Nnael.png").status_code == 200
+    assert fetched == ["https://cdn.id.test/season18/player/BTR/Nnael.png"]
+
+
+def test_id_statistics_photo_links_all_have_a_source() -> None:
+    answers = "".join(client.get(f"/api/esports/id/statistics/{part}").text for part in ("players", "player-pools", "mvp"))
+    links = {tuple(unquote(link).rsplit("/", 2)[-2:]) for link in re.findall(r'/api/esports/id/images/[^"]+', answers)}
+
+    assert links and links <= set(indonesia._statistics().photos)
 
 
 def test_id_schedule_language_defaults_to_english_and_can_be_indonesian(upstream) -> None:
@@ -272,7 +339,7 @@ def test_id_regular_season_matches_are_best_of_three_without_round() -> None:
 def test_id_page_without_playoffs_returns_an_empty_bracket(monkeypatch) -> None:
     html = fixture("id_schedule_en.html")
     html = html[html.index('<div class="outer-tabs-schedule">') : html.index('<div class="tab-content clearfix" id="standing-playoffs">')]
-    monkeypatch.setattr(common, "request_page", lambda **kwargs: SimpleNamespace(text=html))
+    monkeypatch.setattr(common, "request_text", lambda **kwargs: html)
 
     assert client.get("/api/esports/id/playoffs").json() == {"bracket_image": None, "seeds": [], "days": []}
 
@@ -331,7 +398,7 @@ def test_id_match_without_details_is_404() -> None:
 
 
 def test_id_empty_match_fragment_is_match_not_found(monkeypatch) -> None:
-    monkeypatch.setattr(indonesia, "fetch_page", lambda base, path: SimpleNamespace(text="<div></div>"))
+    monkeypatch.setattr(indonesia, "fetch_text", lambda base, path: "<div></div>")
 
     response = client.get("/api/esports/id/matches/2")
     assert response.status_code == 404
@@ -1239,7 +1306,7 @@ def test_upstream_errors_do_not_expose_the_upstream_url(monkeypatch) -> None:
     def failing(**kwargs):
         raise AppError(status_code=502, code="UPSTREAM_REQUEST_FAILED", message="Failed to fetch data", details=kwargs["url"])
 
-    monkeypatch.setattr(common, "request_page", failing)
+    monkeypatch.setattr(common, "request_text", failing)
 
     body = client.get("/api/esports/id/standings").json()
     assert body["code"] == "UPSTREAM_REQUEST_FAILED"

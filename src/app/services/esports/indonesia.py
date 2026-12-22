@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
+from functools import cached_property
 from html import unescape
 from typing import NamedTuple
 from urllib.parse import quote, unquote, urlsplit
@@ -52,7 +53,7 @@ from app.services.esports.common import (
     TO_BE_DECIDED,
     balanced_div,
     div_block,
-    fetch_page,
+    fetch_text,
     image_file_key,
     find_standing,
     find_team,
@@ -193,11 +194,7 @@ def _schedule_days(pane: str, best_of: int = REGULAR_SEASON_BEST_OF) -> list[Sch
     return days
 
 
-def _standings(html: str) -> list[Standing]:
-    start = html.find(_STANDINGS_MARKER)
-    if start < 0:
-        return []
-    block = balanced_div(html, html.rfind("<div", 0, start))
+def _standings(block: str) -> list[Standing]:
     return [_standing(cells) for cells in table_rows(strip_comments(block))]
 
 
@@ -212,11 +209,9 @@ def _seed(cells: list[str]) -> PlayoffSeed:
     )
 
 
-def _playoffs(html: str) -> PlayoffsResponse:
-    pane = div_block(html, _PLAYOFFS_MARKER)
+def _playoffs(pane: str, standings: str) -> PlayoffsResponse:
     days = _schedule_days(pane, PLAYOFFS_BEST_OF)
     mark_finals(days)
-    standings = div_block(html, _PLAYOFFS_STANDINGS_MARKER)
     bracket = _IMAGE_SRC.search(standings)
     return PlayoffsResponse(
         bracket_image=unescape(bracket[1]) if bracket else None,
@@ -225,18 +220,36 @@ def _playoffs(html: str) -> PlayoffsResponse:
     )
 
 
-class Season(NamedTuple):
-    weeks: list[ScheduleWeek]
-    standings: list[Standing]
-    playoffs: PlayoffsResponse
+class Season:
+    """Schedule weeks, standings and playoffs of one schedule page.
+
+    Only the blocks that hold them are kept (about a quarter of the page), and each is parsed the first time it is
+    asked for: the standings alone cost a fifth of parsing everything, and a Worker copy has little CPU to spend.
+    """
+
+    def __init__(self, html: str) -> None:
+        self._week_panes = _week_panes(html)
+        self._standings_block = div_block(html, _STANDINGS_MARKER)
+        self._playoffs_pane = div_block(html, _PLAYOFFS_MARKER)
+        self._playoffs_standings_block = div_block(html, _PLAYOFFS_STANDINGS_MARKER)
+
+    @cached_property
+    def weeks(self) -> list[ScheduleWeek]:
+        return [ScheduleWeek(week=week, days=_schedule_days(pane)) for week, pane in self._week_panes]
+
+    @cached_property
+    def standings(self) -> list[Standing]:
+        return _standings(self._standings_block)
+
+    @cached_property
+    def playoffs(self) -> PlayoffsResponse:
+        return _playoffs(self._playoffs_pane, self._playoffs_standings_block)
 
 
 @ttl_cache(CACHE_SECONDS)
 def get_season(lang: str) -> Season:
-    """Schedule weeks, standings and playoffs, all read from one fetch of the schedule page in ``lang``."""
-    html = fetch_page(EsportsSourceProvider.get_id_base_url(), f"/{lang}/schedule").text
-    weeks = [ScheduleWeek(week=week, days=_schedule_days(pane)) for week, pane in _week_panes(html)]
-    return Season(weeks, _standings(html), _playoffs(html))
+    """The season in ``lang``, from one fetch of the schedule page."""
+    return Season(fetch_text(EsportsSourceProvider.get_id_base_url(), f"/{lang}/schedule"))
 
 
 # A match page is about 230 KB: read with patterns, like the schedule (a BeautifulSoup tree of it, plus importing bs4
@@ -328,7 +341,7 @@ def _game(number: int, pane: str) -> Game:
 
 @ttl_cache(CACHE_SECONDS)
 def get_match(match_id: int) -> MatchDetailResponse:
-    html = fetch_page(EsportsSourceProvider.get_id_base_url(), f"/match-detail/{match_id}").text
+    html = fetch_text(EsportsSourceProvider.get_id_base_url(), f"/match-detail/{match_id}")
     panes = [pane for pane in class_blocks(html, "match-detail") if "tab-content" in need(_CLASS_ATTR.search(pane), "a pane's class")[1].split()]
     if not panes:
         raise AppError(status_code=404, code="MATCH_NOT_FOUND", message=f"No match details found for match {match_id}.")
@@ -352,7 +365,7 @@ PHOTO_PATH = "esports/id/images/"
 
 @ttl_cache(CACHE_SECONDS)
 def get_teams() -> list[TeamSummary]:
-    html = fetch_page(EsportsSourceProvider.get_id_base_url(), "/en/teams").text
+    html = fetch_text(EsportsSourceProvider.get_id_base_url(), "/en/teams")
     teams = {team_id: TeamSummary(team_id=team_id, name=_text(name), logo=unescape(logo)) for team_id, logo, name in _TEAM_CARD.findall(html)}
     return list(teams.values())
 
@@ -382,7 +395,7 @@ class _Roster(NamedTuple):
 @ttl_cache(CACHE_SECONDS)
 def _roster(team_id: str) -> _Roster:
     find_team(get_teams(), team_id)
-    html = fetch_page(EsportsSourceProvider.get_id_base_url(), f"/en/team/{team_id}").text
+    html = fetch_text(EsportsSourceProvider.get_id_base_url(), f"/en/team/{team_id}")
     roster = div_block(html, _ROSTER_MARKER)
     if not roster:
         raise AppError(status_code=404, code="TEAM_NOT_FOUND", message=f"No team {team_id!r} in this league.")
@@ -448,13 +461,14 @@ def get_player_photo(team_id: str, name: str) -> tuple[bytes, str]:
 
 
 # ---- season statistics: one page of about 1.9 MB (hero and player pools are most of it), read with patterns only.
-# Its sections are tab panes; each runs to the start of the next.
+# Its sections are tab panes; each runs to the start of the next, and is parsed the first time it is asked for.
 
 _STAT_SECTIONS = ("teams", "players", "heroes", "hero-pools", "player-pools", "mvp-standings")
 _STAT_TABLE = re.compile(r"<table\b.*?</table>", re.S)
 _ROW_LOGO = re.compile(r'<img src="([^"]*)"')
 _ROW_TEAM_NAMES = re.compile(r'<span class="d-lg-none">\s*(.*?)\s*</span>\s*<span class="d-none d-lg-block">\s*(.*?)\s*</span>', re.S)
 _PLAYER_FOLDER = re.compile(r"/player/([^/]+)/")
+_PLAYER_PHOTO = re.compile(r'src="([^"]*/player/[^"]*)"')
 _BOARD_HEADING = re.compile(r'<div class="top-(player|hero)-stats-outer[^"]*">\s*<h5[^>]*>\s*(.*?)\s*</h5>', re.S)
 _PLAYER_ENTRY = re.compile(
     r'<div class="player-photo">\s*<img src="([^"]*)"[^>]*>\s*</div>\s*<div class="team-logo">\s*<img src="([^"]*)"[^>]*>\s*</div>'
@@ -482,22 +496,17 @@ _MVP_CARD = re.compile(
 _TEAM_FIGURES = ("kills", "deaths", "assists", "gold", "damage", "lord", "tortoise", "tower")
 
 
-class _Statistics(NamedTuple):
-    teams: list[TeamStatistics]
-    players: PlayerStatisticsResponse
-    heroes: HeroStatisticsResponse
-    hero_pools: list[HeroPool]
-    player_pools: list[PlayerPool]
-    mvp: list[MvpStanding]
-    # Signed photo addresses on the league's file host, by (team id, file name), for ``get_player_photo``.
-    photos: dict[tuple[str, str], str]
-
-
 def stat_hero(source: str, name: str | None = None) -> Hero:
     source = unescape(source).strip()
     # Pool images carry no alt text; the file is named after the hero ("Yi%20Sun-shin.jpg").
     inner = unquote(source.split("url=", 1)[-1])
     return Hero(name=name or inner.rsplit("/", 1)[-1].rsplit(".", 1)[0], image=source)
+
+
+def _photo_key(source: str) -> tuple[str, str] | None:
+    """(team id, file name) of a player photo's address, the way this API's own photo links name it."""
+    folder = _PLAYER_FOLDER.search(source)
+    return (folder[1].casefold(), _file_name(source)) if folder else None
 
 
 class _StatsContext:
@@ -506,7 +515,6 @@ class _StatsContext:
     def __init__(self, teams: list[TeamStatistics]) -> None:
         self.by_logo = {image_file_key(row.team.logo or ""): row.team for row in teams if row.team.logo}
         self.by_name = {row.team.name.casefold(): row.team for row in teams}
-        self.photos: dict[tuple[str, str], str] = {}
 
     def team(self, logo: str | None = None, photo: str | None = None) -> Team | None:
         folder = _PLAYER_FOLDER.search(photo or "")
@@ -515,15 +523,12 @@ class _StatsContext:
         return self.by_logo.get(image_file_key(logo)) if logo else None
 
     def photo(self, source: str) -> str | None:
-        source = unescape(source).strip()
-        if not _is_league_file(source):
-            return source or None
-        folder = _PLAYER_FOLDER.search(source)
-        if not folder:
-            return None
-        team_id, name = folder[1].casefold(), _file_name(source)
-        self.photos[(team_id, name)] = source
-        return f"{config.API_URL}{PHOTO_PATH}{team_id}/{quote(name)}"
+        # The host and file are all a link needs; decoding the long signed query of every photo was most of this work.
+        address = unescape(source.split("?", 1)[0]).strip()
+        if not _is_league_file(address):
+            return unescape(source).strip() or None
+        key = _photo_key(address)
+        return f"{config.API_URL}{PHOTO_PATH}{key[0]}/{quote(key[1])}" if key else None
 
 
 def _stat_sections(html: str) -> dict[str, str]:
@@ -659,21 +664,53 @@ def _mvp(section: str, context: _StatsContext) -> list[MvpStanding]:
     return standings
 
 
+class _Statistics:
+    """The statistics page, cut into its sections; an answer pays only for parsing the section it shows."""
+
+    def __init__(self, html: str) -> None:
+        self._sections = _stat_sections(html)
+
+    def _section(self, name: str) -> str:
+        return self._sections.get(name, "")
+
+    @cached_property
+    def teams(self) -> list[TeamStatistics]:
+        return _team_statistics(self._section("teams"))
+
+    @cached_property
+    def _context(self) -> _StatsContext:
+        return _StatsContext(self.teams)
+
+    @cached_property
+    def players(self) -> PlayerStatisticsResponse:
+        return _player_statistics(self._section("players"), self._context)
+
+    @cached_property
+    def heroes(self) -> HeroStatisticsResponse:
+        return _hero_statistics(self._section("heroes"), self._context)
+
+    @cached_property
+    def hero_pools(self) -> list[HeroPool]:
+        return _hero_pools(self._section("hero-pools"), self._context)
+
+    @cached_property
+    def player_pools(self) -> list[PlayerPool]:
+        return _player_pools(self._section("player-pools"), self._context)
+
+    @cached_property
+    def mvp(self) -> list[MvpStanding]:
+        return _mvp(self._section("mvp-standings"), self._context)
+
+    @cached_property
+    def photos(self) -> dict[tuple[str, str], str]:
+        """Signed photo addresses on the league's file host, by (team id, file name), for ``get_player_photo``."""
+        found = (unescape(source).strip() for section in self._sections.values() for source in _PLAYER_PHOTO.findall(section))
+        return {key: source for source in found if _is_league_file(source) and (key := _photo_key(source))}
+
+
 @ttl_cache(CACHE_SECONDS)
 def _statistics() -> _Statistics:
-    html = fetch_page(EsportsSourceProvider.get_id_base_url(), "/en/statistics").text
-    sections = _stat_sections(html)
-    teams = _team_statistics(sections.get("teams", ""))
-    context = _StatsContext(teams)
-    return _Statistics(
-        teams=teams,
-        players=_player_statistics(sections.get("players", ""), context),
-        heroes=_hero_statistics(sections.get("heroes", ""), context),
-        hero_pools=_hero_pools(sections.get("hero-pools", ""), context),
-        player_pools=_player_pools(sections.get("player-pools", ""), context),
-        mvp=_mvp(sections.get("mvp-standings", ""), context),
-        photos=context.photos,
-    )
+    return _Statistics(fetch_text(EsportsSourceProvider.get_id_base_url(), "/en/statistics"))
 
 
 def get_team_statistics() -> TeamStatisticsResponse:

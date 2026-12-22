@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from typing import TYPE_CHECKING
 
 from app.core.exceptions import AppError
-from app.core.http import UpstreamHeaderBuilder, request_page
+from app.core.http import UpstreamHeaderBuilder, request_page, request_text
 from app.schemas.esports import (
     Record,
     ScheduleDay,
@@ -110,6 +110,11 @@ def fetch_page(base_url: str, path: str) -> httpx.Response:
         url=f"{base_url}{path}",
         headers=UpstreamHeaderBuilder.get_esports_header(base_url),
     )
+
+
+def fetch_text(base_url: str, path: str) -> str:
+    """A page's markup alone, read the cheap way on the Worker (``request_text``)."""
+    return request_text(url=f"{base_url}{path}", headers=UpstreamHeaderBuilder.get_esports_header(base_url))
 
 
 def select_weeks(weeks: list[ScheduleWeek], week: int | None) -> ScheduleResponse:

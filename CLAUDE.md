@@ -273,7 +273,12 @@ Four leagues today: Indonesia (`id`), the Philippines (`ph`), Malaysia (`my`) an
    OpenAPI, the website, llms.txt, the new answers) and, with `SECRET_KEY` set, by decrypting. Fixtures use `*.test`
    hosts and drop presigned or credentialed URLs. Images or links on the league's own domain must not reach an answer:
    Cambodia's logos are served by `/api/esports/kh/images/{name}` (`cambodia.get_image`) for that reason.
-3. **CPU budget on the Worker (error 1102, about 2 s of CPU)**: never add a DOM parser (bs4 was removed in 1.7.6: its
+3. **CPU budget on the Worker (error 1102, about 2 s of CPU)**: the budget belongs to a Worker copy, not to a request:
+   its own start (importing httpx and cryptography) and every request it serves draw on it, so a request on a nearly
+   spent copy dies within milliseconds. The outcome is `exceededCpu`, not memory. Read a big page with `fetch_text`
+   (`request_text` in `core/http.py`): the Worker's own `fetch`, whole body in one step, no httpx. httpx's Workers
+   transport suspends Python for every 4 KB, which cost more than parsing the 2.4 MB Indonesian schedule. Parse only the
+   part an answer shows (`Season` and `_Statistics` in `indonesia.py`, `cached_property` per part). Never add a DOM parser (bs4 was removed in 1.7.6: its
    first-use import pushed fresh Worker copies into 1102). Never build a tree; slice with `balanced_div`/`div_block` and read with targeted regexes (allow `\s+`
    between attributes). Parse once per fetch, cache the result 300 s (`ttl_cache(CACHE_SECONDS)`), and let one fetch
    feed several endpoints. Locally: Malaysia's 0.9 MB schedule parses in about 0.03 s, a match in about 0.005 s,
