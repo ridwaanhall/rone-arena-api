@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "partials/sponsors.html" import place %}
 
 {% macro goal_stages(donation) %}
 	<span class="stages" role="img" aria-label="{{ donation.reached }} of {{ donation.stages | length }} goals reached this {{ donation.period }}">
@@ -9,10 +10,6 @@
 			</span>
 		{% endfor %}
 	</span>
-{% endmacro %}
-
-{% macro your_logo(size) %}
-	<a class="your-logo your-logo--{{ size }}" href="#tiers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 16h14l-5-7-3.500 4.500L8 12z"/></svg><span>Your logo</span></a>
 {% endmacro %}
 
 {% macro sponsor_buttons() %}
@@ -44,12 +41,12 @@
 	</div>
 </header>
 
-{# Sponsors, the largest tier first. Logo tiers show their sponsors, then their open places as outlines:
-   the first open place says "Your logo" at the tier's real size and leads to the tiers table. #}
+{# Sponsors, the largest tier first. Logo tiers show their sponsors, then their open places,
+   named after the tier at a logo's real size. The other places on the sites use the same names (partials/sponsors.html). #}
 <section class="sponsor-wall" id="sponsors" aria-labelledby="sponsors-title">
 	<div class="sponsor-wall-head">
 		<h2 class="section-title" id="sponsors-title">Sponsors</h2>
-		<p class="quiet">{% if has_sponsors %}Thank you to everyone who keeps these projects free.{% else %}No sponsors yet. These are the open places, with logos at their real size.{% endif %}</p>
+		<p class="quiet">{% if has_sponsors %}Thank you to everyone who keeps these projects free.{% else %}No sponsors yet, so each place carries its tier's name, at the size a logo takes. Look for the same names on both home pages, in the API docs and in every footer: that is where that tier shows.{% endif %}</p>
 	</div>
 	{% for tier in wall %}
 		<div class="wall-row wall-row--{{ tier.key }}">
@@ -68,99 +65,32 @@
 			<div class="wall-body">
 				{% if tier.logo %}
 					<div class="logo-grid logo-grid--{{ tier.key }}">
-						{% for sponsor in tier.sponsors %}
-							<div class="logo-cell">
-								<a class="sponsor-logo sponsor-logo--{{ tier.key }}" href="{{ sponsor.url }}" target="_blank" rel="sponsored noopener"><img src="{{ sponsor.logo }}" alt="{{ sponsor.name }}" loading="lazy" /></a>
-							</div>
-						{% endfor %}
-						{% for _ in range(tier.open) %}
-							<div class="logo-cell logo-slot logo-slot--{{ tier.key }}{{ ' is-first' if loop.first }}"{% if not loop.first %} aria-hidden="true"{% endif %}>
-								{% if loop.first %}{{ your_logo(tier.key) }}{% endif %}
-							</div>
+						{% for item in tier.slots %}
+							<div class="logo-cell">{{ place(item, tier.key, true) }}</div>
 						{% endfor %}
 					</div>
 				{% elif tier.key == "app-partner" %}
-					{% if tier.sponsors %}
-						<ul class="name-grid">
-							{% for sponsor in tier.sponsors %}
-								<li><a class="sponsor-name" href="{{ sponsor.url }}" target="_blank" rel="sponsored noopener">{{ sponsor.name }}</a><span class="sponsor-host mono">{{ sponsor.url | replace("https://", "") | trim("/") }}</span></li>
-							{% endfor %}
-						</ul>
-					{% else %}
-						<div class="partner-open">
-							<div><a class="sponsor-name" href="#tiers">Your app</a><span class="sponsor-host mono">yourapp.example</span></div>
-							{% include "partials/built_with.html" %}
-						</div>
-					{% endif %}
-				{% elif tier.key == "backer" %}
-					{% if tier.sponsors %}
-						<ul class="name-list">
-							{% for sponsor in tier.sponsors %}
-								<li>{% if sponsor.url %}<a class="link" href="{{ sponsor.url }}" target="_blank" rel="sponsored noopener">{{ sponsor.name }}</a>{% else %}{{ sponsor.name }}{% endif %}</li>
-							{% endfor %}
-						</ul>
-					{% else %}
-						<a class="link" href="#tiers">Your name, with a link</a>
-					{% endif %}
+					<ul class="name-grid">
+						{% for item in tier.slots %}
+							{% if item.sponsor %}
+								<li><a class="sponsor-name" href="{{ item.sponsor.url }}" target="_blank" rel="sponsored noopener">{{ item.label }}</a><span class="sponsor-host mono">{{ item.sponsor.url | replace("https://", "") | trim("/") }}</span></li>
+							{% else %}
+								<li><a class="sponsor-name is-open" href="#tiers">{{ item.label }}</a><span class="sponsor-host mono">yourapp.example</span></li>
+							{% endif %}
+						{% endfor %}
+					</ul>
+					{% if not tier.sponsors %}<p class="partner-badge">{% include "partials/built_with.html" %} <span class="quiet small">The badge beside your project in the <a class="link" href="/showcase">showcase</a>.</span></p>{% endif %}
 				{% else %}
-					{% if tier.sponsors %}
-						<ul class="name-list quiet">
-							{% for sponsor in tier.sponsors %}<li>{{ sponsor.name }}</li>{% endfor %}
-						</ul>
-					{% else %}
-						<span class="quiet">Your name</span>
-					{% endif %}
+					<ul class="name-list{{ ' quiet' if tier.key == 'supporter' }}">
+						{% for item in tier.slots %}
+							<li>{% if item.sponsor and item.sponsor.url and tier.key == "backer" %}<a class="link" href="{{ item.sponsor.url }}" target="_blank" rel="sponsored noopener">{{ item.label }}</a>{% elif not item.sponsor and tier.key == "backer" %}<a class="link" href="#tiers">{{ item.label }}</a>{% else %}{{ item.label }}{% endif %}</li>
+						{% endfor %}
+					</ul>
 				{% endif %}
 			</div>
 		</div>
 	{% endfor %}
 </section>
-
-{% if not has_sponsors %}
-<section class="section" id="where">
-	<div class="section-aside">
-		<h2 class="section-title">Where else your logo shows</h2>
-		<p>Outside this page, logos use one colour.</p>
-	</div>
-	<div class="previews">
-		{% for place in places_elsewhere %}
-			<div class="preview">
-				<h3 class="wall-tier">{{ place.tiers }}</h3>
-				<p class="quiet">{{ place.where }}</p>
-				{% if loop.index == 1 %}
-					<div class="preview-frame">
-						<p class="preview-heading">Game data, ready to call</p>
-						<p class="supported-by"><span class="quiet">Supported by</span>{{ your_logo("under") }}<span class="sponsor-tag mono">Sponsor</span></p>
-					</div>
-				{% elif loop.index == 2 %}
-					<div class="preview-frame">
-						<div class="preview-row">
-							<p class="preview-row-label">Supported by <span class="sponsor-tag mono">Sponsors</span></p>
-							<div class="preview-row-logos">
-								<span class="ghost ghost--row-title" aria-hidden="true"></span>
-								{{ your_logo("row") }}
-								<span class="ghost ghost--row" aria-hidden="true"></span>
-								<span class="ghost ghost--row" aria-hidden="true"></span>
-							</div>
-						</div>
-					</div>
-				{% else %}
-					<div class="preview-frame preview-frame--footer">
-						<div class="preview-footer">
-							<p class="footer-label mono">Sponsors</p>
-							<div class="preview-footer-logos">
-								{% for width in [5, 6.2, 5, 5.6] %}<span class="ghost ghost--footer" style="width: {{ width }}em" aria-hidden="true"></span>{% endfor %}
-								{{ your_logo("footer") }}
-								{% for width in [5.6, 6, 5, 5.4] %}<span class="ghost ghost--footer" style="width: {{ width }}em" aria-hidden="true"></span>{% endfor %}
-							</div>
-						</div>
-					</div>
-				{% endif %}
-			</div>
-		{% endfor %}
-	</div>
-</section>
-{% endif %}
 
 <section class="section" id="tiers">
 	<div class="section-aside">

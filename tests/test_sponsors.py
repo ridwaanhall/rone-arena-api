@@ -68,10 +68,24 @@ def test_an_empty_wall_shows_every_open_place() -> None:
     page = client.get("/buckme").text
     if sponsors.has_sponsors():
         pytest.skip("there are sponsors")
-    assert "No sponsors yet. These are the open places, with logos at their real size." in page
-    assert page.count("Your logo") >= 4 and "Where else your logo shows" in page
-    assert page.count("logo-slot--bronze") == 10 and page.count("logo-slot--title") == 1
-    assert "Your app" in page and "Built with Rone Arena" in page
+    assert "No sponsors yet, so each place carries its tier's name" in page
+    # The wall names every place; Title, Gold and Silver are named once more in the footer.
+    assert page.count("<span>Title sponsor</span>") == 2
+    assert all(page.count(f"<span>Gold sponsor {n}</span>") == 2 for n in range(1, 4))
+    assert all(page.count(f"<span>Silver sponsor {n}</span>") == 2 for n in range(1, 6))
+    assert all(page.count(f"<span>Bronze sponsor {n}</span>") == 1 for n in range(1, 11))
+    assert "App partner 4" in page and "Backer 4" in page and "Supporter 6" in page
+    assert "Built with Rone Arena" in page and "Where else your logo shows" not in page
+    assert 'rel="sponsored' not in page
+
+
+def test_open_places_are_numbered_after_the_taken_ones() -> None:
+    wall = {tier["key"]: tier for tier in sponsors.wall(TODAY, [entry("Real Gold", "gold"), entry("Real Backer", "backer")])}
+    assert [slot["label"] for slot in wall["gold"]["slots"]] == ["Real Gold", "Gold sponsor 2", "Gold sponsor 3"]
+    assert [slot["label"] for slot in wall["title"]["slots"]] == ["Title sponsor"]
+    # An unlimited tier shows samples only while it is empty.
+    assert [slot["label"] for slot in wall["backer"]["slots"]] == ["Real Backer"]
+    assert len(wall["supporter"]["slots"]) == 6
 
 
 @pytest.fixture
@@ -93,8 +107,9 @@ def test_sponsors_show_on_the_support_page_and_its_twin(listed: list[dict[str, s
         assert name in page
     assert 'alt="Quill Silver Example"' in page
     assert "Old Gold Example" not in page
-    assert page.count('rel="sponsored noopener"') == 4
-    assert "Where else your logo shows" not in page and "No sponsors yet" not in page
+    # Four on the wall, and Title and Silver again in the footer.
+    assert page.count('rel="sponsored noopener"') == 6
+    assert "No sponsors yet" not in page
     assert "Zeta Title Example (Title)" in client.get("/buckme.md").text
 
     data = client.get("/api/buckme").json()["data"]
@@ -103,12 +118,16 @@ def test_sponsors_show_on_the_support_page_and_its_twin(listed: list[dict[str, s
     assert {t["key"]: t["open"] for t in data["tiers"]}["title"] == 0
 
 
-def test_sponsors_never_reach_llms_files_other_pages_or_api_answers(listed: list[dict[str, str]]) -> None:
+def test_sponsors_never_reach_llms_files_other_twins_or_api_answers(listed: list[dict[str, str]]) -> None:
     names = [row["name"] for row in listed]
-    for path in ("/llms.txt", "/llms-full.txt", "/index.md", "/showcase.md", "/docs/heroes", "/api", "/api/openapi.json"):
+    for path in ("/llms.txt", "/llms-full.txt", "/index.md", "/showcase.md", "/docs.md", "/docs/heroes.md", "/api", "/api/openapi.json"):
         response = client.get(path)
         text = response.text + "".join(f"{k}: {v}" for k, v in response.headers.items())
         assert not any(name in text for name in names), path
+    # Neither do the names of the open places.
+    for path in ("/llms.txt", "/llms-full.txt", "/index.md", "/docs.md", "/showcase.md", "/buckme.md", "/api/buckme"):
+        text = client.get(path).text
+        assert not any(label in text for label in ("Title sponsor", "Gold sponsor 1", "Silver sponsor 1", "App partner 1")), path
     # The buckme answer is the one place, and its headers carry nothing either.
     headers = client.get("/api/buckme").headers
     assert not any(name in value for value in headers.values() for name in names)
@@ -123,23 +142,39 @@ def test_an_app_partner_gets_the_showcase_badge(listed: list[dict[str, str]]) ->
     assert "Built with Rone Arena" not in other[: other.index("</section>")]
 
 
-def test_an_empty_home_page_shows_open_places_that_lead_to_the_tiers() -> None:
+def test_an_empty_showcase_shows_the_app_partner_place() -> None:
     if sponsors.has_sponsors():
         pytest.skip("there are sponsors")
-    page = client.get("/").text
-    # One Title place under the heading and three Gold places in the "Supported by" section.
-    assert page.count("<span>Your brand</span>") == 4 and page.count("brand-slot") == 3
-    assert page.count('href="/buckme#tiers"') >= 5 and 'id="sponsors"' in page
-    assert "3 of 3 places open." in page and 'rel="sponsored' not in page
+    page = client.get("/showcase").text
+    section = page[page.index('id="app-partner-1"'):]
+    assert "Built with Rone Arena" in section[: section.index("</section>")]
 
 
-def test_the_home_page_shows_only_title_and_gold_sponsors(listed: list[dict[str, str]], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_real_app_partner_replaces_the_sample(listed: list[dict[str, str]]) -> None:
+    assert 'id="app-partner-1"' not in client.get("/showcase").text
+
+
+def test_every_place_is_named_until_it_is_taken() -> None:
+    if sponsors.has_sponsors():
+        pytest.skip("there are sponsors")
+    # How often each page names Title, Gold and Silver: under the heading, in its own block, in the footer.
+    for path, title, gold, silver in (("/", 3, 2, 1), ("/docs", 3, 2, 2), ("/docs/heroes", 1, 1, 1), ("/esports/id", 1, 1, 1), ("/showcase", 1, 1, 1)):
+        page = client.get(path).text
+        assert page.count("<span>Title sponsor</span>") == title, path
+        assert all(page.count(f"<span>Gold sponsor {n}</span>") == gold for n in range(1, 4)), path
+        assert all(page.count(f"<span>Silver sponsor {n}</span>") == silver for n in range(1, 6)), path
+        assert "Bronze sponsor" not in page and 'rel="sponsored' not in page, path
+
+
+def test_a_sponsor_takes_the_place_of_its_tier(listed: list[dict[str, str]], monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sponsors, "SPONSORS", [*listed, entry("Gold Row Example", "gold")])
     page = client.get("/").text
-    assert "Zeta Title Example" in page and 'alt="Gold Row Example"' in page and "gold-row-example-mono.svg" in page
-    for name in ("Quill Silver Example", "Partner App Example", "Backer Person Example", "Old Gold Example"):
+    assert page.count('alt="Zeta Title Example"') == 3 and "<span>Title sponsor</span>" not in page
+    assert page.count('alt="Gold Row Example"') == 2 and "gold-row-example-mono.svg" in page
+    assert "<span>Gold sponsor 1</span>" not in page and page.count("<span>Gold sponsor 2</span>") == 2
+    # Silver shows in the footer only; name tiers and past sponsors nowhere outside /buckme.
+    assert page.count('alt="Quill Silver Example"') == 1
+    assert page.count('rel="sponsored noopener"') == 6
+    for name in ("Partner App Example", "Backer Person Example", "Old Gold Example"):
         assert name not in page
-    assert page.count('rel="sponsored noopener"') == 2
-    # The Title place is taken; two Gold places stay open.
-    assert page.count("<span>Your brand</span>") == 2 and "2 of 3 places open." in page
     assert "Zeta Title Example" not in client.get("/index.md").text

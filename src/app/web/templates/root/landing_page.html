@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 
-{% from "partials/home_sponsors.html" import title_line, gold_section %}
+{% from "partials/sponsors.html" import title_line, band %}
 {% block content %}
 {% if is_maintenance or not is_available %}
 <section class="status">
@@ -33,7 +33,7 @@
 <section class="opening">
 	<div>
 		<h1>Game data, ready to call</h1>
-		{{ title_line(home_sponsors) }}
+		{{ title_line(sponsor_places) }}
 		<p class="lede">
 			Heroes, win rates, builds, counters, academy guides and four MPL leagues for Mobile Legends: Bang Bang,
 			as JSON. No key, no sign-up.
@@ -82,6 +82,19 @@
 	</div>
 </section>
 
+<section class="starts" aria-labelledby="new-here">
+	<div>
+		<h2 id="new-here">New here?</h2>
+		<a class="link small" href="/guides">All guides</a>
+	</div>
+	<ul>
+		<li><a href="/docs/heroes/heroes/rank#show-me-how">Send your first request</a><p>A short tour on a real endpoint, with live data.</p></li>
+		<li><a href="/docs">Find an endpoint</a><p>All {{ endpoint_total }}, grouped by what they return.</p></li>
+		<li><a href="/showcase">See what others built</a><p>Sites, apps and bots, with the endpoints they call.</p></li>
+	</ul>
+</section>
+
+{{ band(sponsor_places) }}
 <section class="section" id="endpoints">
 	<div class="section-aside">
 		<h2 class="section-title">What you can get</h2>
@@ -122,7 +135,7 @@ for row in res.json()["standings"]:
 <section class="section" id="built-on">
 	<div class="section-aside">
 		<h2 class="section-title">Built on it</h2>
-		<p>Live projects that run on these endpoints. Read them as working examples.</p>
+		<p>Two sites we run on these endpoints. Read them as working examples.</p>
 		<a class="link" href="/showcase">Which endpoint powers each page</a>
 		<a class="link" href="/showcase#add-your-project">Add your project</a>
 	</div>
@@ -157,10 +170,16 @@ for row in res.json()["standings"]:
 				</div>
 			</article>
 		{% endfor %}
+		<div class="product-more">
+			<div>
+				<h3>From the community</h3>
+				<p>Sites, apps and bots that other people built on the API.</p>
+			</div>
+			<a class="link" href="/showcase#community">See them on the showcase</a>
+		</div>
 	</div>
 </section>
 
-{{ gold_section(home_sponsors) }}
 {% endif %}
 
 <script type="application/ld+json">

@@ -26,7 +26,7 @@ from app.core import sponsors, support
 from app.web.routers.root import LEAGUES, SITE_NAME, absolute_url, donation, long_date, markdown_path, month_name
 from app.web.credits import DATA_CREDITS
 from app.web import permissions
-from app.web.showcase import SHOWCASE, SUBMIT_URL
+from app.web.showcase import OWN_PROJECTS, RULES, SHOWCASE, SUBMIT_URL
 
 SUMMARY = (
     "Free, unofficial REST API for Mobile Legends: Bang Bang game data: heroes, win rates, "
@@ -416,7 +416,7 @@ def permissions_markdown() -> str:
         "",
         "Needs permission:",
         "",
-        *(f"- {use}" for use in permissions.NEEDS_PERMISSION),
+        *(f"- **{letter}, {kind}:** {use}" for (letter, kind), use in zip(permissions.KINDS, permissions.NEEDS_PERMISSION, strict=True)),
         "",
         "Not allowed:",
         "",
@@ -426,12 +426,12 @@ def permissions_markdown() -> str:
         "",
         "## How to get permission",
         "",
-        "1. Email hello@rone.dev, filling in the email below. Each line becomes a line of your entry.",
+        "1. Email hello@rone.dev, answering every line of the request below. It asks all we need to decide.",
         "2. We reply within three business days with your permission number, the User-Agent to send, the conditions and a request to support the "
         "project. Only that reply is a permission: no answer yet is not a yes.",
         "3. Send that exact User-Agent on every request, and show the credit on every page with the data.",
-        "4. Your entry is listed as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends.",
-        "5. We check every month that each User-Agent is still seen and within the rate limit. A permission can be withdrawn with 30 days' notice, and stays listed with its status.",
+        "4. Your entry is listed as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends. An event is listed for its dates and ends by itself.",
+        "5. We check every month that each User-Agent is still seen and within the rate limit, which a permission does not raise. Once a year we ask if the details are still right. A permission can be withdrawn with 30 days' notice, and stays listed with its status.",
         "",
         "```text",
         permissions.REQUEST_EMAIL,
@@ -459,14 +459,17 @@ def permissions_markdown() -> str:
             f"- Site: {entry['url'] or 'no public address yet'}",
             f"- Holder: {holder}",
             f"- Country: {entry['country']}",
-            f"- User-Agent: `{entry['assigned_user_agent']}`",
-            f"- Seen in traffic: {seen}",
+            *(
+                [f"- User-Agent: `{entry['assigned_user_agent']}`", f"- Seen in traffic: {seen}"]
+                if entry["assigned_user_agent"]
+                else ["- User-Agent: none, it only uses the overlays"]
+            ),
         ]
         if entry["switching"]:
             lines.append(f"- Seen as `{entry['user_agent']}`; switching to the assigned User-Agent now")
         lines += [
             f"- Granted: {long_date(entry['granted'])}",
-            f"- Ends: {entry['ends']}",
+            f"- Ends: {long_date(entry['ends'])}",
             "- Conditions: " + ", ".join(f"{c['key']} {c['name']}" for c in entry["conditions"]),
         ]
         lines += [f"- Extra: {extra}" for extra in entry["extra"]]
@@ -479,7 +482,8 @@ def permissions_markdown() -> str:
         "## What we publish",
         "",
         "The project, holder, country, use, User-Agent, dates, status and conditions. Never an email address, a phone number or traffic "
-        "figures, and a person's name only if they agree.",
+        "figures, and a person's name only if they agree. We use the contact's name and email only to manage the permission, and "
+        "delete them when you ask or a year after it ends.",
         "",
         "If your site earns money with the API, through ads, subscriptions, sponsorship or anything else, we recommend you support the "
         f"project ({absolute_url('/buckme')}). It keeps the API free for everyone. It is a recommendation, not a condition: your "
@@ -493,9 +497,15 @@ def showcase_markdown() -> str:
     lines = [
         "# Showcase: projects built on the Rone Arena API",
         "",
-        "> Projects the community built on the Rone Arena API, with the endpoints behind each page.",
+        "> Projects built on the Rone Arena API, with the endpoints behind each page.",
         "",
         f"Add your own project with one issue: {SUBMIT_URL}",
+        "",
+        "What we list:",
+        "",
+        *(f"- {title} {text}" for title, text in RULES),
+        "",
+        "A listing is free. It is not a sponsorship, an endorsement or a permission.",
     ]
     for product in SHOWCASE:
         credits = ", ".join(f"[{name}]({link})" for name, link in product["contributors"])
@@ -504,6 +514,8 @@ def showcase_markdown() -> str:
             f"## {product['name']}",
             "",
             f"{product['url']}",
+            "",
+            "Made by RoneAI." if product["name"] in OWN_PROJECTS else "Made by the community.",
             "",
             str(product["about"]),
             "",

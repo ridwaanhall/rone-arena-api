@@ -90,6 +90,38 @@ def test_showcase_credits_contributors_and_invites_submissions() -> None:
         assert f'id="{block}"' in response.text and f'data-copy-from="{block}"' in response.text
 
 
+def test_community_projects_are_a_plain_free_listing() -> None:
+    # A free listing must not compete with the sponsor places: it stays off the home page and its links carry
+    # nofollow, while our own two sites keep plain links.
+    from app.web.showcase import OWN_PROJECTS, SHOWCASE
+
+    home, page = client.get("/").text, client.get("/showcase").text
+    assert set(OWN_PROJECTS) <= {product["name"] for product in SHOWCASE}
+    assert page.index('id="roneai"') < page.index('id="community"') < page.index('id="add-your-project"')
+    assert 'href="/showcase#community"' in home
+    for product in SHOWCASE:
+        own = product["name"] in OWN_PROJECTS
+        assert (f'href="{product["url"]}"' in home) is own, product["name"]
+        for url in [product["url"], *(link for _, link in product["contributors"])]:
+            rels = re.findall(rf'href="{re.escape(url)}" target="_blank" rel="([^"]+)"', page)
+            assert rels and all(("nofollow" in rel) is not own for rel in rels), (product["name"], url, rels)
+
+
+def test_showcase_rules_are_the_same_everywhere() -> None:
+    from app.web.showcase import RULES
+
+    page, twin = client.get("/showcase").text, client.get("/showcase.md").text
+    for title, text in RULES:
+        assert title in page
+        assert f"- {title} {text}" in twin
+    assert '<a class="link" href="/permissions">written permission</a>' in page
+    form_path = os.path.join(os.path.dirname(__file__), "..", ".github", "ISSUE_TEMPLATE", "showcase.yml")
+    with open(form_path, encoding="utf-8") as handle:
+        form = handle.read()
+    for words in ("no prices, offers or referral links", "written permission", "nofollow"):
+        assert words in form
+
+
 def test_showcase_entry_format_pastes_back_into_showcase() -> None:
     # Submissions are pasted into SHOWCASE as-is, so the format the page and the
     # LLM prompt teach must parse back to exactly the entry it came from.
@@ -1024,8 +1056,12 @@ def test_permission_register_is_public_but_never_private() -> None:
     for entry in PERMISSIONS:
         assert entry["status"] in STATUSES and set(entry["conditions"]) <= set(CONDITIONS)
         # Every permission can be tracked: the assigned User-Agent carries the permission number.
+        # Only an event that uses nothing but the overlays has none.
+        if entry["assigned_user_agent"] is None:
+            assert entry.get("event") and not {"C2", "C3"} & set(entry["conditions"]), entry["ref"]
+            continue
         assert entry["ref"] in entry["assigned_user_agent"], entry["ref"]
-        if entry["status"] == "Active":
+        if entry["status"] == "Active" and not entry.get("event"):
             assert entry["user_agent"] and re.fullmatch(r"\d{4}-\d{2}", entry["seen"] or ""), entry["ref"]
         if entry["user_agent"] and entry["user_agent"] != entry["assigned_user_agent"]:
             assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", entry.get("switch_by") or ""), entry["ref"]
@@ -1038,7 +1074,7 @@ def test_permission_register_is_public_but_never_private() -> None:
 
     page = client.get("/permissions")
     assert page.status_code == 200
-    assert "Copy this email" in page.text and "P-2026-001" in page.text
+    assert "Copy this request" in page.text and "P-2026-001" in page.text
     data = client.get("/permissions.json").json()
     assert [p["ref"] for p in data["permissions"]] == refs
     twin = client.get("/permissions.md")
@@ -1081,6 +1117,46 @@ def test_the_usage_rules_have_one_source() -> None:
         assert use in client.get("/permissions.md").text and use in client.get("/llms.txt").text
 
 
+def test_permission_request_asks_everything_once() -> None:
+    from app.web import permissions as p
+
+    # One letter per kind of use that needs permission, all named in the request.
+    assert len(p.KINDS) == len(p.NEEDS_PERMISSION)
+    blank, example = p.REQUEST_EMAIL.splitlines(), p.EXAMPLE_EMAIL.splitlines()
+    kinds = next(line for line in blank if line.startswith("A paid product"))
+    assert [part.split(" ", 1)[0] for part in kinds.split(", ")] == [letter for letter, _ in p.KINDS]
+    # The example answers every question of the form, except the part for events.
+    event = range(blank.index("5. EVENT (only for D)") + 1, blank.index("6. PLEASE CONFIRM (yes/no)"))
+    assert len(blank) == len(example)
+    for number, (question, answered) in enumerate(zip(blank, example, strict=True)):
+        assert answered.startswith(question)
+        if question.endswith(":") and number not in event:
+            assert answered != question, question
+    assert client.get("/permissions.json").json()["request_email"] == p.REQUEST_EMAIL
+    assert p.REQUEST_EMAIL in client.get("/permissions.md").text
+    assert p.REQUEST_EMAIL in html.unescape(client.get("/permissions").text)
+
+
+def test_an_event_permission_follows_its_dates(monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import date
+
+    from app.web import permissions as p
+
+    event = {
+        **p.PERMISSIONS[0], "ref": "P-2026-999", "status": "Pending", "project": "Test Cup", "url": None, "assigned_user_agent": None,
+        "user_agent": None, "seen": None, "switch_by": None, "conditions": ["C1", "C5"], "event": {"from": "2020-02-01", "until": "2020-02-03"},
+    }
+    days = {"2020-01-31": "Pending", "2020-02-01": "Active", "2020-02-03": "Active", "2020-02-04": "Ended"}
+    assert {day: p.current_status(event, date.fromisoformat(day)) for day in days} == days
+    assert p.current_status({**event, "status": "Withdrawn"}, date(2020, 2, 2)) == "Withdrawn"
+
+    monkeypatch.setattr(p, "PERMISSIONS", [*p.PERMISSIONS, event])
+    page, twin, data = client.get("/permissions").text, client.get("/permissions.md").text, client.get("/permissions.json").json()
+    assert data["permissions"][-1]["status"] == "Ended" and data["counts"]["Ended"] == p.counts()["Ended"] >= 1
+    for text in (page, twin):
+        assert "Test Cup" in text and "it only uses the overlays" in text and "Feb 3, 2020" in text and "<code>None" not in text
+
+
 def test_every_page_offers_the_updates_channel() -> None:
     from app.core.support import UPDATES
 
@@ -1100,3 +1176,30 @@ def test_old_support_addresses_redirect_to_buckme() -> None:
     data = client.get("/api/support", follow_redirects=False)
     assert data.status_code == 308 and data.headers["location"] == "/api/buckme"
     assert client.get("/api/support").json()["data"] == client.get("/api/buckme").json()["data"]
+
+
+def test_first_visit_help_is_offered_and_never_opens_by_itself() -> None:
+    home = client.get("/").text
+    assert 'id="new-here"' in home
+    row = home[home.index('id="new-here"') : home.index("</section>", home.index('id="new-here"'))]
+    for path in re.findall(r'href="([^"]+)"', row):
+        assert client.get(path).status_code == 200, path
+
+    endpoint = client.get("/docs/heroes/heroes/rank").text
+    assert "data-tour-start" in endpoint
+    assert "/static/js/tour.js?v=" in endpoint
+    # A group page lists many forms, so it has no tour.
+    assert "tour.js" not in client.get("/docs/heroes").text
+
+
+def test_open_sponsor_places_say_what_they_give() -> None:
+    from app.core.sponsors import open_tiers
+
+    home = client.get("/").text
+    named = set(re.findall(r'data-place-tip="([a-z-]+)" aria-describedby="place-tip-\1"', home))
+    described = set(re.findall(r'id="place-tip-([a-z-]+)" role="tooltip" hidden', home))
+    assert named == described == {tier["key"] for tier in open_tiers()}
+    for tier in open_tiers():
+        assert f"Open place: ${tier['monthly']} a month" in home
+    # The support page has the tier table, so only its footer carries them.
+    assert "data-place-tip" not in client.get("/buckme").text.split("<footer")[0]

@@ -20,6 +20,21 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.16.0",
+        "date": "2026-12-23",
+        "summary": "An easier first visit, and one clear way to ask for permission.",
+        "new": [
+            "New here? The home page shows three good places to start.",
+            "Pages in the docs have a \"Show me how\" button that walks you through your first request.",
+            "One request form for every kind of permission. Copy it, answer each line and send it.",
+            "Permission for a tournament or show covers its own dates and ends by itself.",
+        ],
+        "improved": [
+            "Community projects have their own part of the Showcase, with clear rules for a listing.",
+            "Every sponsor place is shown. Point at an open one to see its price and what it gives.",
+        ],
+    },
+    {
         "version": "1.15.3",
         "date": "2026-12-22",
         "summary": "Clearer rules on who needs permission, with new limits from 1 February 2027.",

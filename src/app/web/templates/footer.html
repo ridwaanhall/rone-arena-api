@@ -1,3 +1,4 @@
+{% from "partials/sponsors.html" import footer_row %}
 {% set status_text = {"available": "All endpoints working", "maintenance": "Under maintenance", "limited": "Busy, use the Primary host"} %}
 <footer class="footer">
 	<div class="wrap">
@@ -53,6 +54,7 @@
 			</div>
 		</div>
 
+{{ footer_row(sponsor_places, sponsor_tips) }}
 		<div class="footer-sources">
 			<h2>Where the data comes from</h2>
 			<dl>

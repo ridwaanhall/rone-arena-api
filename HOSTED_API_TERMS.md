@@ -140,19 +140,30 @@ A free project that later starts to earn money asks first, before it starts.
 - cheats, or any other tool that breaks the game's terms;
 - promoting crypto tokens.
 
-**How to ask.** Write to <hello@rone.dev> using the email on
-<https://arena.rone.dev/permissions>: the project's name and address, the holder and
-country to show, what it does, how it earns money, and roughly how many requests a day it
-will send, plus a private contact name and email. We answer
+**How to ask.** Copy the request on <https://arena.rone.dev/permissions>, answer every line and
+send it to <hello@rone.dev>. Its questions are the ones we need to decide, so a complete request
+gets one clear answer; if a line is missing, we ask for it once. The project's owner asks, or
+someone allowed to act for it, and we may ask you to show that. We answer
 within three business days, and asking costs nothing. Only our written reply is a
-permission: no answer yet is not a yes. We may say no, and then we say why. A community
+permission: no answer yet is not a yes. We may say no, and then we say why, and you may ask
+again once that has changed. A community
 tournament that makes no profit is always given permission, unless it is on the list above.
 
 **What a permission covers.** A permission is for the project and the use it names, and may
 carry conditions. It cannot be passed on to another project or owner. It covers the use of
 this service only: it gives no rights to the game's data, names, logos or images, which
 remain Moonton's, and the holder makes sure the project follows Moonton's terms. It is not
-an endorsement.
+an endorsement, and it does not raise the request limit. A new way of earning money, or
+another app or site, needs our written yes first. We decide on the answers in the request: if
+one that matters was not true, the permission may end at once.
+
+**Events.** A permission for a tournament, show or broadcast is for the dates it names and ends
+by itself after the last one. An organiser may ask for a whole season at once. An event that only uses
+Arena Academy's overlays sends no requests of its own, so it gets no User-Agent.
+
+**Not public yet.** A project without a public address may ask, and is listed without one. It
+sends us the address before it opens to the public, and its 30 days to be seen start when it
+first uses the API.
 
 Every permission is listed publicly at
 <https://arena.rone.dev/permissions>: the project, holder, country, use, User-Agent,
@@ -162,7 +173,9 @@ may ask to be listed.
 
 **Keeping it correct.** Tell us before the project changes its owner, its address or how it
 earns money. Once a year we ask whether the details are still right; if there is no answer
-within 30 days, the permission ends.
+within 30 days, the permission ends. We write to the contact email in the request, so keep it
+working. The contact's name and email are used only to manage the permission, and deleted when
+you ask or a year after it ends.
 
 **When it ends.** We may withdraw a permission with 30 days' notice, or at
 once if its conditions are broken. By the day it ends, the use that needed it stops.
@@ -172,7 +185,8 @@ once if its conditions are broken. By the day it ends, the use that needed it st
 your permission number, so your traffic can be told apart and checked every month. Send it
 exactly, on every request, and never put an email address in it: it is published. A
 permission is listed as Pending until that User-Agent is seen in our traffic, then Active;
-if it is not seen within 30 days, the permission ends.
+if it is not seen within 30 days, the permission ends. The number is public and proves nothing by
+itself: sending another project's User-Agent gives no permission and breaks these terms.
 
 **Please support the project.** If you earn money with the API, we recommend supporting it at
 <https://arena.rone.dev/buckme>, and every permission we give for commercial use asks this too.

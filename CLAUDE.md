@@ -55,10 +55,11 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   (name, link, tier, start and end date, a full-colour and a one-colour logo under `public/images/sponsors/`). One price
   covers both Arena sites; App partners get the showcase badge (`showcase` key). Expired entries are hidden everywhere, and
   `page_cache.py` starts over each UTC day so they drop off. Sponsors never appear in a game-data answer or header, in
-  `llms.txt`/`llms-full.txt`, or in a page twin other than `/buckme.md`; every link is `rel="sponsored noopener"`. Both home pages show the Title sponsor under the heading
-  and the Gold row from the start (`sponsors.home()`, `partials/home_sponsors.html`; Arena Academy's `HomeSponsors.tsx`): an open
-  place is a sample brand ("Your brand") that leads to `/buckme#tiers`. Footer and docs logos are built when the first Silver, Gold or
-  Title sponsor joins.
+  `llms.txt`/`llms-full.txt`, or in a page twin other than `/buckme.md`; every link is `rel="sponsored noopener"`. Every place is always drawn
+  (`sponsors.places()`, `partials/sponsors.html`; Arena Academy's `SponsorPlaces.tsx`): Title under the heading of both home pages and the
+  docs, Title and Gold in a band on both home pages, Title, Gold and Silver in the docs and in every footer, an App partner on the
+  showcase, all tiers on `/buckme`. An open place carries its tier's name ("Gold sponsor 2") and leads to `/buckme#tiers`, so
+  a visitor sees where each tier shows; outside `/buckme`, pointing at one shows its price and perk (`.place-tip`, one per tier in the footer, placed by `arena.js`). Those names never reach llms.txt, a page twin or an API answer.
 - **Support data is shared with Arena Academy**: the sponsor links live only in `core/support.py` (Buy Me a Coffee's
   membership page first: the only place that sells the tiers in dollars, since it can limit places; GitHub Sponsors takes simple
   support, once or $10 a month; Saweria and Sociabuzz in rupiah; PayPal and crypto wallets were removed, and `wallets` stays an
@@ -362,6 +363,8 @@ Mobile Legends marks belong to Moonton and cannot be used as this project's bran
 
 - **Never** put `MLBB`, `Mobile Legends`, or `Bang Bang` in the product name, domain, repo name,
   package name, OpenAPI tag, or any other source-identifying position.
+- The official name stays **Rone Arena API** (owner's decision, Dec 2026: "Arena API" alone is too generic to own). Only Arena
+  Academy's interface shortens it to "Arena API"; this site, the terms, the credit line, the badge and GitHub never do.
 - Naming the game **descriptively** ("data for the game Mobile Legends: Bang Bang") is fine and
   intentional - that is nominative fair use.
 - The `Origin`/`Referer` headers pointing at `https://www.mobilelegends.com` in `src/app/core/http.py`

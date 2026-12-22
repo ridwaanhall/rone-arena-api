@@ -46,7 +46,7 @@ from app.web.patch_notes import PATCH_NOTES, SECTIONS
 from app.web.releases import FEED_URL, releases
 from app.core import sponsors, support
 from app.web import permissions
-from app.web.showcase import ENTRY_KEYS, SHOWCASE, SUBMIT_URL, format_entry, llm_prompt, with_playground_links
+from app.web.showcase import ENTRY_KEYS, RULES, SHOWCASE, SUBMIT_URL, format_entry, llm_prompt, with_playground_links
 
 router = APIRouter(tags=["web"])
 
@@ -189,6 +189,8 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "esports_data_source": ESPORTS_DATA_SOURCE,
         "service_status": SERVICE_STATUS_KEY,
         "donation": donation(),
+        "sponsor_places": sponsors.places(),
+        "sponsor_tips": sponsors.open_tiers(),
         "leagues": LEAGUES,
         "endpoint_total": sum(len(get_group_operations(request.app, group)) for group in WEB_GROUPS),
         "api_version": PROJECT_VERSION,
@@ -305,9 +307,8 @@ def landing_page(request: Request) -> HTMLResponse:
             web_title="Home",
             description="Free REST API for Mobile Legends: Bang Bang game data: heroes, win rates, builds, counters, academy guides, MPL leagues and player records.",
             keywords="rone arena, mobile legends data, api docs, esports standings, analytics api",
-            products=_showcase_products(_operations_by_group(request.app)),
+            products=[product for product in _showcase_products(_operations_by_group(request.app)) if product["own"]],
             language_total=len(LanguageEnum),
-            home_sponsors=sponsors.home(),
         )
     if IS_MAINTENANCE:
         return _page(
@@ -347,6 +348,8 @@ def showcase_page(request: Request) -> HTMLResponse:
         submit_url=SUBMIT_URL,
         entry_keys=ENTRY_KEYS,
         entry_example=format_entry(SHOWCASE[0]),
+        rules=RULES,
+        partner_tier=next(tier for tier in sponsors.TIERS if tier["key"] == "app-partner"),
         llm_prompt=llm_prompt(BASE_URL),
     )
 
@@ -368,6 +371,7 @@ def permissions_page(request: Request) -> HTMLResponse:
         statuses=permissions.STATUSES,
         conditions=permissions.CONDITIONS,
         needs_permission=permissions.NEEDS_PERMISSION,
+        kinds=permissions.KINDS,
         not_allowed=permissions.NOT_ALLOWED,
         rules_start=permissions.RULES_START,
         request_email=permissions.REQUEST_EMAIL,
@@ -521,7 +525,6 @@ def support_page(request: Request) -> HTMLResponse:
         wall=wall,
         has_sponsors=any(tier["sponsors"] for tier in wall),
         tiers=list(reversed(wall)),
-        places_elsewhere=sponsors.PLACES_ELSEWHERE,
         both_sites=sponsors.BOTH_SITES,
         rupiah_note=sponsors.RUPIAH_NOTE,
         jisdor_url=sponsors.JISDOR_URL,

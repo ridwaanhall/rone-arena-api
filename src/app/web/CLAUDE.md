@@ -27,6 +27,9 @@
   list that drops down; guides keep a side column instead from 1024px. Docs pages put the endpoint picker in the same place below 1024px.
   `--head-h` (written by `arena.js`) is the header's height below the bar, so anchors land under it; never add a `scroll-margin-top`. Search (`/`, Ctrl K)
   reads `/search-index.json`. The footer status follows `SERVICE_STATUS_KEY`.
+- **First visit**: nothing opens by itself. The home page has a "New here?" row (three places to start, by goal, right under the
+  opening), and an endpoint's own page has a "Show me how" button that starts `public/static/js/tour.js`: four steps that point at the
+  real field, send button, answer and code. A link ending in `#show-me-how` starts it too ("Send your first request" uses it). It stores nothing, never blocks the page, and moves on by itself when the answer arrives.
 - **Guides** (`web/guides.py`): each step may show `public/images/guides/<image>.png` with numbered marks
   explained below it. `scripts/guide_screenshots.py` takes the pictures; after changing a pictured page,
   run it again. Pictures are served from the site, not the image proxy, so their text stays sharp.
@@ -55,13 +58,17 @@
   grids, huge stat rows, nested cards, pulsing dots, decorative terminals, slogan copy, em dashes.
   Prefer real data (the home page loads live rankings) over decoration.
 - **Showcase**: `src/app/web/showcase.py` maps pages of each community project to the endpoints they
-  call, with `contributors` as `(name, link)` pairs; rendered on `/` and `/showcase`. A test fails if
+  call, with `contributors` as `(name, link)` pairs; rendered on `/showcase`. Our own sites (`OWN_PROJECTS`) come first and are the only ones on `/`;
+  community projects are a free, text-only listing with `nofollow` links, so it never competes with the sponsor places. What a listing takes is
+  `RULES`, repeated in the issue form. A test fails if
   a listed endpoint stops existing. Submissions arrive through `.github/ISSUE_TEMPLATE/showcase.yml`;
   accept them with the `accept-showcase` skill.
 - **Permissions** (`/permissions`, `.md`, `/permissions.json`): `src/app/web/permissions.py` lists every written permission
   for commercial use of the Rone Arena API (only this API), as `HOSTED_API_TERMS.md` promises. New ones carry C1 to C7. Add one when a permission is
   granted (next `P-YYYY-NNN`); never delete one, change its `status` to Withdrawn or Ended. No email, phone or traffic figure
-  in any field, and `contact` (a person's name) only with `contact_consent: True`; tests enforce both.
+  in any field, and `contact` (a person's name) only with `contact_consent: True`; tests enforce both. An event carries `event`
+  (`from`, `until`) and its status follows those dates. The request email (`REQUEST_EMAIL`, built from `_REQUEST_LINES`, with
+  `KINDS` A to D matching `NEEDS_PERMISSION`) is the only copy: `/permissions.json` serves it and Arena Academy links to the page.
 - **Updates channel**: `UPDATES` (`core/support.py`, the RoneAI Updates WhatsApp channel; served as `updates` by `/api/buckme`,
   which Arena Academy and rone.dev read) is linked in the footer and on What's new as "updates", never "support": it is one-way. Drawn in ink, never WhatsApp green.
 - **JavaScript**: Vanilla JS, no build tools. `public/static/js/arena.js` (theme, nav, session/JWT cache,
