@@ -600,6 +600,11 @@ ul, ol { margin: 0; padding: 0; }
 .place--open svg { flex: none; width: 1.05em; height: 1.05em; fill: currentColor; }
 .place--open:hover { color: var(--ink); }
 .place--open:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.place-tip { position: fixed; z-index: 70; max-width: min(20rem, calc(100vw - 16px)); padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: var(--radius); background: var(--paper); color: var(--ink-2); font-size: 0.875rem; line-height: 1.45; }
+.place-tip[hidden] { display: none; }
+.place-tip p + p { margin-top: 4px; }
+.place-tip .place-tip-title { color: var(--ink); font-weight: 700; }
+.place-tip .place-tip-action { margin-top: 8px; font-size: 0.8125rem; color: var(--ink-3); }
 .place--under { --place: 1.25rem; }
 .place--band-title { --place: 1.5rem; }
 .place--band { --place: 1.125rem; }

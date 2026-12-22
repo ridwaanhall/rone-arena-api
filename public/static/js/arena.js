@@ -842,6 +842,67 @@
 		}
 	}
 
+	// ------------------------------------------------------------ open sponsor places
+
+	// Pointing at an open place (or reaching it with the keyboard) shows its tier's price and what it gives.
+	// The text is in the footer once per tier. On a touch screen a tap simply follows the link to the tiers.
+	const placeTips = document.querySelectorAll(".place-tip");
+
+	if (placeTips.length) {
+		const gap = 8;
+		let shownTip = null;
+		let shownPlace = null;
+		let leaveTimer = 0;
+
+		const hideTip = () => {
+			clearTimeout(leaveTimer);
+			if (shownTip) shownTip.hidden = true;
+			shownTip = null;
+		};
+		const showTip = (place) => {
+			hideTip();
+			shownTip = document.getElementById(`place-tip-${place.dataset.placeTip}`);
+			if (!shownTip) return;
+			shownPlace = place;
+			shownTip.hidden = false;
+			const box = place.getBoundingClientRect();
+			// Towards the middle of the window: below a heading's place, above the footer's.
+			const below = box.top < window.innerHeight / 2;
+			const right = document.documentElement.clientWidth - shownTip.offsetWidth - gap;
+			shownTip.style.top = `${below ? box.bottom + gap : box.top - shownTip.offsetHeight - gap}px`;
+			shownTip.style.left = `${Math.max(gap, Math.min(box.left, right))}px`;
+		};
+
+		document.addEventListener("pointerover", (event) => {
+			if (event.pointerType === "touch") return;
+			const place = event.target.closest("[data-place-tip]");
+			clearTimeout(leaveTimer);
+			if (place) showTip(place);
+			// A short wait, so the pointer can move from the place onto its details.
+			else if (shownTip && !shownTip.contains(event.target)) {
+				leaveTimer = setTimeout(() => {
+					// A pointer leaving never closes what the keyboard opened.
+					if (shownPlace.matches(":focus-visible")) return;
+					hideTip();
+				}, 150);
+			}
+		});
+		document.addEventListener("focusin", (event) => {
+			const place = event.target.closest("[data-place-tip]");
+			if (place && place.matches(":focus-visible")) showTip(place);
+			else hideTip();
+		});
+		document.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") hideTip();
+		});
+		// Moving the focus to a place off the screen scrolls the page: its details then follow it.
+		window.addEventListener("scroll", () => {
+			if (shownTip && shownPlace.matches(":focus-visible")) showTip(shownPlace);
+			else hideTip();
+		}, { passive: true });
+		window.addEventListener("resize", hideTip);
+	}
+
 	// ------------------------------------------------------------ base URL switch
 
 	// Every switch on the page, the URLs it shows and its copy buttons follow one choice. api.js

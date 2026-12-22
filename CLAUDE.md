@@ -59,7 +59,7 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   (`sponsors.places()`, `partials/sponsors.html`; Arena Academy's `SponsorPlaces.tsx`): Title under the heading of both home pages and the
   docs, Title and Gold in a band on both home pages, Title, Gold and Silver in the docs and in every footer, an App partner on the
   showcase, all tiers on `/buckme`. An open place carries its tier's name ("Gold sponsor 2") and leads to `/buckme#tiers`, so
-  a visitor sees where each tier shows; those names never reach llms.txt, a page twin or an API answer.
+  a visitor sees where each tier shows; outside `/buckme`, pointing at one shows its price and perk (`.place-tip`, one per tier in the footer, placed by `arena.js`). Those names never reach llms.txt, a page twin or an API answer.
 - **Support data is shared with Arena Academy**: the sponsor links live only in `core/support.py` (Buy Me a Coffee's
   membership page first: the only place that sells the tiers in dollars, since it can limit places; GitHub Sponsors takes simple
   support, once or $10 a month; Saweria and Sociabuzz in rupiah; PayPal and crypto wallets were removed, and `wallets` stays an

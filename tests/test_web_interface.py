@@ -1190,3 +1190,16 @@ def test_first_visit_help_is_offered_and_never_opens_by_itself() -> None:
     assert "/static/js/tour.js?v=" in endpoint
     # A group page lists many forms, so it has no tour.
     assert "tour.js" not in client.get("/docs/heroes").text
+
+
+def test_open_sponsor_places_say_what_they_give() -> None:
+    from app.core.sponsors import open_tiers
+
+    home = client.get("/").text
+    named = set(re.findall(r'data-place-tip="([a-z-]+)" aria-describedby="place-tip-\1"', home))
+    described = set(re.findall(r'id="place-tip-([a-z-]+)" role="tooltip" hidden', home))
+    assert named == described == {tier["key"] for tier in open_tiers()}
+    for tier in open_tiers():
+        assert f"Open place: ${tier['monthly']} a month" in home
+    # The support page has the tier table, so only its footer carries them.
+    assert "data-place-tip" not in client.get("/buckme").text.split("<footer")[0]

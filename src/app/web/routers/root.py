@@ -190,6 +190,7 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "service_status": SERVICE_STATUS_KEY,
         "donation": donation(),
         "sponsor_places": sponsors.places(),
+        "sponsor_tips": sponsors.open_tiers(),
         "leagues": LEAGUES,
         "endpoint_total": sum(len(get_group_operations(request.app, group)) for group in WEB_GROUPS),
         "api_version": PROJECT_VERSION,

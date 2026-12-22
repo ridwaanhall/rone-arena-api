@@ -137,6 +137,11 @@ def places(on: date | None = None) -> dict[str, list[dict[str, Any]]]:
     return {tier["key"]: tier["slots"] for tier in wall(on) if tier["key"] in {"title", "gold", "silver"}}
 
 
+def open_tiers(on: date | None = None) -> list[dict[str, Any]]:
+    """The tiers of `places()` with an open place, largest first: what pointing at one of them explains."""
+    return [tier for tier in wall(on) if tier["key"] in {"title", "gold", "silver"} and tier["open"]]
+
+
 def has_sponsors(on: date | None = None) -> bool:
     return bool(active(on))
 
