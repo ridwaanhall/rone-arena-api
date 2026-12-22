@@ -23,7 +23,7 @@
 	<div class="permission-need">
 		<div>
 			<h3>Needs permission</h3>
-			<ul>{% for use in needs_permission %}<li>{{ use | first | upper }}{{ use[1:] }}.</li>{% endfor %}</ul>
+			<ul>{% for use in needs_permission %}<li><strong><span class="mono">{{ kinds[loop.index0][0] }}</span> {{ kinds[loop.index0][1] }}.</strong> {{ use | first | upper }}{{ use[1:] }}.</li>{% endfor %}</ul>
 		</div>
 		<div>
 			<h3>Not allowed</h3>
@@ -39,20 +39,22 @@
 	</div>
 	<div>
 		<ol class="permission-steps">
-			<li><strong>Email hello@rone.dev</strong><span>Copy the email below and fill it in. Each line becomes a line of your entry, so nothing gets lost.</span></li>
+			<li><strong>Email hello@rone.dev</strong><span>Copy the request below and answer every line. It asks all we need to decide, so you do not have to write twice.</span></li>
 			<li><strong>We reply within three business days</strong><span>With your permission number, the User-Agent to send, the conditions, and a request to support the project. Only that reply is a permission: no answer yet is not a yes.</span></li>
 			<li><strong>Set it up</strong><span>Send that exact User-Agent on every request, and show the credit on every page with the data.</span></li>
-			<li><strong>Listed as Pending, then Active</strong><span>Your entry appears here as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends.</span></li>
-			<li><strong>Checked every month</strong><span>We check each User-Agent is still seen and within the rate limit. A permission can be withdrawn with 30 days' notice, and stays listed with its status.</span></li>
+			<li><strong>Listed as Pending, then Active</strong><span>Your entry appears here as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends. An event is listed for its dates and ends by itself.</span></li>
+			<li><strong>Checked every month</strong><span>We check each User-Agent is still seen and within the rate limit, which a permission does not raise. Once a year we ask if the details are still right. A permission can be withdrawn with 30 days' notice, and stays listed with its status.</span></li>
 		</ol>
 		<pre class="permission-email">{{ request_email }}</pre>
-		<div><button type="button" class="button button--mark" data-copy-command="{{ request_email }}"><span data-label>Copy this email</span></button></div>
-		<h3 class="permission-example">Example (made-up details)</h3>
-		<pre class="permission-email">{{ example_email }}</pre>
+		<div><button type="button" class="button button--mark" data-copy-command="{{ request_email }}"><span data-label>Copy this request</span></button></div>
+		<details class="example permission-example">
+			<summary>See a filled-in example</summary>
+			<pre class="permission-email">{{ example_email }}</pre>
+		</details>
 		<p>We would reply with a User-Agent such as <code>{{ example_user_agent }}</code>: the project, its address and the permission number.</p>
 		<p class="note">
 			<strong>About the User-Agent:</strong> send exactly the one we assign. It names your project and contains your permission number,
-			so your traffic can be told apart and checked. Do not put an email address in it: User-Agents are shown on this page.
+			so your traffic can be told apart and checked. Do not put an email address in it: User-Agents are shown on this page. An event that only uses the overlays gets none.
 		</p>
 	</div>
 </section>
@@ -85,16 +87,16 @@
 				<tbody>
 					<tr><th scope="row">Holder</th><td>{{ entry.holder }}{% if entry.contact %} ({{ entry.contact }}){% endif %}</td></tr>
 					<tr><th scope="row">Country</th><td>{{ entry.country }}</td></tr>
-					<tr><th scope="row">User-Agent</th><td><code>{{ entry.assigned_user_agent }}</code></td></tr>
-					<tr>
+					<tr><th scope="row">User-Agent</th><td>{% if entry.assigned_user_agent %}<code>{{ entry.assigned_user_agent }}</code>{% else %}None, it only uses the overlays{% endif %}</td></tr>
+					{% if entry.assigned_user_agent %}<tr>
 						<th scope="row">Seen in traffic</th>
 						<td>
 							{% if entry.seen %}{{ (entry.seen ~ "-01") | month_name }}{% else %}Not yet{% endif %}
 							{% if entry.switching %}<br><span class="permission-switch">Seen as <code>{{ entry.user_agent }}</code>; switching to the assigned User-Agent now.</span>{% endif %}
 						</td>
-					</tr>
+					</tr>{% endif %}
 					<tr><th scope="row">Granted</th><td>{{ entry.granted | long_date }}</td></tr>
-					<tr><th scope="row">Ends</th><td>{{ entry.ends }}</td></tr>
+					<tr><th scope="row">Ends</th><td>{{ entry.ends | long_date }}</td></tr>
 					<tr>
 						<th scope="row">Conditions</th>
 						<td>
@@ -149,6 +151,9 @@
 		<p>
 			The project, holder, country, use, User-Agent, dates, status and conditions. Never an email address, a phone number or traffic
 			figures, and a person's name only if they agree.
+		</p>
+		<p>
+			We use the contact's name and email only to manage the permission, and delete them when you ask or a year after it ends.
 		</p>
 		<p>Know a site that uses the API for profit and is not listed here? Tell us at hello@rone.dev.</p>
 	</div>

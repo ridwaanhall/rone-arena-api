@@ -61,7 +61,9 @@
 - **Permissions** (`/permissions`, `.md`, `/permissions.json`): `src/app/web/permissions.py` lists every written permission
   for commercial use of the Rone Arena API (only this API), as `HOSTED_API_TERMS.md` promises. New ones carry C1 to C7. Add one when a permission is
   granted (next `P-YYYY-NNN`); never delete one, change its `status` to Withdrawn or Ended. No email, phone or traffic figure
-  in any field, and `contact` (a person's name) only with `contact_consent: True`; tests enforce both.
+  in any field, and `contact` (a person's name) only with `contact_consent: True`; tests enforce both. An event carries `event`
+  (`from`, `until`) and its status follows those dates. The request email (`REQUEST_EMAIL`, built from `_REQUEST_LINES`, with
+  `KINDS` A to D matching `NEEDS_PERMISSION`) is the only copy: `/permissions.json` serves it and Arena Academy links to the page.
 - **Updates channel**: `UPDATES` (`core/support.py`, the RoneAI Updates WhatsApp channel; served as `updates` by `/api/buckme`,
   which Arena Academy and rone.dev read) is linked in the footer and on What's new as "updates", never "support": it is one-way. Drawn in ink, never WhatsApp green.
 - **JavaScript**: Vanilla JS, no build tools. `public/static/js/arena.js` (theme, nav, session/JWT cache,

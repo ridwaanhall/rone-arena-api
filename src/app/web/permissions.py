@@ -17,6 +17,9 @@ Rules for an entry (tests enforce them):
 - Status: Pending (granted, not seen yet), Active (seen), Withdrawn (taken back by RoneAI after notice), Ended
   (stopped by the holder, not seen within 30 days, or no answer to the yearly check). Active needs `user_agent` and `seen`.
 - `switch_by`: when the holder must be sending `assigned_user_agent`, if `user_agent` differs from it.
+- `event` is only for a tournament, show or broadcast: `{"from": "YYYY-MM-DD", "until": "YYYY-MM-DD"}`. Its status and
+  its end follow those dates by themselves (`current_status`), so nobody has to end it by hand. An event that only uses
+  the overlays has `assigned_user_agent: None` and no C2 or C3.
 - `url` is the project's public address (https), or None while it has none, such as a private pilot.
 - Nothing private: no email address, phone number or traffic figure in any field.
 - `contact` is a person's name and is personal data (Indonesia's Law 27/2022): set it only once that person has
@@ -25,6 +28,7 @@ Rules for an entry (tests enforce them):
 
 from __future__ import annotations
 
+from datetime import UTC, date, datetime
 from typing import Any
 
 # The bullets of HOSTED_API_TERMS.md, word for word (a test compares them), so /permissions, its twin and llms.txt
@@ -58,49 +62,104 @@ CONDITIONS: dict[str, tuple[str, str]] = {
 }
 
 STATUSES: dict[str, str] = {
-    "Pending": "Granted; its User-Agent is not seen in our traffic yet.",
-    "Active": "Granted, and its User-Agent is seen in our traffic.",
+    "Pending": "Granted; its User-Agent is not seen in our traffic yet, or its event has not started.",
+    "Active": "Granted, and its User-Agent is seen in our traffic, or its event is on.",
     "Withdrawn": "Taken back by RoneAI, after notice.",
-    "Ended": "Stopped by the holder, not seen within 30 days, or no answer to the yearly check.",
+    "Ended": "Stopped by the holder, not seen within 30 days, no answer to the yearly check, or its event is over.",
 }
 
 # No end date: it runs until RoneAI withdraws it.
 ENDS_UNTIL_PLANS = "Until withdrawn, with at least 30 days' notice"
 
-# The email a project sends to ask (shown on the page, with a copy button). Every line maps to a field: the public
-# ones go straight into PERMISSIONS, the private ones only into RoneAI's own records.
-REQUEST_EMAIL = """To: hello@rone.dev
-Subject: Permission to use the Rone Arena API
+# The kinds of use a request names, one letter per NEEDS_PERMISSION line and in the same order (a test checks it).
+KINDS: tuple[tuple[str, str], ...] = (
+    ("A", "Paid product"),
+    ("B", "Ads or links"),
+    ("C", "Company or shop"),
+    ("D", "Event"),
+)
 
-Project name:
-Address (URL):
-Holder (business or project name to show):
-Country:
-What it does:
-How it earns money (ads, sales, top-up links, paid entry...):
-Requests per day (about):
 
-Private, never published:
-Contact name:
-Contact email:
-May we show the contact name on /permissions? (yes/no):"""
+def _request(answers: dict[str, str]) -> str:
+    """The request email, blank or with `answers` filled in, so the example always has the form's own lines."""
+    lines = []
+    for line in _REQUEST_LINES:
+        answer = answers.get(line)
+        lines.append(f"{line} {answer}" if answer else line)
+    return "\n".join(lines)
+
+
+# The email a project sends to ask (shown on the page, with a copy button; `request_email` in /permissions.json). It asks
+# everything we need to decide, so nobody has to write twice. Part 2 goes into PERMISSIONS, the private part never.
+_REQUEST_LINES: tuple[str, ...] = (
+    "To: hello@rone.dev",
+    "Subject: Permission request, Rone Arena API",
+    "",
+    "1. KIND OF USE",
+    "A paid product, B ads or links, C company or shop, D event",
+    "Letters that apply:",
+    "",
+    "2. PROJECT (published on /permissions)",
+    "Name:",
+    "Address (URL, or \"not public yet\"):",
+    "Owner to show (business or project name):",
+    "Country:",
+    "Platform (website, Android, iOS, bot, stream):",
+    "What it does:",
+    "Start date:",
+    "",
+    "3. MONEY",
+    "How it earns money, and what people pay for:",
+    "Ad, top-up or sponsor partners:",
+    "",
+    "4. DATA",
+    "Which data (heroes, items, esports...):",
+    "Requests per day (about):",
+    "Where you store the data, and for how long:",
+    "Do players sign in with their game account? (yes/no):",
+    "",
+    "5. EVENT (only for D)",
+    "First and last date:",
+    "Entry fee and prizes:",
+    "Overlays, API or both:",
+    "",
+    "6. PLEASE CONFIRM (yes/no)",
+    "I own this project or may act for it:",
+    "It has no use listed under \"Not allowed\":",
+    "The credit is visible wherever the data is shown:",
+    "We will tell you before the owner, address or income changes:",
+    "",
+    "PRIVATE, never published",
+    "Contact name:",
+    "Contact email:",
+    "May we show the contact name? (yes/no):",
+)
+REQUEST_EMAIL = _request({})
 
 # A filled-in request with made-up details, shown under the blank one.
-EXAMPLE_EMAIL = """To: hello@rone.dev
-Subject: Permission to use the Rone Arena API
-
-Project name: Hero Guide ID
-Address (URL): https://heroguide.example.com
-Holder (business or project name to show): Hero Guide ID
-Country: Indonesia
-What it does: Hero builds and counters in Indonesian
-How it earns money (ads, sales, top-up links, paid entry...): Display ads
-Requests per day (about): 2,000, cached 1 hour
-
-Private, never published:
-Contact name: Budi Santoso
-Contact email: budi@example.com
-May we show the contact name on /permissions? (yes/no): no"""
+EXAMPLE_EMAIL = _request({
+    "Letters that apply:": "B",
+    "Name:": "Hero Guide ID",
+    "Address (URL, or \"not public yet\"):": "https://heroguide.example.com",
+    "Owner to show (business or project name):": "Hero Guide ID",
+    "Country:": "Indonesia",
+    "Platform (website, Android, iOS, bot, stream):": "Website",
+    "What it does:": "Hero builds and counters in Indonesian",
+    "Start date:": "1 March 2027",
+    "How it earns money, and what people pay for:": "Display ads; nothing is sold",
+    "Ad, top-up or sponsor partners:": "One ad network, no top-up links",
+    "Which data (heroes, items, esports...):": "Heroes, items and emblems",
+    "Requests per day (about):": "2,000",
+    "Where you store the data, and for how long:": "On our server, 1 hour",
+    "Do players sign in with their game account? (yes/no):": "no",
+    "I own this project or may act for it:": "yes",
+    "It has no use listed under \"Not allowed\":": "yes",
+    "The credit is visible wherever the data is shown:": "yes",
+    "We will tell you before the owner, address or income changes:": "yes",
+    "Contact name:": "Budi Santoso",
+    "Contact email:": "budi@example.com",
+    "May we show the contact name? (yes/no):": "no",
+})
 
 # What we would assign that example: the project, its address and the permission number, never an email.
 EXAMPLE_USER_AGENT = "HeroGuide/1.0 (+https://heroguide.example.com; P-2026-000)"
@@ -188,18 +247,33 @@ PERMISSIONS: list[dict[str, Any]] = [
 ]
 
 
+def current_status(entry: dict[str, Any], today: date | None = None) -> str:
+    """The status to show: as recorded, except that a granted event follows its dates (UTC)."""
+    event = entry.get("event")
+    if not event or entry["status"] not in ("Pending", "Active"):
+        return str(entry["status"])
+    today = today or datetime.now(UTC).date()
+    if today > date.fromisoformat(event["until"]):
+        return "Ended"
+    return "Active" if today >= date.fromisoformat(event["from"]) else "Pending"
+
+
 def counts() -> dict[str, int]:
-    return {status: sum(entry["status"] == status for entry in PERMISSIONS) for status in STATUSES}
+    return {status: sum(current_status(entry) == status for entry in PERMISSIONS) for status in STATUSES}
 
 
 def active() -> list[dict[str, Any]]:
-    return [entry for entry in PERMISSIONS if entry["status"] == "Active"]
+    return [entry for entry in PERMISSIONS if current_status(entry) == "Active"]
 
 
 def public_record(entry: dict[str, Any]) -> dict[str, Any]:
     """An entry as published (page, Markdown, JSON): the contact's name only with consent."""
     record = {key: value for key, value in entry.items() if key not in ("contact", "contact_consent")}
     record["contact"] = entry["contact"] if entry.get("contact_consent") else None
+    record["status"] = current_status(entry)
+    record["event"] = entry.get("event")
+    if record["event"]:
+        record["ends"] = record["event"]["until"]
     record["switching"] = bool(entry.get("user_agent")) and entry["user_agent"] != entry["assigned_user_agent"]
     record["conditions"] = [{"key": key, "name": CONDITIONS[key][0], "text": CONDITIONS[key][1]} for key in entry["conditions"]]
     return record
@@ -215,6 +289,7 @@ def register() -> dict[str, Any]:
         "statuses": STATUSES,
         "needs_permission": list(NEEDS_PERMISSION),
         "not_allowed": list(NOT_ALLOWED),
+        "request_email": REQUEST_EMAIL,
         "conditions": [{"key": key, "name": name, "text": text} for key, (name, text) in CONDITIONS.items()],
         "permissions": [public_record(entry) for entry in PERMISSIONS],
     }

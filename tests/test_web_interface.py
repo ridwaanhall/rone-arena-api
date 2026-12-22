@@ -1024,8 +1024,12 @@ def test_permission_register_is_public_but_never_private() -> None:
     for entry in PERMISSIONS:
         assert entry["status"] in STATUSES and set(entry["conditions"]) <= set(CONDITIONS)
         # Every permission can be tracked: the assigned User-Agent carries the permission number.
+        # Only an event that uses nothing but the overlays has none.
+        if entry["assigned_user_agent"] is None:
+            assert entry.get("event") and not {"C2", "C3"} & set(entry["conditions"]), entry["ref"]
+            continue
         assert entry["ref"] in entry["assigned_user_agent"], entry["ref"]
-        if entry["status"] == "Active":
+        if entry["status"] == "Active" and not entry.get("event"):
             assert entry["user_agent"] and re.fullmatch(r"\d{4}-\d{2}", entry["seen"] or ""), entry["ref"]
         if entry["user_agent"] and entry["user_agent"] != entry["assigned_user_agent"]:
             assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", entry.get("switch_by") or ""), entry["ref"]
@@ -1038,7 +1042,7 @@ def test_permission_register_is_public_but_never_private() -> None:
 
     page = client.get("/permissions")
     assert page.status_code == 200
-    assert "Copy this email" in page.text and "P-2026-001" in page.text
+    assert "Copy this request" in page.text and "P-2026-001" in page.text
     data = client.get("/permissions.json").json()
     assert [p["ref"] for p in data["permissions"]] == refs
     twin = client.get("/permissions.md")
@@ -1079,6 +1083,46 @@ def test_the_usage_rules_have_one_source() -> None:
     for use in (*NEEDS_PERMISSION, *NOT_ALLOWED):
         assert use[1:] in page
         assert use in client.get("/permissions.md").text and use in client.get("/llms.txt").text
+
+
+def test_permission_request_asks_everything_once() -> None:
+    from app.web import permissions as p
+
+    # One letter per kind of use that needs permission, all named in the request.
+    assert len(p.KINDS) == len(p.NEEDS_PERMISSION)
+    blank, example = p.REQUEST_EMAIL.splitlines(), p.EXAMPLE_EMAIL.splitlines()
+    kinds = next(line for line in blank if line.startswith("A paid product"))
+    assert [part.split(" ", 1)[0] for part in kinds.split(", ")] == [letter for letter, _ in p.KINDS]
+    # The example answers every question of the form, except the part for events.
+    event = range(blank.index("5. EVENT (only for D)") + 1, blank.index("6. PLEASE CONFIRM (yes/no)"))
+    assert len(blank) == len(example)
+    for number, (question, answered) in enumerate(zip(blank, example, strict=True)):
+        assert answered.startswith(question)
+        if question.endswith(":") and number not in event:
+            assert answered != question, question
+    assert client.get("/permissions.json").json()["request_email"] == p.REQUEST_EMAIL
+    assert p.REQUEST_EMAIL in client.get("/permissions.md").text
+    assert p.REQUEST_EMAIL in html.unescape(client.get("/permissions").text)
+
+
+def test_an_event_permission_follows_its_dates(monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import date
+
+    from app.web import permissions as p
+
+    event = {
+        **p.PERMISSIONS[0], "ref": "P-2026-999", "status": "Pending", "project": "Test Cup", "url": None, "assigned_user_agent": None,
+        "user_agent": None, "seen": None, "switch_by": None, "conditions": ["C1", "C5"], "event": {"from": "2020-02-01", "until": "2020-02-03"},
+    }
+    days = {"2020-01-31": "Pending", "2020-02-01": "Active", "2020-02-03": "Active", "2020-02-04": "Ended"}
+    assert {day: p.current_status(event, date.fromisoformat(day)) for day in days} == days
+    assert p.current_status({**event, "status": "Withdrawn"}, date(2020, 2, 2)) == "Withdrawn"
+
+    monkeypatch.setattr(p, "PERMISSIONS", [*p.PERMISSIONS, event])
+    page, twin, data = client.get("/permissions").text, client.get("/permissions.md").text, client.get("/permissions.json").json()
+    assert data["permissions"][-1]["status"] == "Ended" and data["counts"]["Ended"] == p.counts()["Ended"] >= 1
+    for text in (page, twin):
+        assert "Test Cup" in text and "it only uses the overlays" in text and "Feb 3, 2020" in text and "<code>None" not in text
 
 
 def test_every_page_offers_the_updates_channel() -> None:

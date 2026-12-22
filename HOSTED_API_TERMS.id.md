@@ -142,20 +142,33 @@ Proyek gratis yang nantinya mulai menghasilkan uang meminta izin lebih dulu, seb
 - cheat, atau alat lain yang melanggar ketentuan gim;
 - mempromosikan token kripto.
 
-**Cara meminta izin.** Kirim email ke <hello@rone.dev> memakai format email di
-<https://arena.rone.dev/permissions>: nama dan alamat proyek, pemegang dan negara yang
-ditampilkan, apa yang dilakukannya, bagaimana proyek itu menghasilkan uang, dan perkiraan
-jumlah permintaan per hari, serta nama dan email kontak yang tidak dipublikasikan. Kami
-menjawab dalam tiga hari kerja, dan meminta izin tidak dipungut biaya. Izin hanya berupa
-balasan tertulis dari kami: belum dijawab bukan berarti boleh. Kami dapat menolak, dan kami
-menyebutkan alasannya. Turnamen komunitas yang tidak mencari untung selalu diberi izin, kecuali
-termasuk dalam daftar di atas.
+**Cara meminta izin.** Salin formulir di <https://arena.rone.dev/permissions>, jawab setiap
+barisnya, lalu kirim ke <hello@rone.dev>. Pertanyaannya adalah hal yang kami perlukan untuk
+memutuskan, jadi permintaan yang lengkap mendapat satu jawaban yang jelas; jika ada baris yang
+kosong, kami menanyakannya satu kali. Yang meminta adalah pemilik proyek atau orang yang boleh
+mewakilinya, dan kami dapat meminta Anda menunjukkannya. Kami menjawab dalam tiga hari kerja, dan
+meminta izin tidak dipungut biaya. Izin hanya berupa balasan tertulis dari kami: belum dijawab
+bukan berarti boleh. Kami dapat menolak, dan kami menyebutkan alasannya, dan Anda boleh meminta
+lagi setelah hal itu berubah. Turnamen komunitas yang tidak mencari untung selalu diberi izin,
+kecuali termasuk dalam daftar di atas.
 
 **Yang dicakup izin.** Izin berlaku untuk proyek dan pemakaian yang disebut di dalamnya, dan
 bisa disertai syarat. Izin tidak dapat dialihkan ke proyek atau pemilik lain. Izin hanya
 mencakup pemakaian layanan ini: izin tidak memberi hak atas data, nama, logo, atau gambar gim,
 yang tetap milik Moonton, dan pemegang izin memastikan proyeknya mematuhi ketentuan Moonton.
-Izin bukan tanda dukungan resmi dari kami.
+Izin bukan tanda dukungan resmi dari kami, dan tidak menaikkan batas permintaan. Cara baru
+menghasilkan uang, atau aplikasi atau situs lain, perlu persetujuan tertulis dari kami lebih
+dulu. Kami memutuskan berdasarkan jawaban dalam permintaan: jika jawaban yang penting ternyata
+tidak benar, izin dapat berakhir seketika.
+
+**Acara.** Izin untuk turnamen, acara, atau siaran berlaku untuk tanggal yang disebut di dalamnya
+dan berakhir sendiri setelah tanggal terakhir. Penyelenggara boleh meminta izin untuk satu musim
+sekaligus. Acara yang hanya memakai overlay Arena Academy tidak mengirim permintaan sendiri, jadi
+tidak mendapat User-Agent.
+
+**Belum publik.** Proyek yang belum punya alamat publik boleh meminta izin, dan dicantumkan tanpa
+alamat. Proyek itu mengirimkan alamatnya sebelum dibuka untuk umum, dan 30 hari untuk terlihat di
+lalu lintas kami dihitung sejak proyek itu pertama kali memakai API.
 
 Setiap izin dicantumkan secara publik di
 <https://arena.rone.dev/permissions>: proyek, pemegang, negara, pemakaian, User-Agent,
@@ -165,7 +178,9 @@ tetapi boleh meminta dicantumkan.
 
 **Menjaga datanya tetap benar.** Beri tahu kami sebelum proyek berganti pemilik, alamat, atau
 cara menghasilkan uang. Setahun sekali kami menanyakan apakah datanya masih benar; jika tidak
-ada jawaban dalam 30 hari, izin berakhir.
+ada jawaban dalam 30 hari, izin berakhir. Kami menulis ke email kontak dalam permintaan, jadi
+pastikan email itu tetap aktif. Nama dan email kontak hanya dipakai untuk mengelola izin, dan
+dihapus saat Anda memintanya atau setahun setelah izin berakhir.
 
 **Saat izin berakhir.** Kami dapat mencabut izin dengan pemberitahuan 30 hari, atau seketika
 jika syaratnya dilanggar. Pemakaian yang memerlukan izin itu berhenti paling lambat pada hari
@@ -176,7 +191,9 @@ izinnya berakhir.
 memuat nomor izin Anda, sehingga lalu lintas Anda dapat dibedakan dan diperiksa setiap bulan.
 Kirim persis seperti itu pada setiap permintaan, dan jangan pernah memasukkan alamat email:
 User-Agent dipublikasikan. Izin tercantum sebagai Pending sampai User-Agent itu terlihat di
-lalu lintas kami, lalu Active; jika tidak terlihat dalam 30 hari, izin berakhir.
+lalu lintas kami, lalu Active; jika tidak terlihat dalam 30 hari, izin berakhir. Nomornya
+bersifat publik dan tidak membuktikan apa pun dengan sendirinya: mengirim User-Agent milik proyek
+lain tidak memberi izin dan melanggar ketentuan ini.
 
 **Mohon dukung proyek ini.** Jika Anda menghasilkan uang dengan API ini, kami menyarankan Anda
 mendukungnya di <https://arena.rone.dev/buckme>, dan setiap izin pemakaian komersial dari kami
