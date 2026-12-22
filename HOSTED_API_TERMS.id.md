@@ -51,7 +51,9 @@ Ini endpoint publik yang gratis. Tidak ada komitmen waktu aktif.
 API-nya (`/api/...`). Halaman web tidak dihitung. Permintaan di atas batas dijawab dengan
 HTTP 429 sebelum sampai ke API, dan alamat itu diblokir selama 10 detik: tunggu, lalu kirim
 permintaan satu per satu. Batas
-ini bisa berubah; bagian ini akan menyebutkannya.
+ini bisa berubah; bagian ini akan menyebutkannya. Pakai kecepatan yang sama di
+`arena.fastapicloud.dev`, dan jangan membagi permintaan ke beberapa alamat untuk menghindari
+batas ini.
 
 HTTP 429 dengan kode `UPSTREAM_RATE_LIMITED` di isi JSON berbeda: layanan gim itu sendiri
 yang sedang membatasi, dan jawabannya adalah menunggu beberapa menit.
@@ -78,6 +80,14 @@ jika ingin tahu apa yang akan dihentikan.
   dibahasnya, atau yang menyasar atau mengganggu pemain tertentu.
 - Endpoint pemain memerlukan autentikasi milik pemain itu sendiri. Jangan memakainya
   terhadap akun yang bukan milik Anda.
+- Jika pemain masuk lewat aplikasi Anda, pakai kode dan token mereka hanya untuk menampilkan
+  data mereka sendiri. Jangan menyimpan kodenya, dan jangan menjual, membagikan, atau
+  menerbitkan data pemain tanpa persetujuannya. Menurut hukum pelindungan data, Anda
+  bertanggung jawab atas data pemain yang Anda kelola.
+- Jangan menjalankan proxy atau mirror publik yang memberi orang lain akses ke API ini.
+  Menyimpan cache untuk proyek Anda sendiri boleh, begitu juga menjalankan salinan kodenya.
+- Jangan menampilkan proyek Anda sebagai Rone Arena, RoneAI, atau mitra resmi. Kredit di bawah
+  hanya menyebut dari mana datanya berasal.
 
 ## Atribusi
 
@@ -100,6 +110,9 @@ dan sponsor mendapat API dan batas yang sama dengan semua orang
 (<https://arena.rone.dev/buckme>). Sebagai gantinya, layanan ini untuk pemakaian yang
 tidak mencari untung darinya.
 
+Ketentuan ini berlaku untuk datanya, dengan cara apa pun Anda mengambilnya dari layanan ini:
+lewat API, feed, atau halaman situsnya.
+
 **Boleh tanpa izin**, dengan kredit di atas ditampilkan:
 
 - proyek pribadi, alat komunitas, belajar, dan riset;
@@ -110,23 +123,53 @@ tidak mencari untung darinya.
 
 **Perlu izin tertulis dari RoneAI:**
 
-- menjual data, akses ke data, atau produk yang dibangun di atasnya (aplikasi atau bot
-  berbayar, langganan, paket berbayar);
-- memasang iklan di aplikasi, situs, atau bot yang menampilkan data;
+- menjual produk yang dibangun di atas data ini (aplikasi atau bot berbayar, langganan, paket
+  berbayar);
+- iklan, sponsor, tautan afiliasi, atau tautan top-up di aplikasi, situs, atau bot yang
+  menampilkan data;
+- halaman atau aplikasi publik milik perusahaan atau toko, meskipun tidak menjual apa pun di
+  sana;
 - turnamen berbayar, acara bersponsor, dan siaran yang dijalankan perusahaan atau
-  organisasi;
-- jual beli dalam bentuk apa pun lewat layanan ini, misalnya akun, item, atau jasa.
+  organisasi.
+
+Proyek gratis yang nantinya mulai menghasilkan uang meminta izin lebih dulu, sebelum memulainya.
+
+**Tidak diizinkan.** Kami tidak memberi izin untuk:
+
+- menjual ulang data mentah atau akses ke API ini;
+- jual beli atau sewa akun gim, dan jasa joki;
+- judi atau taruhan dalam bentuk apa pun;
+- cheat, atau alat lain yang melanggar ketentuan gim;
+- mempromosikan token kripto.
 
 **Cara meminta izin.** Kirim email ke <hello@rone.dev> memakai format email di
 <https://arena.rone.dev/permissions>: nama dan alamat proyek, pemegang dan negara yang
 ditampilkan, apa yang dilakukannya, bagaimana proyek itu menghasilkan uang, dan perkiraan
-jumlah permintaan per hari, serta nama dan email kontak yang tidak dipublikasikan. Kami menjawab dalam tiga hari kerja, dan meminta izin tidak dipungut biaya. Turnamen
-komunitas yang tidak mencari untung selalu diberi izin. Izin diberikan secara tertulis,
-untuk proyek yang disebut, dan bisa disertai syarat. Setiap izin dicantumkan secara publik di
+jumlah permintaan per hari, serta nama dan email kontak yang tidak dipublikasikan. Kami
+menjawab dalam tiga hari kerja, dan meminta izin tidak dipungut biaya. Izin hanya berupa
+balasan tertulis dari kami: belum dijawab bukan berarti boleh. Kami dapat menolak, dan kami
+menyebutkan alasannya. Turnamen komunitas yang tidak mencari untung selalu diberi izin, kecuali
+termasuk dalam daftar di atas.
+
+**Yang dicakup izin.** Izin berlaku untuk proyek dan pemakaian yang disebut di dalamnya, dan
+bisa disertai syarat. Izin tidak dapat dialihkan ke proyek atau pemilik lain. Izin hanya
+mencakup pemakaian layanan ini: izin tidak memberi hak atas data, nama, logo, atau gambar gim,
+yang tetap milik Moonton, dan pemegang izin memastikan proyeknya mematuhi ketentuan Moonton.
+Izin bukan tanda dukungan resmi dari kami.
+
+Setiap izin dicantumkan secara publik di
 <https://arena.rone.dev/permissions>: proyek, pemegang, negara, pemakaian, User-Agent,
 tanggal, dan syaratnya, tidak pernah alamat email, nomor telepon, atau angka lalu lintas, dan
-nama seseorang hanya jika orang itu setuju. Kami dapat mencabutnya dengan
-pemberitahuan 30 hari, atau seketika jika syaratnya dilanggar.
+nama seseorang hanya jika orang itu setuju. Proyek yang tidak mencari untung tidak perlu izin,
+tetapi boleh meminta dicantumkan.
+
+**Menjaga datanya tetap benar.** Beri tahu kami sebelum proyek berganti pemilik, alamat, atau
+cara menghasilkan uang. Setahun sekali kami menanyakan apakah datanya masih benar; jika tidak
+ada jawaban dalam 30 hari, izin berakhir.
+
+**Saat izin berakhir.** Kami dapat mencabut izin dengan pemberitahuan 30 hari, atau seketika
+jika syaratnya dilanggar. Pemakaian yang memerlukan izin itu berhenti paling lambat pada hari
+izinnya berakhir.
 
 **User-Agent Anda.** Bersama izin itu kami menetapkan User-Agent, misalnya
 `MyProject/1.0 (+https://example.com; P-2026-001)`. User-Agent itu menyebut proyek Anda dan
@@ -135,24 +178,43 @@ Kirim persis seperti itu pada setiap permintaan, dan jangan pernah memasukkan al
 User-Agent dipublikasikan. Izin tercantum sebagai Pending sampai User-Agent itu terlihat di
 lalu lintas kami, lalu Active; jika tidak terlihat dalam 30 hari, izin berakhir.
 
-**Mohon dukung proyek ini.** Setiap balasan yang memberi izin pemakaian komersial, seperti
-iklan, langganan, paket berbayar, sponsor, atau tautan top-up, juga meminta Anda mendukung
-RoneAI. Kami menyarankan salah satu cara di <https://arena.rone.dev/buckme>
-(alamat lama <https://arena.rone.dev/support> mengarah ke halaman yang sama). Aplikasi dapat
-membaca tautan yang sama dari `GET https://arena.rone.dev/api/buckme`. Dukungan itu
-membiayai hosting dan waktu yang membuat API tetap gratis untuk semua orang. Ini saran, bukan
+**Mohon dukung proyek ini.** Jika Anda menghasilkan uang dengan API ini, kami menyarankan Anda
+mendukungnya di <https://arena.rone.dev/buckme>, dan setiap izin pemakaian komersial dari kami
+juga memintanya. Dukungan itu membiayai hosting dan waktu yang membuat API tetap gratis untuk
+semua orang, dan sponsor kami beri ucapan terima kasih di sana dan di halaman depan. Aplikasi
+dapat membaca tautan yang sama dari `GET https://arena.rone.dev/api/buckme`. Ini saran, bukan
 syarat: izin Anda tidak pernah bergantung padanya.
+
+**Sponsor dan izin itu terpisah.** Menjadi sponsor, termasuk App partner, tidak memberi izin
+pemakaian komersial, dan izin atau pencantuman di showcase bukan sponsor.
 
 **Jika ketentuan ini dilanggar**, kami dapat memblokir lalu lintasnya atau meminta
 pemakaian itu dihentikan atau dihapus. Biasanya kami menulis lebih dulu.
 
-**Pemakaian gratis tetap ada** seperti dijelaskan di atas. Sebelum batas untuk pemakaian gratis
-berubah, perubahan itu akan diumumkan lebih dulu di <https://arena.rone.dev/whats-new>.
+**Pemakaian gratis tetap ada** seperti dijelaskan di sini.
 
 **Kode sumber berbeda.** Ketentuan ini mengatur layanan yang di-hosting. Kode di repositori
 ini berlisensi BSD 3-Clause di [LICENSE](LICENSE), dan lisensi itulah, bukan dokumen ini,
 yang menentukan apa yang boleh Anda lakukan dengan kodenya, termasuk menjalankan salinan
-Anda sendiri.
+Anda sendiri. Data gimnya tetap milik Moonton di sana juga.
+
+## Perubahan
+
+Perubahan yang membatasi pemakaian gratis diumumkan paling lambat 30 hari sebelum berlaku, di
+sini dan di <https://arena.rone.dev/whats-new>. Perubahan tidak berlaku surut terhadap pemakaian
+sebelumnya atau izin yang sudah diberikan: izin itu tetap memakai syarat saat diberikan, kecuali
+pemegangnya menyetujui syarat baru.
+
+**Baru mulai 1 Februari 2027.** Sampai tanggal itu, ketentuan sebelumnya tetap berlaku.
+
+- `arena.fastapicloud.dev` memakai batas kecepatan yang sama dengan `arena.rone.dev`, dan batas
+  itu tidak boleh dihindari dengan memakai beberapa alamat.
+- Tidak boleh ada proxy atau mirror publik dari API ini.
+- Aturan data pemain untuk aplikasi tempat pemain masuk.
+- Halaman atau aplikasi publik milik perusahaan atau toko perlu izin, meskipun tidak menjual apa
+  pun di sana.
+- Pemakaian di daftar "Tidak diizinkan" tidak diberi izin, dan juga tidak boleh untuk proyek
+  gratis.
 
 ## Penghapusan
 

@@ -4,8 +4,8 @@
 <header class="page-head">
 	<h1>Permissions</h1>
 	<p class="lede">
-		Every written permission to use the Rone Arena API for something that earns money. Free use that makes no profit needs no
-		permission and is not listed here.
+		Every written permission to use the Rone Arena API for something that earns money, or for a company. Free use that makes no
+		profit needs no permission, and is listed only if its maker asks.
 	</p>
 	<p class="page-meta">
 		<span><strong class="mono">{{ counts.Active }}</strong> active, <strong class="mono">{{ counts.Pending }}</strong> pending</span>
@@ -13,6 +13,24 @@
 		<a class="link" href="/permissions.json">As JSON</a>
 	</p>
 </header>
+
+<section class="section" id="need">
+	<div class="section-aside">
+		<h2 class="section-title">Do you need it?</h2>
+		<p>Personal projects, community tools and your own stream do not. Ask before a free project starts to earn money.</p>
+		{% if rules_start %}<p>{{ rules_start }}</p>{% endif %}
+	</div>
+	<div class="permission-need">
+		<div>
+			<h3>Needs permission</h3>
+			<ul>{% for use in needs_permission %}<li>{{ use | first | upper }}{{ use[1:] }}.</li>{% endfor %}</ul>
+		</div>
+		<div>
+			<h3>Not allowed</h3>
+			<ul>{% for use in not_allowed %}<li>{{ use | first | upper }}{{ use[1:] }}.</li>{% endfor %}</ul>
+		</div>
+	</div>
+</section>
 
 <section class="section" id="how">
 	<div class="section-aside">
@@ -22,7 +40,7 @@
 	<div>
 		<ol class="permission-steps">
 			<li><strong>Email hello@rone.dev</strong><span>Copy the email below and fill it in. Each line becomes a line of your entry, so nothing gets lost.</span></li>
-			<li><strong>We reply within three business days</strong><span>With your permission number, the User-Agent to send, the conditions, and a request to support the project. The reply is your written permission.</span></li>
+			<li><strong>We reply within three business days</strong><span>With your permission number, the User-Agent to send, the conditions, and a request to support the project. Only that reply is a permission: no answer yet is not a yes.</span></li>
 			<li><strong>Set it up</strong><span>Send that exact User-Agent on every request, and show the credit on every page with the data.</span></li>
 			<li><strong>Listed as Pending, then Active</strong><span>Your entry appears here as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends.</span></li>
 			<li><strong>Checked every month</strong><span>We check each User-Agent is still seen and within the rate limit. A permission can be withdrawn with 30 days' notice, and stays listed with its status.</span></li>
@@ -36,6 +54,21 @@
 			<strong>About the User-Agent:</strong> send exactly the one we assign. It names your project and contains your permission number,
 			so your traffic can be told apart and checked. Do not put an email address in it: User-Agents are shown on this page.
 		</p>
+	</div>
+</section>
+
+<section class="section" id="support">
+	<div class="section-aside">
+		<h2 class="section-title">Earning with it? Support it</h2>
+	</div>
+	<div class="prose">
+		<p>
+			If you earn money with the API, through ads, subscriptions, sponsorship or anything else, we recommend you support the project.
+			It keeps the API free for everyone, and sponsors are thanked on the support page. It is a recommendation, not a condition:
+			your permission never depends on it.
+		</p>
+		<p>The two are separate: a sponsorship does not give permission for commercial use, and a permission is not a sponsorship.</p>
+		<p><a class="button button--line" href="/buckme#tiers">See the sponsor tiers</a></p>
 	</div>
 </section>
 
@@ -95,7 +128,7 @@
 <section class="section" id="conditions">
 	<div class="section-aside">
 		<h2 class="section-title">The conditions</h2>
-		<p>Every permission carries these.</p>
+		<p>Each permission lists the ones it carries. It keeps those it was given with.</p>
 	</div>
 	<div class="table-scroll">
 		<table class="ruled">
@@ -116,11 +149,6 @@
 		<p>
 			The project, holder, country, use, User-Agent, dates, status and conditions. Never an email address, a phone number or traffic
 			figures, and a person's name only if they agree.
-		</p>
-		<p>
-			If your site earns money with the API, through ads, subscriptions, sponsorship or anything else, we recommend you
-			<a class="link" href="/buckme">support the project</a>. It keeps the API free for everyone. It is a recommendation, not a
-			condition: your permission never depends on it.
 		</p>
 		<p>Know a site that uses the API for profit and is not listed here? Tell us at hello@rone.dev.</p>
 	</div>

@@ -61,7 +61,10 @@ KEY_FACTS: list[str] = [
     f"`arena.rone.dev` allows {EDGE_RATE_LIMIT_REQUESTS} requests every {EDGE_RATE_LIMIT_SECONDS} seconds per IP on `/api/` paths; over that it answers a plain 429 and blocks the address for 10 seconds, so wait and send requests one at a time.",
     "Send a User-Agent that names your app and a contact, for example `MyApp/1.0 (+https://example.com; me@example.com)`. Patch-only reference data (items, emblems, spells, roles, ranks, the hero list, positions) is cached for 6 hours: cache it on your side too.",
     "A 429 `UPSTREAM_RATE_LIMITED` means the game service is throttling; back off for a few minutes instead of retrying in parallel.",
-    "Use is free, funded by the community, and for use that makes no profit from the API: personal projects, community tools and an individual's own stream are fine; selling, ads in apps or sites, paid tournaments, sponsored or company shows and trading need written permission from RoneAI (hello@rone.dev). Show a visible credit: \"Data from Rone Arena API (https://arena.rone.dev). Game data © Moonton.\" Full rules: HOSTED_API_TERMS.md in the repository.",
+    "Use is free, funded by the community, and for use that makes no profit from the API: personal projects, community tools and an individual's own stream are fine. "
+    f"Written permission from RoneAI (hello@rone.dev) is needed for: {'; '.join(permissions.NEEDS_PERMISSION)}. "
+    f"Not allowed: {'; '.join(permissions.NOT_ALLOWED)}. {permissions.RULES_START} A permission covers this service only, not the game's data, names or images, which remain Moonton's. "
+    "Show a visible credit: \"Data from Rone Arena API (https://arena.rone.dev). Game data © Moonton.\" Full rules: HOSTED_API_TERMS.md in the repository.",
     "Public hero, academy and esports answers carry an `ETag`. Send it back as `If-None-Match` to get `304 Not Modified` with no body when nothing changed.",
     "Hero, academy, news, media and lore answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
     "If one host answers 5xx or times out, call the other: both run the same code and data.",
@@ -403,15 +406,29 @@ def permissions_markdown() -> str:
     lines = [
         "# Permissions: commercial use of the Rone Arena API",
         "",
-        "> Every written permission to use the Rone Arena API for something that earns money. Free use that makes no profit needs no permission and is not listed.",
+        "> Every written permission to use the Rone Arena API for something that earns money, or for a company. Free use that makes no profit needs no permission, and is listed only if its maker asks.",
         "",
         f"Active: {counts['Active']}, pending: {counts['Pending']}. Machine-readable: {absolute_url('/permissions.json')}",
+        "",
+        "## Do you need it?",
+        "",
+        "Personal projects, community tools and your own stream do not. Ask before a free project starts to earn money.",
+        "",
+        "Needs permission:",
+        "",
+        *(f"- {use}" for use in permissions.NEEDS_PERMISSION),
+        "",
+        "Not allowed:",
+        "",
+        *(f"- {use}" for use in permissions.NOT_ALLOWED),
+        "",
+        permissions.RULES_START,
         "",
         "## How to get permission",
         "",
         "1. Email hello@rone.dev, filling in the email below. Each line becomes a line of your entry.",
         "2. We reply within three business days with your permission number, the User-Agent to send, the conditions and a request to support the "
-        "project. The reply is your written permission.",
+        "project. Only that reply is a permission: no answer yet is not a yes.",
         "3. Send that exact User-Agent on every request, and show the credit on every page with the data.",
         "4. Your entry is listed as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends.",
         "5. We check every month that each User-Agent is still seen and within the rate limit. A permission can be withdrawn with 30 days' notice, and stays listed with its status.",
@@ -455,7 +472,7 @@ def permissions_markdown() -> str:
         lines += [f"- Extra: {extra}" for extra in entry["extra"]]
     lines += ["", "## What the statuses mean", ""]
     lines += [f"- **{status}:** {text}" for status, text in permissions.STATUSES.items()]
-    lines += ["", "## The conditions", ""]
+    lines += ["", "## The conditions", "", "Each permission lists the ones it carries, and keeps those it was given with.", ""]
     lines += [f"- **{key} {name}.** {text}" for key, (name, text) in permissions.CONDITIONS.items()]
     lines += [
         "",
@@ -466,7 +483,8 @@ def permissions_markdown() -> str:
         "",
         "If your site earns money with the API, through ads, subscriptions, sponsorship or anything else, we recommend you support the "
         f"project ({absolute_url('/buckme')}). It keeps the API free for everyone. It is a recommendation, not a condition: your "
-        "permission never depends on it.",
+        "permission never depends on it. The two are separate: a sponsorship does not give permission for commercial use, and a "
+        "permission is not a sponsorship.",
     ]
     return "\n".join(lines) + "\n"
 

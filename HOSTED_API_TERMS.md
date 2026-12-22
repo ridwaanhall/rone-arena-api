@@ -54,6 +54,8 @@ This is a free public endpoint. There is no uptime commitment.
 API paths (`/api/...`). Web pages are not counted. A request over the limit is
 answered with HTTP 429 before it reaches the API, and that address is blocked for
 10 seconds: wait, then send requests one at a time. The limit may change; this section will say so.
+Keep to the same pace on `arena.fastapicloud.dev`, and do not spread requests over several
+addresses to get around the limit.
 
 A 429 with the code `UPSTREAM_RATE_LIMITED` in a JSON body is different: the
 game's own service is throttling, and waiting a few minutes is the answer.
@@ -80,6 +82,13 @@ the flag is for.
   it describes, or that targets or harasses individual players.
 - Player-facing endpoints require the player's own authentication. Do not use
   them against accounts that are not yours.
+- If players sign in through your app, use their code and token only to show them their own
+  data. Do not keep the code, and do not sell, share or publish a player's data without their
+  consent. Under data protection law you are responsible for the player data you handle.
+- Do not run a public proxy or mirror that gives others access to this API. Caching answers
+  for your own project is fine, and so is running your own copy of the code.
+- Do not present your project as Rone Arena, RoneAI or an official partner. The credit below
+  says where the data comes from, nothing more.
 
 ## Attribution
 
@@ -102,6 +111,9 @@ get the same API and limits as everyone else
 (<https://arena.rone.dev/buckme>). In return, the API is for use that does not
 make a profit from it.
 
+These rules cover the data however you get it from the service: the API, its feeds, or the
+pages of its website.
+
 **Allowed without asking**, with the credit above shown:
 
 - personal projects, community tools, study and research;
@@ -112,25 +124,48 @@ make a profit from it.
 
 **Needs written permission from RoneAI:**
 
-- selling the data, access to it, or a product built on it (paid apps, bots,
-  subscriptions, paid tiers);
-- advertising in an app, website or bot that shows the data;
+- selling a product built on the data (paid apps or bots, subscriptions, paid tiers);
+- ads, sponsorship, affiliate or top-up links in an app, website or bot that shows the data;
+- a public page or app run by a company or shop, even if it sells nothing there;
 - paid-entry tournaments, sponsored shows, and broadcasts run by a company or
-  organisation;
-- buying and selling of any kind through it, such as accounts, items or
-  services.
+  organisation.
+
+A free project that later starts to earn money asks first, before it starts.
+
+**Not allowed.** We do not give permission for:
+
+- reselling the raw data or access to this API;
+- buying, selling or renting game accounts, and boosting services;
+- gambling or betting of any kind;
+- cheats, or any other tool that breaks the game's terms;
+- promoting crypto tokens.
 
 **How to ask.** Write to <hello@rone.dev> using the email on
 <https://arena.rone.dev/permissions>: the project's name and address, the holder and
 country to show, what it does, how it earns money, and roughly how many requests a day it
 will send, plus a private contact name and email. We answer
-within three business days, and asking costs nothing. A community tournament
-that makes no profit is always given permission. Permission is given in writing, for the project it
-names, and may carry conditions. Every permission is listed publicly at
+within three business days, and asking costs nothing. Only our written reply is a
+permission: no answer yet is not a yes. We may say no, and then we say why. A community
+tournament that makes no profit is always given permission, unless it is on the list above.
+
+**What a permission covers.** A permission is for the project and the use it names, and may
+carry conditions. It cannot be passed on to another project or owner. It covers the use of
+this service only: it gives no rights to the game's data, names, logos or images, which
+remain Moonton's, and the holder makes sure the project follows Moonton's terms. It is not
+an endorsement.
+
+Every permission is listed publicly at
 <https://arena.rone.dev/permissions>: the project, holder, country, use, User-Agent,
 dates and conditions, never an email address, phone number or traffic figure, and a
-person's name only if they agree. We may withdraw it with 30 days' notice, or at
-once if its conditions are broken.
+person's name only if they agree. A project that makes no profit needs no permission, but
+may ask to be listed.
+
+**Keeping it correct.** Tell us before the project changes its owner, its address or how it
+earns money. Once a year we ask whether the details are still right; if there is no answer
+within 30 days, the permission ends.
+
+**When it ends.** We may withdraw a permission with 30 days' notice, or at
+once if its conditions are broken. By the day it ends, the use that needed it stops.
 
 **Your User-Agent.** With the permission we assign a User-Agent, such as
 `MyProject/1.0 (+https://example.com; P-2026-001)`. It names your project and contains
@@ -139,24 +174,43 @@ exactly, on every request, and never put an email address in it: it is published
 permission is listed as Pending until that User-Agent is seen in our traffic, then Active;
 if it is not seen within 30 days, the permission ends.
 
-**Please support the project.** Every reply that gives permission for commercial use, such
-as ads, subscriptions, paid tiers, sponsorship or top-up links, also asks you to support
-RoneAI. We recommend any of the ways on <https://arena.rone.dev/buckme>
-(the older <https://arena.rone.dev/support> address leads to the same page). An app can read
-the same links from `GET https://arena.rone.dev/api/buckme`. Support pays for the
-hosting and the time that keep the API free for everyone. It is a recommendation, not a
-condition: your permission never depends on it.
+**Please support the project.** If you earn money with the API, we recommend supporting it at
+<https://arena.rone.dev/buckme>, and every permission we give for commercial use asks this too.
+Support pays for the hosting and the time that keep the API free for everyone, and sponsors are
+thanked there and on the home pages. An app can read the same links from
+`GET https://arena.rone.dev/api/buckme`. It is a recommendation, not a condition: your
+permission never depends on it.
+
+**Sponsorship and permission are separate.** A sponsorship, an App partner's included, does
+not give permission for commercial use, and a permission or a listing in the showcase is not a
+sponsorship.
 
 **If these terms are broken**, we may block the traffic or ask for the use to
 stop or be removed. We usually write first.
 
-**Free use stays** as described here. Before any limit for free use changes, it will
-be announced on <https://arena.rone.dev/whats-new> with notice in advance.
+**Free use stays** as described here.
 
 **The source code is different.** These terms cover the hosted service. The code
 in this repository is under the BSD 3-Clause licence in [LICENSE](LICENSE), and
 that licence, not this document, says what you may do with the code itself,
-including running your own copy.
+including running your own copy. The game's data stays Moonton's there too.
+
+## Changes
+
+A change that limits free use is announced at least 30 days before it applies, here and on
+<https://arena.rone.dev/whats-new>. It never reaches back to earlier use, or to a permission
+already given: that permission keeps the conditions it was given with, unless its holder agrees
+to new ones.
+
+**New from 1 February 2027.** Until then the earlier terms apply.
+
+- `arena.fastapicloud.dev` has the same pace as `arena.rone.dev`, and the limit may not be
+  avoided with several addresses.
+- No public proxy or mirror of the API.
+- The rules for player data in an app that players sign in to.
+- A public page or app of a company or shop needs permission, even if it sells nothing there.
+- The uses listed under "Not allowed" are not given permission, and are not allowed for free
+  projects either.
 
 ## Takedown
 

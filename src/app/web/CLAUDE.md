@@ -59,7 +59,7 @@
   a listed endpoint stops existing. Submissions arrive through `.github/ISSUE_TEMPLATE/showcase.yml`;
   accept them with the `accept-showcase` skill.
 - **Permissions** (`/permissions`, `.md`, `/permissions.json`): `src/app/web/permissions.py` lists every written permission
-  for commercial use of the Rone Arena API (only this API), as `HOSTED_API_TERMS.md` promises. Add one when a permission is
+  for commercial use of the Rone Arena API (only this API), as `HOSTED_API_TERMS.md` promises. New ones carry C1 to C7. Add one when a permission is
   granted (next `P-YYYY-NNN`); never delete one, change its `status` to Withdrawn or Ended. No email, phone or traffic figure
   in any field, and `contact` (a person's name) only with `contact_consent: True`; tests enforce both.
 - **Updates channel**: `UPDATES` (`core/support.py`, the RoneAI Updates WhatsApp channel; served as `updates` by `/api/buckme`,
