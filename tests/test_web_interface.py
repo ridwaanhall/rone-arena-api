@@ -1021,7 +1021,8 @@ def test_permission_register_is_public_but_never_private() -> None:
             assert entry["user_agent"] and re.fullmatch(r"\d{4}-\d{2}", entry["seen"] or ""), entry["ref"]
         if entry["user_agent"] and entry["user_agent"] != entry["assigned_user_agent"]:
             assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", entry.get("switch_by") or ""), entry["ref"]
-        assert entry["url"].startswith("https://")
+        # A project without a public address yet (a private pilot) has None, and the page says so.
+        assert entry["url"] is None or entry["url"].startswith("https://"), entry["ref"]
         text = " ".join(str(value) for key, value in entry.items() if key not in ("granted", "switch_by"))
         assert not email.search(text) and not phone.search(text), entry["ref"]
         # A person's name is published only with their consent (Law 27/2022).
@@ -1032,9 +1033,11 @@ def test_permission_register_is_public_but_never_private() -> None:
     assert "Copy this email" in page.text and "P-2026-001" in page.text
     data = client.get("/permissions.json").json()
     assert [p["ref"] for p in data["permissions"]] == refs
-    assert client.get("/permissions.md").status_code == 200
+    twin = client.get("/permissions.md")
+    assert twin.status_code == 200
+    assert 'href="None"' not in page.text and "Site: None" not in twin.text
     for entry in PERMISSIONS:
-        assert entry["ref"] in page.text and entry["url"] in page.text
+        assert entry["ref"] in page.text and (entry["url"] or "No public address yet") in page.text
         if not entry["contact_consent"] and entry["contact"]:
             assert entry["contact"] not in page.text
     assert "/permissions</loc>" in client.get("/sitemap.xml").text
