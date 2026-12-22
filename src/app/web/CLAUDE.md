@@ -55,7 +55,9 @@
   grids, huge stat rows, nested cards, pulsing dots, decorative terminals, slogan copy, em dashes.
   Prefer real data (the home page loads live rankings) over decoration.
 - **Showcase**: `src/app/web/showcase.py` maps pages of each community project to the endpoints they
-  call, with `contributors` as `(name, link)` pairs; rendered on `/` and `/showcase`. A test fails if
+  call, with `contributors` as `(name, link)` pairs; rendered on `/showcase`. Our own sites (`OWN_PROJECTS`) come first and are the only ones on `/`;
+  community projects are a free, text-only listing with `nofollow` links, so it never competes with the sponsor places. What a listing takes is
+  `RULES`, repeated in the issue form. A test fails if
   a listed endpoint stops existing. Submissions arrive through `.github/ISSUE_TEMPLATE/showcase.yml`;
   accept them with the `accept-showcase` skill.
 - **Permissions** (`/permissions`, `.md`, `/permissions.json`): `src/app/web/permissions.py` lists every written permission

@@ -112,6 +112,20 @@ SHOWCASE: list[dict[str, Any]] = [
 ]
 
 
+# Our own sites. The home page shows these only; community projects are on /showcase, under a heading of their own.
+OWN_PROJECTS: tuple[str, ...] = ("Arena Academy", "Arena Card")
+
+# What a listing takes, shown on /showcase and in its Markdown twin. The submission form asks for the same.
+# A listing is free, so it stays a plain text credit: promotion is what the sponsor tiers are for.
+RULES: list[tuple[str, str]] = [
+    ("It runs on the API.", "The project calls Rone Arena endpoints, and anyone can open it now."),
+    ("Text only.", "No logos, prices, offers or referral links."),
+    ("If it earns money, permission comes first.", "Ads, subscriptions and sales need written permission. Asking is free."),
+    ("Links carry nofollow.", "A listing does not raise your site in search results."),
+    ("It has to keep working.", "We remove a project that is offline or has stopped using the API."),
+]
+
+
 def slug(name: str) -> str:
     """Page anchor for a project; community names may carry any punctuation."""
     return "project-" + (re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "unnamed")
@@ -133,7 +147,7 @@ def with_playground_links(web_paths: dict[tuple[str, str], str]) -> list[dict[st
                 }
             )
         contributors = [{"name": name, "url": url} for name, url in product["contributors"]]
-        products.append({**product, "slug": slug(product["name"]), "features": features, "contributors": contributors})
+        products.append({**product, "slug": slug(product["name"]), "own": product["name"] in OWN_PROJECTS, "features": features, "contributors": contributors})
     return products
 
 
@@ -188,6 +202,7 @@ Rules:
 - about: one or two plain sentences. shows: one sentence on what another developer can learn from this project.
 - contributors: one (name, link) pair per person. The link can be a personal website, GitHub, X, or Instagram.
 - The project name must not contain "MLBB" or "Mobile Legends".
+- Plain text only: no prices, offers, slogans or referral links in any field.
 - If you cannot find something (the live URL, my name or link), write "TODO" so I can fill it in.
 
 Output format: one Python dict literal, in a ```python code block, with exactly the keys, order, and layout of this example. Use double-quoted strings and tuples, keep the trailing comma after the closing brace, and write nothing else in the block:
@@ -195,6 +210,8 @@ Output format: one Python dict literal, in a ```python code block, with exactly 
 ```python
 {example}
 ```
+
+If the project shows ads, or sells anything (subscriptions, paid tiers, top-ups), tell me after the code block that it needs written permission first: {base_url}permissions
 
 After the code block, give me one link that opens the submission form with the entry already filled in: {SUBMIT_URL}&title=%5BShowcase%5D%3A%20<project name, URL-encoded>&entry=<the entry, URL-encoded>
 """

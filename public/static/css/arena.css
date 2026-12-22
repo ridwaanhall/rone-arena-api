@@ -844,6 +844,11 @@ main { flex: 1 0 auto; }
 .product .domain { margin-top: 4px; font-family: var(--font-mono); font-size: 0.875rem; color: var(--ink-3); }
 .product .about { margin-top: 12px; color: var(--ink-2); max-width: 52ch; }
 .product .shows { margin-top: 12px; font-size: 0.9375rem; max-width: 52ch; }
+/* The line under our own projects on the home page that leads to the community ones. */
+.product-more { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 32px; padding-top: 28px; }
+.product-more h3 { font-size: 1.5rem; }
+.product-more p { margin-top: 8px; color: var(--ink-2); }
+.product-more .link { font-weight: 600; }
 .uses-title { font-size: 0.8125rem; font-weight: 700; font-variation-settings: "wdth" 80; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); padding-bottom: 6px; border-bottom: 1.5px solid var(--ink); }
 .uses li { list-style: none; display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-family: var(--font-mono); font-size: 0.8438rem; }
 .uses li a { text-decoration: none; overflow-wrap: anywhere; }
@@ -857,6 +862,15 @@ main { flex: 1 0 auto; }
 
 /* Showcase submission */
 .page-head .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 24px; }
+/* Showcase: a heading over a group of projects, and what a listing takes. */
+.group-head { padding-block: 28px; border-top: 1.5px solid var(--ink); }
+.group-head h2 { font-size: clamp(2.25rem, 2vw + 1.5rem, 2.75rem); }
+.group-head p { margin-top: 10px; max-width: 62ch; color: var(--ink-2); }
+.rules { margin: 0 0 18px; border-top: 1.5px solid var(--ink); }
+.rules > div { display: grid; gap: 2px 24px; padding-block: 12px; border-bottom: 1px solid var(--rule); }
+.rules dt { font-weight: 700; }
+.rules dd { margin: 0; color: var(--ink-2); }
+@media (min-width: 760px) { .rules > div { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); } }
 .submit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; min-width: 0; }
 .steps { counter-reset: step; display: grid; gap: 14px; max-width: var(--measure); }
 .steps li { list-style: none; counter-increment: step; position: relative; padding-left: 2.2em; }

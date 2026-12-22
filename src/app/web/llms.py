@@ -26,7 +26,7 @@ from app.core import sponsors, support
 from app.web.routers.root import LEAGUES, SITE_NAME, absolute_url, donation, long_date, markdown_path, month_name
 from app.web.credits import DATA_CREDITS
 from app.web import permissions
-from app.web.showcase import SHOWCASE, SUBMIT_URL
+from app.web.showcase import OWN_PROJECTS, RULES, SHOWCASE, SUBMIT_URL
 
 SUMMARY = (
     "Free, unofficial REST API for Mobile Legends: Bang Bang game data: heroes, win rates, "
@@ -475,9 +475,15 @@ def showcase_markdown() -> str:
     lines = [
         "# Showcase: projects built on the Rone Arena API",
         "",
-        "> Projects the community built on the Rone Arena API, with the endpoints behind each page.",
+        "> Projects built on the Rone Arena API, with the endpoints behind each page.",
         "",
         f"Add your own project with one issue: {SUBMIT_URL}",
+        "",
+        "What we list:",
+        "",
+        *(f"- {title} {text}" for title, text in RULES),
+        "",
+        "A listing is free. It is not a sponsorship, an endorsement or a permission.",
     ]
     for product in SHOWCASE:
         credits = ", ".join(f"[{name}]({link})" for name, link in product["contributors"])
@@ -486,6 +492,8 @@ def showcase_markdown() -> str:
             f"## {product['name']}",
             "",
             f"{product['url']}",
+            "",
+            "Made by RoneAI." if product["name"] in OWN_PROJECTS else "Made by the community.",
             "",
             str(product["about"]),
             "",
