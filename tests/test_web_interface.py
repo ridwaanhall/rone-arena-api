@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import os
 from markupsafe import escape
 import re
@@ -1049,6 +1050,35 @@ def test_permission_register_is_public_but_never_private() -> None:
             assert entry["contact"] not in page.text
     assert "/permissions</loc>" in client.get("/sitemap.xml").text
     assert "arena.rone.dev/permissions" in (Path(__file__).resolve().parent.parent / "HOSTED_API_TERMS.md").read_text()
+
+
+def test_the_usage_rules_have_one_source() -> None:
+    """HOSTED_API_TERMS.md is the full copy; the page, its twin, the JSON and llms.txt repeat its bullets word for word."""
+    from pathlib import Path
+
+    from app.web.permissions import CONDITIONS, NEEDS_PERMISSION, NOT_ALLOWED, RULES_START
+
+    root = Path(__file__).resolve().parent.parent
+    english, indonesian = ((root / name).read_text(encoding="utf-8") for name in ("HOSTED_API_TERMS.md", "HOSTED_API_TERMS.id.md"))
+    flat = " ".join(english.split())
+    section = flat[flat.index("**Needs written permission from RoneAI:**"):flat.index("**How to ask.**")]
+    needs, refused = section.split("**Not allowed.**")
+    assert needs.count(" - ") == len(NEEDS_PERMISSION) and refused.count(" - ") == len(NOT_ALLOWED)
+    assert all(use in needs for use in NEEDS_PERMISSION) and all(use in refused for use in NOT_ALLOWED)
+
+    # Both languages have the same sections, bold rules and bullets, in number.
+    for mark in (r"^## ", r"^- ", r"^\*\*"):
+        assert len(re.findall(mark, english, re.M)) == len(re.findall(mark, indonesian, re.M)), mark
+    assert "1 February 2027" in english and "1 Februari 2027" in indonesian
+
+    data = client.get("/permissions.json").json()
+    assert data["needs_permission"] == list(NEEDS_PERMISSION) and data["not_allowed"] == list(NOT_ALLOWED)
+    assert [condition["key"] for condition in data["conditions"]] == list(CONDITIONS)
+    page = html.unescape(client.get("/permissions").text)
+    assert RULES_START in page and RULES_START in client.get("/llms.txt").text
+    for use in (*NEEDS_PERMISSION, *NOT_ALLOWED):
+        assert use[1:] in page
+        assert use in client.get("/permissions.md").text and use in client.get("/llms.txt").text
 
 
 def test_every_page_offers_the_updates_channel() -> None:

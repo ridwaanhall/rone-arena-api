@@ -69,14 +69,18 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
 - **Rate limit and commercial use**: Cloudflare's dashboard rule on `arena.rone.dev` allows 50 requests per 10 s per IP
   on `/api/*` (a plain 429 above it; `arena.fastapicloud.dev` has no such rule). `EDGE_RATE_LIMIT_*` in `core/config.py`
   holds the numbers for the guide and llms.txt; `HOSTED_API_TERMS.md` states them too (a test keeps all three equal).
-  Every RoneAI hosted service is free to use, **funded by the community** (money pays the services, then the maintainer, the rest is saved for RoneAI projects), and for use that makes no profit from it: personal projects, an individual's own stream (platform
-  gifts/ads allowed) and donations that only cover costs are fine; selling, ads in apps or sites, paid tournaments,
-  sponsored or company shows and trading need written permission (answered within 3 business days, withdrawable with
-  30 days' notice); the credit ("Data from Rone Arena API ... Game data © Moonton") is required;
-  there are no paid plans (Dec 2026). Every commercial permission also recommends
-  supporting the project at `/buckme` (data: `GET /api/buckme`); it is a recommendation, never a condition (Dec 2026). The code stays BSD-3-Clause. When the rule changes, change all of these and the grant email in
-  rone-dev's `records/permissions.ts`. rone.dev's terms and FAQ (Dec 2026) state only the general rule and refer to
-  `HOSTED_API_TERMS.md` for the details, so they change only if the general rule does.
+  Use is free, **funded by the community** (money pays the services, then the maintainer, the rest is saved for RoneAI
+  projects); no paid plans (Dec 2026); the code stays BSD-3-Clause.
+- **Where the usage rules live** (Dec 2026): `HOSTED_API_TERMS.md` and `HOSTED_API_TERMS.id.md` (the Indonesian one governs)
+  are the only full copy: what is free, what needs permission, what is not allowed, what a permission covers, the yearly check.
+  `NEEDS_PERMISSION`, `NOT_ALLOWED` and `CONDITIONS` in `web/permissions.py` repeat the English bullets for `/permissions`, its
+  twin, `/permissions.json` and llms.txt (a test compares them). A change to these rules stays in this repository:
+  rone.dev states only the general rule for every project and links here, its grant email takes the conditions from
+  `/permissions.json`, and Arena Academy states only the rules of its overlays and Live API. A change that limits free use is
+  dated at least 30 days ahead under "Changes" in the terms and announced in the patch notes, and a permission keeps the
+  conditions it was given with. Commercial use is asked to support the project at `/buckme`: always a recommendation, never a
+  condition, and a sponsorship never gives permission. The not-allowed uses match what sponsors may not promote
+  (`RULES` in `core/sponsors.py`).
 - **Usage management, not paid plans** (2 Dec 2026; #164 is closed as not planned): the Cloudflare rule blocks an
   IP for 10 s once over the limit; callers are asked to send an identifying `User-Agent` (HOSTED_API_TERMS.md). Patch-only
   reference data (`REFERENCE_PATHS` in `core/cache_headers.py`: items, emblems, spells, roles, ranks, `/api/heroes`,

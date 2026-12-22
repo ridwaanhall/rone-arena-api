@@ -15,7 +15,7 @@ Rules for an entry (tests enforce them):
 - `user_agent` is the User-Agent last seen in our traffic, or None while none is seen. `seen` is the month it was
   first seen ("2026-12"), or None.
 - Status: Pending (granted, not seen yet), Active (seen), Withdrawn (taken back by RoneAI after notice), Ended
-  (stopped by the holder, or not seen within 30 days). Active needs `user_agent` and `seen`.
+  (stopped by the holder, not seen within 30 days, or no answer to the yearly check). Active needs `user_agent` and `seen`.
 - `switch_by`: when the holder must be sending `assigned_user_agent`, if `user_agent` differs from it.
 - `url` is the project's public address (https), or None while it has none, such as a private pilot.
 - Nothing private: no email address, phone number or traffic figure in any field.
@@ -27,20 +27,41 @@ from __future__ import annotations
 
 from typing import Any
 
-# The standard conditions every permission carries, in the order the emails list them.
+# The bullets of HOSTED_API_TERMS.md, word for word (a test compares them), so /permissions, its twin and llms.txt
+# state the same rule. Change the terms first, both languages, then these.
+NEEDS_PERMISSION: tuple[str, ...] = (
+    "selling a product built on the data (paid apps or bots, subscriptions, paid tiers)",
+    "ads, sponsorship, affiliate or top-up links in an app, website or bot that shows the data",
+    "a public page or app run by a company or shop, even if it sells nothing there",
+    "paid-entry tournaments, sponsored shows, and broadcasts run by a company or organisation",
+)
+NOT_ALLOWED: tuple[str, ...] = (
+    "reselling the raw data or access to this API",
+    "buying, selling or renting game accounts, and boosting services",
+    "gambling or betting of any kind",
+    "cheats, or any other tool that breaks the game's terms",
+    "promoting crypto tokens",
+)
+# Shown with the two lists: part of them is new. Drop it after that day.
+RULES_START = "New from 1 February 2027: the company or shop rule, and the not-allowed uses. Until then the earlier terms apply."
+
+# The standard conditions, in the order the emails list them. A permission keeps the ones it was given with: C6 and C7
+# came on 22 December 2026, so earlier entries carry C1 to C5 unless their holder agreed to the new ones.
 CONDITIONS: dict[str, tuple[str, str]] = {
     "C1": ("Credit", "Shows \"Data from Rone Arena API. Game data © Moonton.\" with a link to arena.rone.dev on every page that shows the data."),
     "C2": ("Rate limit", "Stays under 50 requests every 10 seconds per IP on arena.rone.dev; going over blocks the address for 10 seconds."),
     "C3": ("Identifies itself", "Sends the User-Agent we assign, which contains the permission number."),
     "C4": ("Public data only", "Uses no player or account endpoints."),
     "C5": ("No reselling", "Does not resell the data or access to the API."),
+    "C6": ("Tells us of changes", "Tells us before the project changes its owner, its address or how it earns money, and answers our yearly check within 30 days."),
+    "C7": ("Game rights stay Moonton's", "Covers the use of our service only. The holder makes sure the project follows Moonton's terms."),
 }
 
 STATUSES: dict[str, str] = {
     "Pending": "Granted; its User-Agent is not seen in our traffic yet.",
     "Active": "Granted, and its User-Agent is seen in our traffic.",
     "Withdrawn": "Taken back by RoneAI, after notice.",
-    "Ended": "Stopped by the holder, or not seen within 30 days.",
+    "Ended": "Stopped by the holder, not seen within 30 days, or no answer to the yearly check.",
 }
 
 # No end date: it runs until RoneAI withdraws it.
@@ -192,5 +213,8 @@ def register() -> dict[str, Any]:
         "contact": "hello@rone.dev",
         "counts": counts(),
         "statuses": STATUSES,
+        "needs_permission": list(NEEDS_PERMISSION),
+        "not_allowed": list(NOT_ALLOWED),
+        "conditions": [{"key": key, "name": name, "text": text} for key, (name, text) in CONDITIONS.items()],
         "permissions": [public_record(entry) for entry in PERMISSIONS],
     }
