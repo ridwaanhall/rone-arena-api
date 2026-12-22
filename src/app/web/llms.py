@@ -439,7 +439,7 @@ def permissions_markdown() -> str:
             "",
             entry["scope"],
             "",
-            f"- Site: {entry['url']}",
+            f"- Site: {entry['url'] or 'no public address yet'}",
             f"- Holder: {holder}",
             f"- Country: {entry['country']}",
             f"- User-Agent: `{entry['assigned_user_agent']}`",
