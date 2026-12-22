@@ -20,6 +20,17 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.15.2",
+        "date": "2026-12-22",
+        "summary": "Hero data opens faster and more reliably.",
+        "improved": [
+            "The first answer after a quiet moment comes back faster, for hero data and everything else.",
+        ],
+        "fixed": [
+            "Hero pages, rankings, counters and builds no longer come back empty so often.",
+        ],
+    },
+    {
         "version": "1.15.1",
         "date": "2026-12-22",
         "summary": "Indonesian league data opens more reliably.",
