@@ -17,6 +17,7 @@ Rules for an entry (tests enforce them):
 - Status: Pending (granted, not seen yet), Active (seen), Withdrawn (taken back by RoneAI after notice), Ended
   (stopped by the holder, or not seen within 30 days). Active needs `user_agent` and `seen`.
 - `switch_by`: when the holder must be sending `assigned_user_agent`, if `user_agent` differs from it.
+- `url` is the project's public address (https), or None while it has none, such as a private pilot.
 - Nothing private: no email address, phone number or traffic figure in any field.
 - `contact` is a person's name and is personal data (Indonesia's Law 27/2022): set it only once that person has
   agreed, together with `contact_consent: True`. Until then the holder is shown by business or project name.
@@ -140,6 +141,28 @@ PERMISSIONS: list[dict[str, Any]] = [
         "ends": ENDS_UNTIL_PLANS,
         "conditions": ["C1", "C2", "C3", "C4", "C5"],
         "extra": [],
+    },
+    {
+        "ref": "P-2026-005",
+        "status": "Pending",
+        "project": "Draft Master",
+        "url": None,
+        "holder": "Draft Master",
+        "contact": None,
+        "contact_consent": False,
+        "country": "Russia",
+        "scope": "A private pilot of an Android app that suggests hero picks, bans and builds during the draft, with optional subscriptions planned.",
+        "assigned_user_agent": "DraftMaster/1.0 (Android; P-2026-005)",
+        "user_agent": None,
+        "seen": None,
+        "switch_by": None,
+        "granted": "2026-12-22",
+        "ends": ENDS_UNTIL_PLANS,
+        "conditions": ["C1", "C2", "C3", "C4", "C5"],
+        "extra": [
+            "Gets its data from the API: none is shipped inside the app.",
+            "The 30 days for its User-Agent to be seen start when the pilot does.",
+        ],
     },
 ]
 

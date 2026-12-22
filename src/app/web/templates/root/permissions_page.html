@@ -44,7 +44,7 @@
 		<div class="section-aside">
 			<h2 class="section-title">{{ entry.project }}</h2>
 			<p class="mono">{{ entry.ref }}, <strong class="permission-status permission-status--{{ entry.status | lower }}">{{ entry.status }}</strong></p>
-			<a class="link ext" href="{{ entry.url }}" target="_blank" rel="noreferrer noopener">{{ entry.url | replace("https://", "") | trim("/") }}</a>
+			{% if entry.url %}<a class="link ext" href="{{ entry.url }}" target="_blank" rel="noreferrer noopener">{{ entry.url | replace("https://", "") | trim("/") }}</a>{% else %}<p>No public address yet</p>{% endif %}
 			<p>{{ entry.scope }}</p>
 		</div>
 		<div class="table-scroll">
