@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
 from contextvars import ContextVar, Token
 from ipaddress import IPv4Address, ip_address
 
@@ -114,12 +113,15 @@ def extract_client_ip(request: Request, *, public_only: bool = False) -> str | N
     return None
 
 
-async def bind_client_ip(request: Request) -> AsyncGenerator[None, None]:
-    token = _client_ip_ctx.set(extract_client_ip(request, public_only=True))
-    try:
-        yield
-    finally:
-        _client_ip_ctx.reset(token)
+async def bind_client_ip(request: Request) -> None:
+    """Remember the caller's address for this request (`get_bound_client_ip`).
+
+    Every request runs in its own task with its own copy of the context, so the value ends with the request and needs
+    no reset. Not a ``yield`` dependency on purpose: FastAPI wraps those in an anyio cancel scope, which loads anyio's
+    asyncio backend, about 0.12 s of CPU on the first request of every Worker copy (see `core/http.py`). It has to be
+    ``async``: a plain function would run in a thread, where setting a ContextVar does not reach the route.
+    """
+    _client_ip_ctx.set(extract_client_ip(request, public_only=True))
 
 
 def get_bound_client_ip() -> str | None:

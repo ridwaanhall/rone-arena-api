@@ -94,6 +94,16 @@ class _JsException(Exception):
     pass
 
 
+class _JsHeaders(dict):
+    """What the Worker's ``Headers`` answers: names in lower case, cookies apart."""
+
+    def to_py(self) -> dict[str, str]:
+        return dict(self)
+
+    def getSetCookie(self):  # noqa: N802 - the JavaScript name
+        return SimpleNamespace(to_py=lambda: self["set-cookie"].split("\n"))
+
+
 def _on_the_worker(monkeypatch, *answers) -> list[SimpleNamespace]:
     """Pretend to run in Pyodide: a JavaScript ``fetch`` that gives ``answers`` in turn, and no httpx."""
     calls: list[SimpleNamespace] = []
@@ -104,16 +114,16 @@ def _on_the_worker(monkeypatch, *answers) -> list[SimpleNamespace]:
         answer = queue.pop(0) if len(queue) > 1 else queue[0]
         if isinstance(answer, Exception):
             raise answer
-        status, content_type, body = answer
+        status, headers, body = answer
         return SimpleNamespace(
             status=status,
-            headers=SimpleNamespace(get=lambda name: content_type if name == "content-type" else None),
+            headers=_JsHeaders({"content-type": headers} if isinstance(headers, str) else headers),
             arrayBuffer=lambda: SimpleNamespace(to_bytes=lambda: body),
         )
 
     js = ModuleType("js")
     js.fetch = fetch
-    js.Object = SimpleNamespace(fromEntries=dict)
+    js.Object = SimpleNamespace(fromEntries=lambda entries: entries)
     js.AbortSignal = SimpleNamespace(timeout=lambda ms: f"timeout {ms}")
     ffi = ModuleType("pyodide.ffi")
     ffi.JsException = _JsException
@@ -132,7 +142,9 @@ def test_request_text_on_the_worker_reads_the_page_in_one_go_without_httpx(monke
 
     assert upstream.request_text(url="https://upstream.test/page", headers={"User-Agent": "x", "Referer": "y"}) == PAGE
     # As with httpx's own Workers transport, no User-Agent is sent.
-    assert [(call.url, call.headers, call.signal) for call in calls] == [("https://upstream.test/page", {"Referer": "y"}, "timeout 30000")]
+    assert [vars(call) for call in calls] == [
+        {"url": "https://upstream.test/page", "method": "GET", "headers": {"referer": "y", "accept": "*/*"}, "signal": "timeout 30000"}
+    ]
 
 
 def test_request_text_on_the_worker_shares_the_waf_retry_and_error_mapping(monkeypatch) -> None:
@@ -150,3 +162,54 @@ def test_request_text_on_the_worker_shares_the_waf_retry_and_error_mapping(monke
         with pytest.raises(AppError) as caught:
             upstream.request_text(url="https://upstream.test/page", headers={})
         assert (caught.value.status_code, caught.value.code) == (status, code)
+
+
+# ---- every other request on the Worker: the same bytes httpx sends, without httpx
+
+NASTY = {"text": "Miya & \u00fc/\u65e5?=+ %", "none": None, "yes": True, "no": False, "number": 1.5, "many": ["a b", 2, None], "empty": ""}
+
+
+@pytest.mark.parametrize(
+    ("send", "httpx_arguments"),
+    [
+        (lambda: upstream.request_json(method="POST", url="https://upstream.test/x", headers={}, payload={"filters": [NASTY]}), ("POST", {"json": {"filters": [NASTY]}})),
+        (lambda: upstream.request_json(method="POST", url="https://upstream.test/x", headers={"Content-Type": "application/json; own"}, payload={}), ("POST", {"json": {}, "headers": {"content-type": "application/json; own"}})),
+        (lambda: upstream.request_json(method="GET", url="https://upstream.test/x", headers={}, params=NASTY), ("GET", {"params": NASTY})),
+        (lambda: upstream.request_form(method="POST", url="https://upstream.test/x", headers={}, payload=NASTY), ("POST", {"data": NASTY})),
+        (lambda: upstream.request_form(method="GET", url="https://upstream.test/x", headers={}, payload=NASTY), ("GET", {})),
+        (lambda: upstream.request_page(method="POST", url="https://upstream.test/x", headers={}, payload={"_token": "a+b"}), ("POST", {"data": {"_token": "a+b"}})),
+    ],
+)
+def test_the_worker_sends_what_httpx_would(monkeypatch, send, httpx_arguments) -> None:
+    calls = _on_the_worker(monkeypatch, (200, "application/json", b"{}"))
+    send()
+
+    method, arguments = httpx_arguments
+    expected = httpx.Request(method, "https://upstream.test/x", **arguments)
+    (call,) = calls
+    assert (call.method, call.url) == (expected.method, str(expected.url))
+    assert getattr(call, "body", "").encode() == expected.content
+    assert call.headers.get("content-type") == expected.headers.get("content-type")
+
+
+def test_the_worker_answers_json_and_reports_bad_json(monkeypatch) -> None:
+    _on_the_worker(monkeypatch, (200, "application/json", '{"name": "\u65e5"}'.encode()))
+    assert upstream.request_json(method="POST", url="https://upstream.test/x", headers={}, payload={}) == {"name": "\u65e5"}
+
+    _on_the_worker(monkeypatch, (200, "text/html", b"<html>"))
+    with pytest.raises(AppError) as caught:
+        upstream.request_json(method="POST", url="https://upstream.test/x", headers={}, payload={})
+    assert (caught.value.status_code, caught.value.code) == (502, "UPSTREAM_INVALID_RESPONSE")
+
+
+def test_the_worker_keeps_a_page_s_type_and_cookies(monkeypatch) -> None:
+    # The Philippine match page's session goes back with its item sequence requests.
+    headers = {"content-type": "text/html", "set-cookie": "XSRF-TOKEN=abc%3D; expires=Tue, 22 Dec 2026 10:00:00 GMT; path=/\nsession=x=y; httponly"}
+    _on_the_worker(monkeypatch, (200, headers, PAGE.encode()))
+
+    page = upstream.request_page(method="GET", url="https://upstream.test/page", headers={})
+
+    assert page.text == PAGE
+    assert page.content == PAGE.encode()
+    assert page.headers.get("content-type", "image/png") == "text/html"
+    assert page.cookies == {"XSRF-TOKEN": "abc%3D", "session": "x=y"}

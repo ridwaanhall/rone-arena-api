@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
+import sys
 from functools import cache
 from typing import TYPE_CHECKING
 
@@ -38,9 +40,36 @@ class CryptoManager:
         return self.fernet.decrypt(token).decode()
 
 
+def _worker_decrypt(secret_key: str, token: bytes) -> str:
+    """Read a Fernet token with the Worker's built-in WebCrypto.
+
+    Importing cryptography there costs about 0.16 s of CPU on the first request of every Worker copy, out of the
+    2 s it has for all it does (see `core/http.py`). Fernet: version 0x80, 8 bytes of time, 16 of IV, the AES-128-CBC
+    text, then an HMAC-SHA256 of all that. The key's first half signs, the second half encrypts.
+    """
+    import js
+    from pyodide.ffi import run_sync, to_js
+
+    key = base64.urlsafe_b64decode(KeyDeriver.derive_key(secret_key))
+    data = base64.urlsafe_b64decode(token)
+    signed, signature = data[:-32], data[-32:]
+    if signed[:1] != b"\x80" or not hmac.compare_digest(hmac.digest(key[:16], signed, "sha256"), signature):
+        raise ValueError("The token was not made with this key")
+
+    def options(**values: object) -> object:
+        return to_js(values, dict_converter=js.Object.fromEntries)
+
+    subtle = js.crypto.subtle
+    aes_key = run_sync(subtle.importKey("raw", to_js(key[16:]), "AES-CBC", False, to_js(["decrypt"])))
+    text = run_sync(subtle.decrypt(options(name="AES-CBC", iv=signed[9:25]), aes_key, to_js(signed[25:])))
+    return text.to_bytes().decode()
+
+
 @cache
 def _decrypt(token: bytes) -> str:
     """Decrypt a route prefix once per process; the plaintext is fixed for a given SECRET_KEY."""
+    if sys.platform == "emscripten":
+        return _worker_decrypt(SECRET_KEY, token)
     return CryptoManager(SECRET_KEY).decrypt(token)
 
 
