@@ -20,6 +20,21 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.15.3",
+        "date": "2026-12-22",
+        "summary": "Clearer rules on who needs permission, with new limits from 1 February 2027.",
+        "new": [
+            "The Permissions page now shows what needs permission and what is not allowed.",
+        ],
+        "improved": [
+            "The rules say what a permission covers. Permissions already given stay as they are.",
+            "From 1 February 2027, a company's or shop's public page needs permission, even without sales.",
+            "From 1 February 2027, account trading, boosting, gambling, cheats and crypto tokens are not allowed.",
+            "From 1 February 2027, public copies of the service are not allowed, and player data has its own rules.",
+            "From 1 February 2027, both addresses have the same speed limit.",
+        ],
+    },
+    {
         "version": "1.15.2",
         "date": "2026-12-22",
         "summary": "Hero data opens faster and more reliably.",
