@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 
-{% from "partials/home_sponsors.html" import title_line, gold_section %}
+{% from "partials/sponsors.html" import title_line, band %}
 {% block content %}
 {% if is_maintenance or not is_available %}
 <section class="status">
@@ -33,7 +33,7 @@
 <section class="opening">
 	<div>
 		<h1>Game data, ready to call</h1>
-		{{ title_line(home_sponsors) }}
+		{{ title_line(sponsor_places) }}
 		<p class="lede">
 			Heroes, win rates, builds, counters, academy guides and four MPL leagues for Mobile Legends: Bang Bang,
 			as JSON. No key, no sign-up.
@@ -82,6 +82,7 @@
 	</div>
 </section>
 
+{{ band(sponsor_places) }}
 <section class="section" id="endpoints">
 	<div class="section-aside">
 		<h2 class="section-title">What you can get</h2>
@@ -167,7 +168,6 @@ for row in res.json()["standings"]:
 	</div>
 </section>
 
-{{ gold_section(home_sponsors) }}
 {% endif %}
 
 <script type="application/ld+json">

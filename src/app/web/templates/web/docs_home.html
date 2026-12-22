@@ -1,10 +1,12 @@
 {% extends "layout.html" %}
+{% from "partials/sponsors.html" import title_line, docs_section %}
 
 {% block subnav %}{% include "web/docs_subnav.html" %}{% endblock %}
 
 {% block content %}
 <header class="page-head">
 	<h1>Docs</h1>
+	{{ title_line(sponsor_places) }}
 	<p class="lede">{{ endpoint_total }} endpoints in {{ groups | length }} groups. Each one has a request form that sends the real call and shows the answer.</p>
 	<div class="actions">
 		<a href="/guides/use-the-docs-pages" class="button button--mark">How to use these pages</a>
@@ -19,6 +21,8 @@
 	</div>
 	{% include "partials/group_list.html" %}
 </section>
+
+{{ docs_section(sponsor_places) }}
 
 <section class="section">
 	<div class="section-aside">

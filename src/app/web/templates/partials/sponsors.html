@@ -1,0 +1,54 @@
+{# Every place a sponsor shows (`sponsors.places()`): under a heading, the band on the home page, the docs and the footer.
+   A taken place shows the sponsor's logo. An open one carries its tier's name ("Gold sponsor 2") at the size a logo
+   takes there and leads to the tiers on /buckme, so visitors see where each tier shows. #}
+
+{% macro place(item, size, colour=false) -%}
+	{%- if item.sponsor -%}
+		<a class="place place--{{ size }}{{ ' place--colour' if colour }}" href="{{ item.sponsor.url }}" target="_blank" rel="sponsored noopener"><img src="{{ item.sponsor.logo if colour else item.sponsor.logo_mono }}" alt="{{ item.sponsor.name }}" loading="lazy" /></a>
+	{%- else -%}
+		<a class="place place--open place--{{ size }}" href="/buckme#tiers" aria-label="{{ item.label }}: open place, see the tiers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 21 7v10l-9 5-9-5V7zm0 5.2L7.5 9.7v4.6L12 16.8l4.5-2.5V9.7z"/></svg><span>{{ item.label }}</span></a>
+	{%- endif -%}
+{%- endmacro %}
+
+{% macro title_line(places) %}
+	<p class="supported-by">
+		<span class="quiet">Supported by</span>
+		{{ place(places.title[0], "under") }}
+		<span class="sponsor-tag mono">Sponsor</span>
+	</p>
+{% endmacro %}
+
+{% macro band(places) %}
+<section class="sponsor-band" id="sponsors" aria-labelledby="sponsors-title">
+	<h2 class="sponsor-band-title" id="sponsors-title">Supported by <span class="sponsor-tag mono">Sponsors</span></h2>
+	<ul class="sponsor-band-logos">
+		<li>{{ place(places.title[0], "band-title") }}</li>
+		{% for item in places.gold %}<li>{{ place(item, "band") }}</li>{% endfor %}
+	</ul>
+</section>
+{% endmacro %}
+
+{% macro docs_section(places) %}
+<section class="section" id="sponsors">
+	<div class="section-aside">
+		<h2 class="section-title">Sponsors</h2>
+		<p>They help keep the API free. None of them changes an answer it gives.</p>
+	</div>
+	<div>
+		<ul class="sponsor-grid">
+			<li>{{ place(places.title[0], "docs-title") }}</li>
+			{% for item in places.gold + places.silver %}<li>{{ place(item, "docs") }}</li>{% endfor %}
+		</ul>
+		<p class="sponsor-grid-more"><a class="link" href="/buckme#sponsors">See all sponsors</a></p>
+	</div>
+</section>
+{% endmacro %}
+
+{% macro footer_row(places) %}
+		<section class="footer-sponsors" aria-labelledby="footer-sponsors-title">
+			<h2 id="footer-sponsors-title">Sponsors</h2>
+			<ul>
+				{% for item in places.title + places.gold + places.silver %}<li>{{ place(item, "footer") }}</li>{% endfor %}
+			</ul>
+		</section>
+{% endmacro %}

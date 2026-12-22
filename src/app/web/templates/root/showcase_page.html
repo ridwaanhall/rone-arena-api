@@ -68,6 +68,22 @@
 </header>
 {% for product in products if product.own %}{{ project(product) }}{% endfor %}
 
+{# An App partner's project gets the badge in its own entry; until the first one joins, a sample shows where. #}
+{% if not products | selectattr("partner") | list %}
+<header class="group-head" id="app-partners">
+	<h2>App partners</h2>
+	<p>Projects that sponsor Rone Arena carry this badge. This place is open.</p>
+</header>
+<section class="section" id="app-partner-1">
+	<div class="section-aside">
+		<h3 class="section-title">App partner 1</h3>
+		<span class="mono sponsor-host">yourapp.example</span>
+		<p class="partner-badge"><a href="/buckme#tiers" class="badge-link" aria-label="Built with Rone Arena: the badge an App partner gets, see the tiers">{% include "partials/built_with.html" %}</a> <span class="sponsor-tag mono">App partner</span></p>
+	</div>
+	<p class="measure">Your project's pages and the endpoints behind them are listed here, as for every project, with the badge beside its name. App partner is ${{ partner_tier.monthly }} a month. <a class="link" href="/buckme#tiers">See the tiers</a></p>
+</section>
+{% endif %}
+
 <header class="group-head" id="community">
 	<h2>Made by the community</h2>
 	<p>Listed for free because they use the API. A listing is not a sponsorship, an endorsement or a permission.</p>

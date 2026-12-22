@@ -189,6 +189,7 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "esports_data_source": ESPORTS_DATA_SOURCE,
         "service_status": SERVICE_STATUS_KEY,
         "donation": donation(),
+        "sponsor_places": sponsors.places(),
         "leagues": LEAGUES,
         "endpoint_total": sum(len(get_group_operations(request.app, group)) for group in WEB_GROUPS),
         "api_version": PROJECT_VERSION,
@@ -307,7 +308,6 @@ def landing_page(request: Request) -> HTMLResponse:
             keywords="rone arena, mobile legends data, api docs, esports standings, analytics api",
             products=[product for product in _showcase_products(_operations_by_group(request.app)) if product["own"]],
             language_total=len(LanguageEnum),
-            home_sponsors=sponsors.home(),
         )
     if IS_MAINTENANCE:
         return _page(
@@ -524,7 +524,6 @@ def support_page(request: Request) -> HTMLResponse:
         wall=wall,
         has_sponsors=any(tier["sponsors"] for tier in wall),
         tiers=list(reversed(wall)),
-        places_elsewhere=sponsors.PLACES_ELSEWHERE,
         both_sites=sponsors.BOTH_SITES,
         rupiah_note=sponsors.RUPIAH_NOTE,
         jisdor_url=sponsors.JISDOR_URL,
