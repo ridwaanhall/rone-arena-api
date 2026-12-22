@@ -14,7 +14,7 @@ import re
 import time
 from typing import Any
 
-from app.core.http import _get_client
+from app.core.http import request_plain_json
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
 from app.core.support import REPOSITORY_URL
 
@@ -83,14 +83,12 @@ def _parse_release(release: dict[str, Any]) -> tuple[str, dict[str, Any]] | None
 
 
 def fetch_github() -> list[dict[str, Any]]:
-    """The raw release list, over the shared client (which imports httpx on first use)."""
-    response = _get_client().get(
-        RELEASES_API,
+    """The raw release list."""
+    data = request_plain_json(
+        url=RELEASES_API,
         headers={"Accept": "application/vnd.github+json", "User-Agent": "rone-arena-api"},
         timeout=_TIMEOUT_SECONDS,
     )
-    response.raise_for_status()
-    data = response.json()
     return data if isinstance(data, list) else []
 
 
