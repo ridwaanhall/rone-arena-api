@@ -117,8 +117,8 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   randomness or network at import, e.g. the httpx client is created on first use). The snapshot has a memory cap:
   over it, the production deploy fails with error 10021 "Python startup exceeded memory limits" (preview uploads do
   not run this check, so a green PR preview proves nothing). 1.7.0 crossed it and 1.7.2 hit it again at the same size,
-  so the limit sits right there: httpx (1.7 MB, `core/http.py`) and cryptography (0.8 MB, `CryptoManager`) are now
-  imported on first use, and bs4 (2.5 MB) is gone: imported on first use it ran fresh Worker copies out of resources
+  so the limit sits right there: httpx (1.7 MB) and cryptography (0.8 MB) are
+  never imported at startup (nor later on the Worker: next bullet), and bs4 (2.5 MB) is gone: imported on first use it ran fresh Worker copies out of resources
   (error 1102), so since 1.7.6 every scraper is regex-only and `beautifulsoup4` is no longer a dependency. The snapshot also holds what `warm()` builds
   (`app/web/warm.py`: the OpenAPI schema, about 3.6 MB live, the endpoint catalogs and the compiled templates), so
   more endpoints or longer OpenAPI descriptions cost snapshot memory too. Keep request-only libraries out of module
@@ -126,6 +126,12 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   `warm(app)` with `click`, `rich` and `pygments` blocked in `sys.modules` (the Worker has no httpx CLI extras); sync routes
   run inline (the runtime SDK patches anyio's threadpool); web pages are cached per isolate
   (`app/web/page_cache.py`) to stay inside the per-request CPU budget.
+- **CPU of a fresh Worker copy** (error 1102, outcome `exceededCpu`): a copy has about 2 s of CPU for all it does, plus about 10 ms per
+  request, and when it is spent even a 15 ms request dies. The Worker has no compiled Python files, so a module imported during a
+  request is compiled there: httpx 0.3 s, cryptography 0.16 s and anyio's asyncio backend 0.12 s were most of the first request of
+  every copy. So the Worker never loads them (Dec 2026): requests go through its own `fetch` (`_worker_fetch` in
+  `core/http.py`), route tokens are read with WebCrypto (`_worker_decrypt` in `core/security.py`), and no dependency uses `yield`
+  (`tests/test_worker_cpu.py`). Both libraries still run everywhere else. Send upstream calls through `core/http.py` only.
 - FastAPI Cloud hosts `arena.fastapicloud.dev` (`ALTERNATIVE_ENDPOINT_URL`, the site's "Primary" host). It is
   connected to the GitHub repo, so every push to `main` deploys it too, alongside the Worker; `fastapi deploy` is
   only for a manual deploy. `.fastapicloudignore` keeps Worker build files out of it.
@@ -169,7 +175,9 @@ LIVE_UPSTREAM=1 pytest tests/test_live_upstream.py
 
 ## Notable Implementation Details
 
-1. **Sync-Yield ContextVar Bug (Fixed)**: FastAPI sync-yield dependencies don't reset ContextVar across thread contexts; use async-yield instead
+1. **ContextVar dependencies**: set a ContextVar in a plain `async def` dependency (`bind_client_ip`), which needs no reset: each request
+   has its own context. A sync one runs in a thread and does not reach the route; a `yield` one loads anyio's asyncio backend (see "CPU of a
+   fresh Worker copy")
 2. **Enum String Rendering**: `str(MyStrEnum.MEMBER)` returns `MyStrEnum.MEMBER`, not the value; use `.value` or normalize with property
 3. **Jinja2 TemplateResponse Order**: Requires `(request, name, context)` order; using old order triggers TypeError
 4. **Upstream Auth Returns HTTP 200 with Errors**: Always validate `code` field in response, not just HTTP status
@@ -274,10 +282,10 @@ Four leagues today: Indonesia (`id`), the Philippines (`ph`), Malaysia (`my`) an
    hosts and drop presigned or credentialed URLs. Images or links on the league's own domain must not reach an answer:
    Cambodia's logos are served by `/api/esports/kh/images/{name}` (`cambodia.get_image`) for that reason.
 3. **CPU budget on the Worker (error 1102, about 2 s of CPU)**: the budget belongs to a Worker copy, not to a request:
-   its own start (importing httpx and cryptography) and every request it serves draw on it, so a request on a nearly
+   its own start and every request it serves draw on it, so a request on a nearly
    spent copy dies within milliseconds. The outcome is `exceededCpu`, not memory. Read a big page with `fetch_text`
-   (`request_text` in `core/http.py`): the Worker's own `fetch`, whole body in one step, no httpx. httpx's Workers
-   transport suspends Python for every 4 KB, which cost more than parsing the 2.4 MB Indonesian schedule. Parse only the
+   (`request_text` in `core/http.py`), or `fetch_page` where cookies are needed: both take the whole body in one step on the Worker. httpx's Workers
+   transport suspended Python for every 4 KB, which cost more than parsing the 2.4 MB Indonesian schedule. Parse only the
    part an answer shows (`Season` and `_Statistics` in `indonesia.py`, `cached_property` per part). Never add a DOM parser (bs4 was removed in 1.7.6: its
    first-use import pushed fresh Worker copies into 1102). Never build a tree; slice with `balanced_div`/`div_block` and read with targeted regexes (allow `\s+`
    between attributes). Parse once per fetch, cache the result 300 s (`ttl_cache(CACHE_SECONDS)`), and let one fetch

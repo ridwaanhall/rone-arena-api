@@ -23,6 +23,8 @@ from app.schemas.esports import (
 if TYPE_CHECKING:
     import httpx
 
+    from app.core.http import WorkerResponse
+
 # The pages are read with regexes only, never a DOM parser: bs4 at startup pushed the Worker's snapshot over its
 # memory limit (error 10021), and imported on first use it ran a fresh Worker copy out of resources (error 1102,
 # 1.7.5). Keep heavy, request-only libraries out of module scope.
@@ -104,7 +106,7 @@ def kda_ratio(kills: int, deaths: int, assists: int) -> float:
     return round((kills + assists) / max(deaths, 1), 2)
 
 
-def fetch_page(base_url: str, path: str) -> httpx.Response:
+def fetch_page(base_url: str, path: str) -> httpx.Response | WorkerResponse:
     return request_page(
         method="GET",
         url=f"{base_url}{path}",
@@ -113,7 +115,7 @@ def fetch_page(base_url: str, path: str) -> httpx.Response:
 
 
 def fetch_text(base_url: str, path: str) -> str:
-    """A page's markup alone, read the cheap way on the Worker (``request_text``)."""
+    """A page's markup alone (``request_text``)."""
     return request_text(url=f"{base_url}{path}", headers=UpstreamHeaderBuilder.get_esports_header(base_url))
 
 

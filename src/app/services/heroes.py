@@ -56,7 +56,7 @@ def get_hero_index(lang: str) -> HeroIndex:
         10000,
         1,
         sorts=[sort_by("hero_id", "desc")],
-        fields=["hero_id", "hero.data.head", "hero.data.name", "hero.data.smallmap"],
+        fields=["hero_id", "hero.data.name"],
     )
     response = fetch_hero_post(HERO_LIST, payload, lang)
     data = response.get("data") if isinstance(response, dict) else None

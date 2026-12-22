@@ -1,6 +1,7 @@
 """Rewrite image URLs so they are served through the wsrv.nl image proxy."""
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any
 from urllib.parse import quote, urlsplit
 
@@ -23,6 +24,12 @@ def wsrv_url(url: str, *, image: bool = False) -> str:
     """
     if not USE_WSRV or not url.startswith(("http://", "https://")):
         return url
+    return _proxied(url, image)
+
+
+# The same few hundred hero portraits come back in every hero answer, several times in the longer ones.
+@lru_cache(maxsize=512)
+def _proxied(url: str, image: bool) -> str:
     try:
         parts = urlsplit(url)
     except ValueError:
