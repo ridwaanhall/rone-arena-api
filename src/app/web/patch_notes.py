@@ -20,6 +20,15 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.16.1",
+        "date": "2026-12-23",
+        "summary": "Clearer ways to support the project in rupiah.",
+        "improved": [
+            "Saweria and Sociabuzz are now for simple support: any amount, whenever you like.",
+            "Want a sponsor tier in rupiah? Email us first and we will arrange it.",
+        ],
+    },
+    {
         "version": "1.16.0",
         "date": "2026-12-23",
         "summary": "An easier first visit, and one clear way to ask for permission.",

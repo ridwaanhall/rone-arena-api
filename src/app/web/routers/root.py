@@ -526,7 +526,7 @@ def support_page(request: Request) -> HTMLResponse:
         has_sponsors=any(tier["sponsors"] for tier in wall),
         tiers=list(reversed(wall)),
         both_sites=sponsors.BOTH_SITES,
-        rupiah_note=sponsors.RUPIAH_NOTE,
+        rupiah_simple=sponsors.RUPIAH_SIMPLE,
         jisdor_url=sponsors.JISDOR_URL,
         rules=sponsors.RULES,
         sponsor_email=sponsors.EMAIL,

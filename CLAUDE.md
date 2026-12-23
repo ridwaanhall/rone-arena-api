@@ -62,7 +62,7 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   a visitor sees where each tier shows; outside `/buckme`, pointing at one shows its price and perk (`.place-tip`, one per tier in the footer, placed by `arena.js`). Those names never reach llms.txt, a page twin or an API answer.
 - **Support data is shared with Arena Academy**: the sponsor links live only in `core/support.py` (Buy Me a Coffee's
   membership page first: the only place that sells the tiers in dollars, since it can limit places; GitHub Sponsors takes simple
-  support, once or $10 a month; Saweria and Sociabuzz in rupiah; PayPal and crypto wallets were removed, and `wallets` stays an
+  support, once or $10 a month; Saweria and Sociabuzz take simple support in rupiah, never a tier: their terms rule out commercial payments, so a rupiah tier is agreed by email; PayPal and crypto wallets were removed, and `wallets` stays an
   empty list for older readers). `GET /api/buckme` (`api_support`, hidden from the schema, open in maintenance, public 300 s
   cache; the old `/api/support` 308-redirects to it, as `/support` 301s to the `/buckme` page) serves them with the goal, the
   tiers and the current sponsors; Arena Academy's `/buckme` page and its `.md` twin read it and keep no copy.

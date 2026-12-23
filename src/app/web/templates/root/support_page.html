@@ -132,16 +132,17 @@
 
 <section class="section" id="rupiah">
 	<div class="section-aside">
-		<h2 class="section-title">Pay in rupiah</h2>
+		<h2 class="section-title">Support in rupiah</h2>
 		<p>For Indonesia, with QRIS and e&#8209;wallets.</p>
 	</div>
 	<div>
-		<p class="measure">Multiply the price by Bank Indonesia's <a class="link ext" href="{{ jisdor_url }}" target="_blank" rel="noreferrer noopener">JISDOR rate</a> on the day you pay, rounded up to Rp 1.000. One payment covers one month.</p>
+		<p class="measure">{{ rupiah_simple }}</p>
 		<div class="actions">
 			{% for name, href in rupiah_links %}
 				<a class="button button--line" href="{{ href }}" target="_blank" rel="noreferrer noopener">{{ name }}</a>
 			{% endfor %}
 		</div>
+		<p class="measure quiet tier-note">To pay for a tier in rupiah, email <a class="link" href="mailto:{{ sponsor_email }}">{{ sponsor_email }}</a> before you pay. The price follows Bank Indonesia's <a class="link ext" href="{{ jisdor_url }}" target="_blank" rel="noreferrer noopener">JISDOR rate</a> on the day you pay, rounded up to Rp 1.000.</p>
 	</div>
 </section>
 

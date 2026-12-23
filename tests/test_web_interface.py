@@ -657,6 +657,11 @@ def test_support_page_lists_every_link_and_tier() -> None:
     # Crypto wallets and PayPal are gone.
     assert "data-wallets" not in page.text and "Copy address" not in page.text and "paypal" not in page.text.lower()
     assert "JISDOR" in page.text and "One price covers both sites" in page.text
+    # Saweria and Sociabuzz rule out commercial payments, so no page may offer a tier through them.
+    twin = client.get("/buckme.md").text
+    for text in (page.text, twin, client.get("/api/buckme").json()["data"]["rupiah"]["note"]):
+        assert "simple support: any amount, whenever you like, without a tier" in text and "One payment covers one month" not in text
+        assert "tier in rupiah, email" in text
     assert "/buckme</loc>" in client.get("/sitemap.xml").text
 
 
