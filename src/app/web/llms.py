@@ -171,7 +171,7 @@ def llms_txt(app: FastAPI) -> str:
         f"- [What's new]({_md_url('/whats-new')}): what changed in each release, in plain words",
         f"- [Showcase]({_md_url('/showcase')}): projects built on the API and the endpoints each page calls",
         f"- [Permissions]({_md_url('/permissions')}): every written permission to use the API commercially (also {absolute_url('/permissions.json')})",
-        f"- [Support]({_md_url('/buckme')}): sponsor tiers and how to pay, in US dollars or rupiah",
+        f"- [Support]({_md_url('/buckme')}): sponsor tiers in US dollars, and simple support in US dollars or rupiah",
         f"- [Esports]({_md_url('/esports')}): league standings and matches",
         f"- [Standings simulator]({_md_url('/esports/simulator')}): change match results and re-rank a pro league table, or a custom league",
     ]
@@ -565,7 +565,7 @@ def support_markdown(include_sponsors: bool = True) -> str:
         lines += ["", "## Sponsors", ""]
         current = [(tier, sponsor) for tier in sponsors.wall() for sponsor in tier["sponsors"]]
         lines += [f"- {sponsor['name']} ({tier['name']})" for tier, sponsor in current] or ["No sponsors yet: every place is open."]
-    lines += ["", "## Pay in rupiah", "", f"{sponsors.RUPIAH_NOTE} JISDOR rate: {sponsors.JISDOR_URL}", ""]
+    lines += ["", "## Support in rupiah", "", f"{sponsors.RUPIAH_NOTE} JISDOR rate: {sponsors.JISDOR_URL}", ""]
     lines += [f"- [{name}]({href})" for name, href in support.rupiah_links()]
     lines += ["", "## Good to know", "", *[f"- **{head}** {text}" for head, text in sponsors.RULES]]
     lines += ["", f"The same goal, links and tiers as JSON: {API_URL}buckme"]

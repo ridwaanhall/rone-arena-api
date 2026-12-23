@@ -11,8 +11,8 @@ from __future__ import annotations
 REPOSITORY_URL = "https://github.com/ridwaanhall/rone-arena-api"
 
 # Where to sponsor. In US dollars the tiers are sold on Buy Me a Coffee only (it can limit places), so its membership
-# page comes first and is the main button; GitHub Sponsors takes simple support. Saweria and Sociabuzz take rupiah, at the
-# JISDOR rate of the payment day (sponsors.RUPIAH_NOTE). The page gives each pair its own place.
+# page comes first and is the main button; GitHub Sponsors takes simple support. Saweria and Sociabuzz take simple
+# support in rupiah, never a tier: their terms rule out commercial payments (sponsors.RUPIAH_NOTE). Each pair has its own place.
 LINKS: list[tuple[str, str]] = [
     ("Buy Me a Coffee", "https://buymeacoffee.com/ridwaanhall/membership"),
     ("GitHub Sponsors", "https://github.com/sponsors/ridwaanhall"),

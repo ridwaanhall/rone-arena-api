@@ -48,7 +48,12 @@ NAME_IS_ENOUGH = {"app-partner", "backer", "supporter"}
 
 BOTH_SITES = "One price covers both sites: Rone Arena API and Arena Academy."
 EMAIL = "hello@rone.dev"
-RUPIAH_NOTE = "Multiply the price by Bank Indonesia's JISDOR rate on the day you pay, rounded up to Rp 1.000. One payment covers one month."
+# Saweria's terms rule out commercial use and anything in return, and a Sociabuzz payer declares that the payment is not
+# commercial, so neither may sell a tier. A rupiah tier is agreed by email.
+RUPIAH_SIMPLE = "Saweria and Sociabuzz are for simple support: any amount, whenever you like, without a tier."
+RUPIAH_TIER = f"To pay for a tier in rupiah, email {EMAIL} before you pay."
+RUPIAH_PRICE = "The price follows Bank Indonesia's JISDOR rate on the day you pay, rounded up to Rp 1.000."
+RUPIAH_NOTE = f"{RUPIAH_SIMPLE} {RUPIAH_TIER} {RUPIAH_PRICE}"
 JISDOR_URL = "https://www.bi.go.id/id/statistik/informasi-kurs/jisdor/default.aspx"
 RULES: list[tuple[str, str]] = [
     ("Logo tiers: email first.", f"Write to {EMAIL} before you pay. We answer within 3 business days."),
