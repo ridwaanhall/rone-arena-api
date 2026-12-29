@@ -224,7 +224,7 @@ PERMISSIONS: list[dict[str, Any]] = [
     },
     {
         "ref": "P-2026-005",
-        "status": "Pending",
+        "status": "Active",
         "project": "Draft Master",
         "url": None,
         "holder": "Draft Master",
@@ -233,16 +233,13 @@ PERMISSIONS: list[dict[str, Any]] = [
         "country": "Russia",
         "scope": "A private pilot of an Android app that suggests hero picks, bans and builds during the draft, with optional subscriptions planned.",
         "assigned_user_agent": "DraftMaster/1.0 (Android; P-2026-005)",
-        "user_agent": None,
-        "seen": None,
+        "user_agent": "DraftMaster/1.0 (Android; P-2026-005)",
+        "seen": "2026-12",
         "switch_by": None,
         "granted": "2026-12-22",
         "ends": ENDS_UNTIL_PLANS,
         "conditions": ["C1", "C2", "C3", "C4", "C5"],
-        "extra": [
-            "Gets its data from the API: none is shipped inside the app.",
-            "The 30 days for its User-Agent to be seen start when the pilot does.",
-        ],
+        "extra": ["Gets its data from the API: none is shipped inside the app."],
     },
 ]
 
