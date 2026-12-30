@@ -38,3 +38,23 @@ def _empty_upstream_cache():
     upstream_cache.clear()
     yield
     upstream_cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _no_paused_hosts():
+    """No test inherits another's block on the game's server."""
+    from app.core import http
+
+    http.clear_blocks()
+    yield
+    http.clear_blocks()
+
+
+@pytest.fixture(autouse=True)
+def _empty_account_cache():
+    """No test is answered with another's player data."""
+    from app.core.account_cache import account_cache
+
+    account_cache.clear()
+    yield
+    account_cache.clear()
