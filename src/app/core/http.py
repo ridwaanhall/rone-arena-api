@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 # Running as a Cloudflare Python Worker (Pyodide).
 ON_WORKER = sys.platform == "emscripten"
 _TIMEOUT_SECONDS = 30.0
-# How long a host that answered "too many requests" is left alone.
+# How long a host that showed its firewall block page is left alone.
 BLOCK_PAUSE_SECONDS = 60
 # Host -> when it may be called again. Per process: each Worker copy has its own.
 _paused_until: dict[str, float] = {}
@@ -299,7 +299,7 @@ def _fetch(method: str, url: str, headers: dict[str, str], **kwargs: Any) -> htt
     if blocked(response):
         # One retry: on Workers the next request often leaves from another address.
         response = attempt(method, url, headers, **kwargs)
-    if blocked(response) or response.status_code == 429:
+    if blocked(response):
         _paused_until[host] = monotonic() + BLOCK_PAUSE_SECONDS
     _check_status(response.status_code, waf_block=blocked(response))
     return response

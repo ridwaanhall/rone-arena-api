@@ -237,15 +237,16 @@ def test_a_blocked_host_is_not_called_again_for_a_minute(monkeypatch) -> None:
     assert len(calls) == 4
 
 
-def test_a_plain_429_also_pauses_the_host(monkeypatch) -> None:
-    client, calls = _client_answering(httpx.Response(429, json={}))
+def test_a_plain_429_reaches_only_the_caller_who_got_it(monkeypatch) -> None:
+    # It may be about one account (too many sign-in codes), so it must not stop everyone else's requests.
+    client, calls = _client_answering(httpx.Response(429, json={}), httpx.Response(200, json={"code": 0}))
     monkeypatch.setattr(upstream, "_get_client", lambda: client)
 
-    for _ in range(3):
-        with pytest.raises(AppError) as caught:
-            upstream.request_json(method="GET", url="https://upstream.test/x", headers={})
-        assert caught.value.status_code == 429
-    assert len(calls) == 1
+    with pytest.raises(AppError) as caught:
+        upstream.request_json(method="GET", url="https://upstream.test/x", headers={})
+    assert caught.value.status_code == 429
+    assert upstream.request_json(method="GET", url="https://upstream.test/x", headers={}) == {"code": 0}
+    assert len(calls) == 2
 
 
 def test_a_block_on_one_host_leaves_the_others_open(monkeypatch) -> None:
