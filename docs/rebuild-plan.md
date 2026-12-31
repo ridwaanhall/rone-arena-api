@@ -28,7 +28,7 @@ schedule -> collector -> store (R2) -> API -> visitors
 **Public Worker** (`edge/`, JavaScript, `arena.rone.dev`). Checks the caller's key, sends stored answers from R2, and runs
 the collector. It parses no pages, so it stays inside the free plan's 10 ms of CPU.
 
-**Collector** (inside that Worker, every minute). Picks at most 5 paths that are due and asks the app for them, one after
+**Collector** (inside that Worker, every minute). Picks at most 3 paths that are due and asks the app for them, one after
 another. Schedules and standings are due every 10 minutes, statistics every 2 hours, teams every day, a finished match every 2 weeks.
 - When a source refuses, it leaves that source alone: 1 hour, then twice as long each time, up to a day.
 - It never changes address, uses a proxy or hides who is calling. If a source keeps refusing, that data stays old.
@@ -40,8 +40,10 @@ Data that was never collected answers 503 `DATA_NOT_COLLECTED`, never an empty l
 **App** (this Python project, FastAPI Cloud). Reads and cleans the league pages for the collector, and draws the website and
 docs, which the Worker passes on.
 
-**Keys** (D1). Each app sends its own key in `X-API-Key`. Only a hash of it is stored. A key has its own daily limit and can
-be switched off without touching other apps.
+**Keys** (D1). Each app sends its own key in `X-API-Key`. Only a hash of it is stored. An app has its own daily
+allowance and up to two keys, and can be paused without touching other apps.
+
+**Admin** (`edge/admin/`, its own Worker behind Cloudflare Access). Apps, keys, allowances, the day's use and the switches.
 
 One exception to the rule: the standings simulator is worked out by the app, which reads the league's schedule at most
 once every 5 minutes, however many people use it.
@@ -89,12 +91,13 @@ written a day in D1. So:
    `npx wrangler r2 bucket create rone-arena-answers`, `npx wrangler d1 migrations apply rone-arena --remote`, `npm run deploy`).
    It starts on its `workers.dev` address. No secret is needed.
 2. Wait about 3 hours while the collector fills the store, then compare it with the app.
-3. Make the first keys.
+3. Put the admin online: `npm run deploy:admin` in `edge/`, the secret `ADMIN_EMAILS`, and a Cloudflare Access policy for the same
+   addresses. Without either it opens for nobody. Make the first keys there.
 4. Add a firewall rule for `arena.rone.dev` that blocks game-data paths, which have no data yet, and be ready to do
    the same for all data calls without a key.
 5. Add `arena.rone.dev` to `edge/wrangler.jsonc` and deploy. Watch the errors for 30 minutes.
 6. Merge, so the terms and the docs name the keys.
-7. From 1 February 2027: `npm run keys -- require-key`. The terms ask for 30 days' notice before a key is required.
+7. From 1 February 2027 a key is required by itself (the last day of `no-key` in `apps`); the admin's Switches page can move it. The terms ask for 30 days' notice before a key is required.
 8. When apps have moved: set `ORIGIN_KEY` on both sides, so the app no longer answers visitors directly.
 
 ## Decided on 31 December

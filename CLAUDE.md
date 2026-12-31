@@ -17,14 +17,22 @@ The owner deleted the Python Worker, its domain, secrets and R2 bucket to start 
 below about "the Worker", Workers Builds, Workers Cache, the snapshot and `src/worker.py`/`wrangler.jsonc`/`pylock.toml` at the
 root describes that old Worker: its files are still here, unused, until they are cleaned up. Do not deploy them.
 
-- **`edge/`** is the new public Worker (plain JavaScript, own `wrangler.jsonc`, `npm test`): `keys.js` (API keys, D1), `answers.js`
-  (stored answers, R2), `collector.js` (every minute, 5 paths at most), `index.js` (routing). A visitor's request never makes
+- **`edge/`** is the new public Worker (plain JavaScript, own `wrangler.jsonc`, `npm test`): `apps.js` (the rules for apps, keys and the day), `keys.js` (the gate, D1), `switches.js`, `answers.js`
+  (stored answers, R2), `collector.js` (every minute, 3 paths at most), `index.js` (routing). A visitor's request never makes
   it fetch league or game data; pages, docs, the calculators and the simulator are passed on to this app (`ORIGIN`, FastAPI Cloud).
 - **The collector asks this app** for the same `/api/esports/...` paths and keeps the bytes, so parsers stay here in Python. A new
   league endpoint must be added to `fixedJobs` or `linksIn` in `collector.js`, or it answers 503 `DATA_NOT_COLLECTED`.
-  It measured 1 to 5 ms of CPU a run; the free plan allows 10, so measure again before raising `JOBS_A_RUN`.
-- **Keys**: `npm run keys -- create "App" 1000` in `edge/` (also `limit`, `off`, `on`, `list`, `require-key`). Only the hash is stored. The
-  rows `website` and `no-key` are the callers without a key; `require-key` switches `no-key` off (terms: 1 February 2027).
+  5 paths a run measured 8 to 17 ms of CPU; the free plan allows 10, so measure again before raising `JOBS_A_RUN`.
+- **Admin** (`edge/admin/`, its own Worker `rone-arena-admin` on the same D1; `npm run admin` to try it): apps, their keys (two at most,
+  only the hash is stored), allowances, the day's use and the switches. Plain HTML forms, everything escaped by `html` in `html.js`;
+  every removal or stop asks first. Two locks: Cloudflare Access, and the secret `ADMIN_EMAILS` checked against `ctx.access`. It must
+  have no static assets (they hide `ctx.access`), and who may sign in is never written in this repository.
+- **The day** is Cloudflare's 100,000 requests from 00:00 UTC, split over the rows of `apps`: four of our own (`own = 1`: `website`, `no-key`,
+  `pages`, `refused`) and the apps. The admin never gives more than is free. `no-key` ends on 31 January 2027 (`ends_on`; the terms say a key
+  is required from 1 February). Use is written one call in five, so counts are a few percent off.
+- **Switches** (`switches` table, read once a minute): `maintenance` (with an optional time it is expected back), `high-traffic` (only callers without
+  a key are refused) and `game-server` (player endpoints; also needs `ORIGIN_KEY`, since the app trusts the Worker's header only next to it).
+  On the public address these replace `IS_MAINTENANCE`, `IS_HIGH_TRAFFIC` and `USE_GAME_SERVER`, which still work for this app alone.
 - **`ORIGIN_KEY`** (this app and the Worker): once set, this app refuses data calls that do not come from the Worker
   (`core/origin_lock.py`) and the site's scripts call `arena.rone.dev`. Set it only after apps have moved.
 - `docs/rebuild-plan.md` has the order of work, the switch-over steps and what still waits for the game's server.
@@ -60,6 +68,8 @@ root describes that old Worker: its files are still here, unused, until they are
   `.ico` is never proxied (wsrv cannot serve it), and wsrv rasterises SVGs.
   Link-preview images (`og:image`, `twitter:image`: the default card and blog covers) are the exception: they go through
   `share_image_url` in `web/routers/root.py` and are served straight from the site; the same images shown on a page stay proxied.
+- **No secrets in this public repository**: `tests/test_no_secrets.py` fails on keys, tokens and private email addresses. `SECRET_KEY` was
+  committed in December 2024 and stays in the history, so it must be replaced: `uv run python scripts/new_secret_key.py` (see its docstring).
 - **Version**: `PROJECT_VERSION` is hardcoded in `src/app/core/config.py` (not read from the
   environment). Bump it there and in `pyproject.toml` together for each release (the `bump-version` skill does this).
 - **API URL**: `API_URL` in `config.py` is derived, not read from the environment:

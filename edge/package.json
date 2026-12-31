@@ -6,7 +6,8 @@
     "test": "node --test --disable-warning=ExperimentalWarning",
     "dev": "wrangler dev --test-scheduled",
     "deploy": "wrangler deploy",
-    "keys": "node scripts/keys.mjs"
+    "admin": "wrangler dev -c admin/wrangler.jsonc --persist-to .wrangler/state",
+    "deploy:admin": "wrangler deploy -c admin/wrangler.jsonc"
   },
   "devDependencies": {
     "wrangler": "4.177.0"

@@ -20,13 +20,18 @@ _DATA_PREFIXES = (
 )
 
 
+def from_worker(scope: Scope) -> bool:
+    """The call carries the key that only the public Worker has."""
+    sent = next((value for name, value in scope["headers"] if name.lower() == HEADER.encode()), b"")
+    return bool(config.ORIGIN_KEY) and hmac.compare_digest(sent, config.ORIGIN_KEY.encode())
+
+
 def _allowed(scope: Scope) -> bool:
     if scope["type"] != "http" or not config.ORIGIN_KEY or not scope["path"].startswith(_DATA_PREFIXES):
         return True
     if scope["method"] == "OPTIONS":
         return True
-    sent = next((value for name, value in scope["headers"] if name.lower() == HEADER.encode()), b"")
-    return hmac.compare_digest(sent, config.ORIGIN_KEY.encode())
+    return from_worker(scope)
 
 
 class OriginLock:

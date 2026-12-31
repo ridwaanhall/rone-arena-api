@@ -11,8 +11,9 @@ export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// A run may use 10 ms of CPU on Cloudflare's free plan: 20 jobs took about that, so 5 leaves room. It runs every minute.
-const JOBS_A_RUN = 5;
+// A run may use 10 ms of CPU on Cloudflare's free plan: 5 jobs took 8 to 17 ms, so 3. About 1.8 a minute are due once
+// everything is stored, so fewer than 2 would never catch up.
+const JOBS_A_RUN = 3;
 const RUN_MS = 40_000;
 // A picked job is not due again for this long, so a slow run and the next one never fetch the same path.
 const CLAIM_MS = 3 * MINUTE;
@@ -77,16 +78,13 @@ function linksIn(path, data, text) {
 	return found;
 }
 
-/** Add new paths. A match that has just ended is due again now, for its final figures. */
+/** Add new paths. A match that has just ended is due again now, for its final figures. The database compares, not this code. */
 async function addJobs(env, jobs) {
 	const unique = [...new Map(jobs.map((item) => [item.path, item])).values()];
 	if (!unique.length) return;
-	const known = new Map((await env.DB.prepare("SELECT path, every FROM jobs").all()).results.map((row) => [row.path, row.every]));
-	const add = env.DB.prepare(
-		"INSERT INTO jobs (path, source, priority, every) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (path) DO UPDATE SET every = ?4, next_at = 0",
-	);
-	const changed = unique.filter((item) => known.get(item.path) !== item.every);
-	if (changed.length) await env.DB.batch(changed.map((item) => add.bind(item.path, item.source, item.priority, item.every)));
+	await env.DB.prepare(
+		"INSERT INTO jobs (path, source, priority, every) SELECT value ->> 'path', value ->> 'source', value ->> 'priority', value ->> 'every' FROM json_each(?1) WHERE true ON CONFLICT (path) DO UPDATE SET every = excluded.every, next_at = 0 WHERE every <> excluded.every",
+	).bind(JSON.stringify(unique)).run();
 }
 
 const isImage = (path) => path.includes("/images/");

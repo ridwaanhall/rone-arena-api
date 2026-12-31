@@ -1,88 +1,117 @@
 /**
- * Who is calling, and may they still today?
+ * The gate: who is calling, and may they still today? The checks, in order (the firewall's speed limit comes before them):
+ * room left today, a real key, an app that is on, allowance left. The admin page shows the same list.
  *
- * Each app has its own key and daily limit (`api_keys`); only the SHA-256 of a key is stored. Two rows stand for callers
- * without one: `website` (the site's own pages) and `no-key` (apps without a key yet; switched off, a key is required).
- *
- * A key's row is kept in memory for a minute. Use is counted exactly inside one copy of the Worker and written to the
- * database one time in five, five at once: D1's free plan allows 100,000 written rows a day, as many as the requests
- * themselves. So a limit is met within a few percent, not to the request.
+ * An app's row is kept in memory for a minute. Use is counted exactly inside one copy of the Worker and written to the
+ * database one time in five, five at once: D1's free plan allows 100,000 written rows a day and one count writes two. So
+ * a limit is met within a few percent, not to the request.
  */
+import { APPS_STOP_AT, DAY, NO_KEY, NO_KEY_STOPS_AT, REFUSED, WEBSITE, dayOf, hasEnded, hashKey, limitOn, startOf } from "./apps.js";
 import { problem } from "./replies.js";
 
 const KEEP_MS = 60_000;
 const MAX_KEPT = 1000;
 const COUNT_EVERY = 5;
+const KEY_SEEN_MS = 3_600_000;
 const KEY = /^rone_[0-9a-f]{40}$/;
 
 const kept = new Map();
+// Today's use as this copy of the Worker knows it, by app: two keys of one app share it. `total` is everyone's.
+let today = { day: "", used: new Map(), total: 0 };
 
-export const forgetKeys = () => kept.clear();
-
-const hex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-
-export async function hashKey(key) {
-	return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))));
+export function forgetKeys() {
+	kept.clear();
+	today = { day: "", used: new Map(), total: 0 };
 }
 
-export async function createKey() {
-	const key = `rone_${hex(crypto.getRandomValues(new Uint8Array(20)))}`;
-	return { key, hash: await hashKey(key) };
-}
+const COLUMNS = "a.*, COALESCE(u.requests, 0) AS used, (SELECT COALESCE(SUM(requests + refused), 0) FROM usage WHERE day = ?1) AS total";
+const BY_KEY = `SELECT ${COLUMNS}, k.ends_at, k.used_at FROM app_keys k JOIN apps a ON a.id = k.app_id LEFT JOIN usage u ON u.app_id = a.id AND u.day = ?1 WHERE k.key_hash = ?2`;
+const BY_ID = `SELECT ${COLUMNS} FROM apps a LEFT JOIN usage u ON u.app_id = a.id AND u.day = ?1 WHERE a.id = ?2`;
 
-async function lookUp(env, hash, now) {
-	const day = new Date(now).toISOString().slice(0, 10);
-	const known = kept.get(hash);
-	if (known && known.day === day && now - known.readAt < KEEP_MS) return known;
-	const row = await env.DB.prepare(
-		"SELECT k.id, k.daily_limit, k.active, COALESCE(u.requests, 0) AS used FROM api_keys k LEFT JOIN usage u ON u.key_id = k.id AND u.day = ? WHERE k.key_hash = ?",
-	).bind(day, hash).first();
-	// Use counted here may not be written yet, so the higher number wins.
-	const used = known && known.day === day ? Math.max(known.used, row?.used ?? 0) : (row?.used ?? 0);
-	const entry = { day, readAt: now, id: row?.id ?? null, active: Boolean(row?.active), limit: row?.daily_limit ?? 0, used };
+/** `who` is a key's hash or the number of one of our own rows. `null` when there is no such app. */
+async function lookUp(env, ctx, who, day, now) {
+	const known = kept.get(who);
+	if (known && known.day === day && now - known.readAt < KEEP_MS) return known.app;
+	const app = await env.DB.prepare(typeof who === "number" ? BY_ID : BY_KEY).bind(day, who).first();
 	if (kept.size >= MAX_KEPT) kept.clear();
-	kept.set(hash, entry);
-	return entry;
+	kept.set(who, { day, readAt: now, app });
+	if (!app) return null;
+	// Use counted here may not be written yet, so the higher number wins.
+	today.used.set(app.id, Math.max(today.used.get(app.id) ?? 0, app.used));
+	today.total = Math.max(today.total, app.total);
+	if (typeof who === "string" && now - (app.used_at ?? 0) > KEY_SEEN_MS) {
+		ctx.waitUntil(write(env, [env.DB.prepare("UPDATE app_keys SET used_at = ? WHERE key_hash = ?").bind(now, who)]));
+	}
+	return app;
 }
 
-async function count(env, entry) {
+async function write(env, statements) {
 	try {
-		await env.DB.prepare(
-			"INSERT INTO usage (day, key_id, requests) VALUES (?1, ?2, ?3) ON CONFLICT (day, key_id) DO UPDATE SET requests = requests + ?3",
-		).bind(entry.day, entry.id, COUNT_EVERY).run();
+		await env.DB.batch(statements);
 	} catch (error) {
 		console.error(`use not counted: ${error.message}`);
 	}
 }
 
-/** `{ refusal }` when the caller must be turned away, else `{ headers }` to put on the answer. */
-export async function checkCaller(request, env, ctx, now) {
-	const key = request.headers.get("x-api-key");
-	const invalid = () => problem(401, "INVALID_API_KEY", "This API key is not valid or has been switched off.");
-	if (key !== null && !KEY.test(key)) return { refusal: invalid() };
+/** Count one call. `what` is an address or, for a refusal, "!CODE". */
+export function tally(env, ctx, now, app, what, same = false) {
+	const refused = what.startsWith("!");
+	today.total += 1;
+	if (Math.random() * COUNT_EVERY >= 1) return;
+	const day = dayOf(now);
+	ctx.waitUntil(write(env, [
+		env.DB.prepare(
+			"INSERT INTO usage (day, app_id, requests, refused, last_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (day, app_id) DO UPDATE SET requests = requests + ?3, refused = refused + ?4, last_at = ?5",
+		).bind(day, app, refused ? 0 : COUNT_EVERY, refused ? COUNT_EVERY : 0, now),
+		env.DB.prepare(
+			"INSERT INTO calls (day, app_id, hour, what, n, same) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (day, app_id, hour, what) DO UPDATE SET n = n + ?5, same = same + ?6",
+		).bind(day, app, new Date(now).getUTCHours(), what, COUNT_EVERY, same ? COUNT_EVERY : 0),
+	]));
+}
 
+const refuse = (app, status, code, ...rest) => ({ app, code, refusal: problem(status, code, ...rest) });
+
+/** `{ app, code, refusal }` when the caller must be turned away, else `{ app, headers }` with headers for the answer. */
+export async function checkCaller(request, env, ctx, now, keysOnly = false) {
+	const key = request.headers.get("x-api-key");
+	const invalid = (app = REFUSED) => refuse(app, 401, "INVALID_API_KEY", "This API key is not valid or has ended.");
+	if (key !== null && !KEY.test(key)) return invalid();
+
+	const day = dayOf(now);
+	if (today.day !== day) today = { day, used: new Map(), total: 0 };
 	const fromSite = request.headers.get("sec-fetch-site") === "same-origin";
-	let entry;
+	const who = key ? await hashKey(key) : fromSite ? WEBSITE : NO_KEY;
+	let app;
 	try {
-		entry = await lookUp(env, key ? await hashKey(key) : fromSite ? "website" : "no-key", now);
+		app = await lookUp(env, ctx, who, day, now);
 	} catch (error) {
 		// The data is public: a database failure must not take every app down.
 		console.error(`key not checked: ${error.message}`);
-		return { headers: {} };
-	}
-	if (!entry.active) {
-		if (key) return { refusal: invalid() };
-		return { refusal: problem(401, "API_KEY_REQUIRED", "Send your app's API key in the X-API-Key header.", `Keys are free: ${env.PUBLIC_URL}/api`) };
+		return { app: null, headers: {} };
 	}
 
-	const limit = { "x-ratelimit-limit": String(entry.limit) };
-	if (entry.used >= entry.limit) {
-		const midnight = Date.parse(`${entry.day}T00:00:00Z`) + 86_400_000;
-		const headers = { ...limit, "x-ratelimit-remaining": "0", "retry-after": String(Math.max(1, Math.ceil((midnight - now) / 1000))) };
-		const message = key ? "This key has used its requests for today." : "Requests without a key have used their shared limit for today. Send your own key in the X-API-Key header.";
-		return { refusal: problem(429, "DAILY_LIMIT_REACHED", message, "The limit starts again at 00:00 UTC.", headers) };
+	const reset = startOf(day) + DAY;
+	const wait = { "retry-after": String(Math.max(1, Math.ceil((reset - now) / 1000))) };
+	if (who === NO_KEY && keysOnly) {
+		return refuse(app?.id ?? REFUSED, 503, "SERVICE_BUSY", "The service is very busy, so only apps with an API key are answered right now.", `Keys are free: ${env.PUBLIC_URL}/api`, { "retry-after": "600" });
 	}
-	entry.used += 1;
-	if (Math.random() * COUNT_EVERY < 1) ctx.waitUntil(count(env, entry));
-	return { headers: { ...limit, "x-ratelimit-remaining": String(entry.limit - entry.used) } };
+	if (who !== WEBSITE && today.total >= (who === NO_KEY ? NO_KEY_STOPS_AT : APPS_STOP_AT)) {
+		return refuse(app?.id ?? REFUSED, 503, "SERVICE_BUSY", "The whole service is close to its limit for today.", "It opens again at 00:00 UTC.", wait);
+	}
+	if (!app) return invalid();
+	if (hasEnded(app, day) || (app.ends_at && app.ends_at <= now)) {
+		if (key) return invalid(app.id);
+		return refuse(app.id, 401, "API_KEY_REQUIRED", "Send your app's API key in the X-API-Key header.", `Keys are free: ${env.PUBLIC_URL}/api`);
+	}
+	if (app.paused_at) return refuse(app.id, 403, "APP_PAUSED", "This app has been paused by the service.", app.pause_reason || "Write to hello@rone.dev to talk about it.");
+
+	const allowed = limitOn(app, day);
+	const used = today.used.get(app.id);
+	const limit = { "x-ratelimit-limit": String(allowed), "x-ratelimit-reset": new Date(reset).toISOString().replace(".000", "") };
+	if (used >= allowed) {
+		const message = key ? "This app has used its requests for today." : "Requests without a key have used their shared limit for today. Send your own key in the X-API-Key header.";
+		return refuse(app.id, 429, "DAILY_LIMIT_REACHED", message, "The limit starts again at 00:00 UTC.", { ...limit, "x-ratelimit-remaining": "0", ...wait });
+	}
+	today.used.set(app.id, used + 1);
+	return { app: app.id, headers: { ...limit, "x-ratelimit-remaining": String(allowed - used - 1) } };
 }

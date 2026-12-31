@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, cast
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core import config
@@ -14,6 +14,7 @@ from app.core.config import (
 )
 from app.core.exceptions import AppError
 from app.core.http import UpstreamHeaderBuilder
+from app.core.origin_lock import from_worker
 
 
 user_bearer = HTTPBearer(auto_error=False)
@@ -44,9 +45,13 @@ def require_api_available() -> None:
         raise service_unavailable_error()
 
 
-def require_game_server() -> None:
-    """Stop a player endpoint before it calls the game's server, unless ``USE_GAME_SERVER`` is on."""
-    if not config.USE_GAME_SERVER:
+def require_game_server(request: Request) -> None:
+    """Stop a player endpoint before it calls the game's server, unless ``USE_GAME_SERVER`` or the admin's switch is on.
+
+    The public Worker reads the switch and says so in a header, which counts only next to the Worker's own key.
+    """
+    switched_on = request.headers.get("x-rone-game-server") == "on" and from_worker(request.scope)
+    if not config.USE_GAME_SERVER and not switched_on:
         raise AppError(
             status_code=503,
             code="USER_ENDPOINT_NOT_AVAILABLE",

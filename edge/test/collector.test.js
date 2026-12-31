@@ -38,7 +38,7 @@ test("a run fetches a small number of answers, one after another, and stores the
 	let open = 0;
 	answers = () => { assert.equal(open, 0); return { teams: [1] }; };
 	const report = await collect(env, START);
-	assert.ok(asked.length > 0 && asked.length <= 5);
+	assert.ok(asked.length > 0 && asked.length <= 3);
 	assert.equal(report.stored, asked.length);
 	assert.equal(env.ANSWERS.puts, asked.length);
 	const [key, stored] = [...env.ANSWERS.objects][0];
@@ -48,7 +48,7 @@ test("a run fetches a small number of answers, one after another, and stores the
 
 test("everything is stored after a few runs, then nothing until it is due", async () => {
 	answers = () => ({ rows: [1] });
-	for (let run = 0; run < 9; run += 1) await collect(env, START + run);
+	for (let run = 0; run < 14; run += 1) await collect(env, START + run);
 	assert.equal(env.ANSWERS.objects.size, FIXED_JOBS.length);
 	asked.length = 0;
 	await collect(env, START + MINUTE);
@@ -89,7 +89,7 @@ test("the wait never grows past a day", async () => {
 test("two runs at the same time never fetch the same thing", async () => {
 	await Promise.all([collect(env, START), collect(env, START + 1)]);
 	assert.equal(new Set(asked).size, asked.length);
-	assert.equal(asked.length, 10);
+	assert.equal(asked.length, 6);
 });
 
 test("a bad answer never replaces a good one", async () => {

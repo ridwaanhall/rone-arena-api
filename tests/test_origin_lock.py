@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 from app.core import config
 from app.main import app
@@ -43,11 +44,30 @@ def test_pages_and_open_paths_stay_open(monkeypatch, path) -> None:
 
 
 def test_the_daily_limits_in_the_terms_are_the_ones_the_worker_starts_with() -> None:
-    migration = (ROOT / "edge" / "migrations" / "0001_start.sql").read_text(encoding="utf-8")
-    without_key = int(re.search(r"'no-key', 'no-key', (\d+)", migration)[1])
-    default = int(re.search(r"limitOf\(number, (\d+)\)", (ROOT / "edge" / "scripts" / "keys.mjs").read_text(encoding="utf-8"))[1])
+    migration = (ROOT / "edge" / "migrations" / "0002_apps.sql").read_text(encoding="utf-8")
+    without_key = int(re.search(r"'no-key', 1, (\d+)", migration)[1])
+    default = int(re.search(r'form\.limit \?\? "(\d+)"', (ROOT / "edge" / "admin" / "pages.js").read_text(encoding="utf-8"))[1])
     english = (ROOT / "HOSTED_API_TERMS.md").read_text(encoding="utf-8")
     indonesian = (ROOT / "HOSTED_API_TERMS.id.md").read_text(encoding="utf-8")
     assert f"{default:,} requests a day" in english and f"{without_key:,} requests a day" in english
     assert f"{default:,}".replace(",", ".") + " permintaan per hari" in indonesian
     assert f"{without_key:,}".replace(",", ".") + " permintaan per hari" in indonesian
+
+
+def test_the_admins_switch_turns_player_endpoints_on_only_for_the_worker(monkeypatch) -> None:
+    from app.api.dependencies import require_game_server
+    from app.core.exceptions import AppError
+
+    def passes(key: str, sent: str) -> bool:
+        monkeypatch.setattr(config, "ORIGIN_KEY", key)
+        monkeypatch.setattr(config, "USE_GAME_SERVER", False)
+        try:
+            require_game_server(Request({"type": "http", "headers": [(b"x-rone-game-server", b"on"), (b"x-rone-origin-key", sent.encode())]}))
+        except AppError as error:
+            assert error.code == "USER_ENDPOINT_NOT_AVAILABLE"
+            return False
+        return True
+
+    assert passes("shared", "shared")
+    assert not passes("shared", "wrong")
+    assert not passes("", "")

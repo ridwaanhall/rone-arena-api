@@ -1,10 +1,11 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-/** D1's binding over a real SQLite database, with the real migration. */
+/** D1's binding over a real SQLite database, with the real migrations. */
 export function fakeDb() {
 	const sqlite = new DatabaseSync(":memory:");
-	sqlite.exec(readFileSync(new URL("../migrations/0001_start.sql", import.meta.url), "utf8"));
+	const folder = new URL("../migrations/", import.meta.url);
+	for (const name of readdirSync(folder).sort()) sqlite.exec(readFileSync(new URL(name, folder), "utf8"));
 	const db = {
 		sqlite,
 		queries: 0,
