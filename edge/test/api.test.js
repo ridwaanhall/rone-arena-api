@@ -192,38 +192,40 @@ test("league images need no key, because an image tag cannot send one", async ()
 	assert.equal(origin.length, 0);
 });
 
-test("the site and the calculators go to the app; the key stays here", async () => {
+test("the calculators go to the app; the key stays here", async () => {
 	env.ORIGIN_KEY = "shared";
-	const page = await call("/docs/heroes?x=1");
-	assert.equal(await page.text(), "from origin");
-	assert.equal(origin[0].url, "https://origin.test/docs/heroes?x=1");
-	assert.equal(origin[0].headers.get("x-rone-origin-key"), "shared");
 	await call("/api/esports/standings/calculate", { method: "POST", body: "{}", headers: { "X-API-Key": key } });
-	assert.equal(origin[1].method, "POST");
-	assert.equal(origin[1].headers.get("x-api-key"), null);
+	assert.deepEqual([origin[0].method, origin[0].headers.get("x-rone-origin-key"), origin[0].headers.get("x-api-key")], ["POST", "shared", null]);
 	await withKey("/api/addon/win-rate-calculator?match-now=1");
-	assert.equal(origin.length, 3);
+	assert.equal(origin.length, 2);
 	requireKey();
 	forgetKeys();
 	assert.equal((await call("/api/addon/win-rate-calculator")).status, 401);
-	assert.equal((await call("/api/docs")).status, 200);
+});
+
+test("the website is files: it never asks the app, and needs no key", async () => {
+	requireKey();
+	assert.match(await (await call("/")).text(), /home/);
+	assert.match(await (await call("/api/docs/")).text(), /swagger/);
+	const about = await call("/api");
+	assert.deepEqual([about.status, about.headers.get("access-control-allow-origin"), about.headers.get("cache-control")], [200, "*", "public, max-age=300"]);
+	const moved = await call("/api/support");
+	assert.deepEqual([moved.status, moved.headers.get("location")], [308, "/api/buckme"]);
+	assert.equal((await call("/api", { method: "POST" })).status, 405);
+	assert.deepEqual(await code(await call("/wp-login.php")), [404, "NOT_FOUND"]);
+	assert.equal(origin.length, 0);
 });
 
 test("the app's compression is not passed on: Cloudflare compresses for each visitor", async () => {
 	globalThis.fetch = async () => new Response("plain", { headers: { "content-encoding": "br", "content-length": "3" } });
-	const response = await call("/docs");
+	const response = await withKey("/api/addon/win-rate-calculator");
 	assert.equal(response.headers.get("content-encoding"), null);
 	assert.equal(response.headers.get("content-length"), null);
 });
 
-test("a redirect from the app never shows its own address", async () => {
-	globalThis.fetch = async () => new Response(null, { status: 307, headers: { location: "https://origin.test/buckme" } });
-	assert.equal((await call("/support")).headers.get("location"), "https://arena.rone.dev/buckme");
-});
-
 test("an unreachable app is a clear 502", async () => {
 	globalThis.fetch = async () => { throw new TypeError("no route"); };
-	const response = await call("/docs");
+	const response = await withKey("/api/addon/win-rate-calculator");
 	assert.equal(response.status, 502);
 });
 
@@ -323,7 +325,6 @@ test("maintenance refuses every API call and closes the home page, not the docs"
 	const home = await call("/");
 	assert.equal(home.status, 503);
 	assert.match(await home.text(), /Under maintenance/);
-	assert.equal((await call("/docs")).status, 200);
 	assert.equal((await call("/api/docs")).status, 200);
 	flip("maintenance", 0);
 	assert.equal((await withKey("/api/esports/ph/teams")).status, 200);
@@ -340,7 +341,7 @@ test("high traffic refuses only callers without a key", async () => {
 test("player calls reach the app only with the game's server on, through the gate, and are never kept", async () => {
 	const send = (headers) => call("/api/user/info", { headers: { Authorization: "Bearer x", ...headers } });
 	await send({ "X-Rone-Game-Server": "on" });
-	await call("/docs", { headers: { "X-Rone-Game-Server": "on" } });
+	await withKey("/api/addon/win-rate-calculator", { headers: { "X-Rone-Game-Server": "on", "X-API-Key": key } });
 	assert.equal(origin.length, 1);
 	assert.equal(origin[0].headers.get("x-rone-game-server"), null);
 	flip("game-server");

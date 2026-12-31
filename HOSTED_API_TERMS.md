@@ -1,7 +1,6 @@
 # Hosted API Terms of Service
 
-These are the service terms for calling the hosted API at `arena.rone.dev` and
-its second host, `arena.fastapicloud.dev`, which runs the same code.
+These are the service terms for calling the hosted API at `arena.rone.dev`.
 They are separate from the source-code licence in [LICENSE](LICENSE), which
 governs the code rather than the service.
 
@@ -42,9 +41,8 @@ This is a free public endpoint. There is no uptime commitment.
 - Endpoints may be rate limited, moved, or withdrawn.
 - The service publishes two restricted states, and they mean different things.
   **Maintenance** means the work is here and there is nowhere else to send you.
-  **High traffic** means this host is shedding load and names a failover host in
-  the response body. If you retry on a 503, read `alternative_endpoint` rather
-  than assuming a host.
+  **High traffic** means the service is shedding load for a while. If you retry on
+  a 503, wait as long as the `Retry-After` header says.
 - Handle a 503 properly and cache what you can. If your product cannot tolerate
   the endpoint being unavailable, talk to us before you depend on it.
 
@@ -54,8 +52,7 @@ This is a free public endpoint. There is no uptime commitment.
 API paths (`/api/...`). Web pages are not counted. A request over the limit is
 answered with HTTP 429 before it reaches the API, and that address is blocked for
 10 seconds: wait, then send requests one at a time. The limit may change; this section will say so.
-Keep to the same pace on `arena.fastapicloud.dev`, and do not spread requests over several
-addresses to get around the limit.
+Do not spread requests over several addresses to get around the limit.
 
 **Each app also has a daily limit** on `arena.rone.dev`. An app with its own API key may send
 1,000 requests a day, and more if we agree on it with you. Apps without a key share 10,000 requests a day
@@ -234,8 +231,7 @@ lowered at once, for a time, to keep the service working for everyone (see "Rate
 **New from 1 February 2027.** Until then the earlier terms apply.
 
 - Every app sends its own API key (see "Rate limit"). Requests without one are refused.
-- `arena.fastapicloud.dev` has the same pace as `arena.rone.dev`, and the limit may not be
-  avoided with several addresses.
+- The limit may not be avoided with several addresses.
 - No public proxy or mirror of the API.
 - The rules for player data in an app that players sign in to.
 - A public page or app of a company or shop needs permission, even if it sells nothing there.

@@ -15,7 +15,7 @@ Cambodia). JSON answers, a free API key per app, and a web page with a request f
 
 | | |
 | --- | --- |
-| Base URL | `https://arena.fastapicloud.dev/api` (primary) or `https://arena.rone.dev/api` (mirror, same code and data) |
+| Base URL | `https://arena.rone.dev/api` |
 | Docs | [arena.rone.dev/docs](https://arena.rone.dev/docs): every endpoint with a form, answer and code snippets |
 | OpenAPI | [Swagger UI](https://arena.rone.dev/api/docs) · [ReDoc](https://arena.rone.dev/api/redoc) · [openapi.json](https://arena.rone.dev/api/openapi.json) |
 | Guides | [arena.rone.dev/guides](https://arena.rone.dev/guides) |
@@ -24,7 +24,7 @@ Cambodia). JSON answers, a free API key per app, and a web page with a request f
 | Releases | [What's new](https://arena.rone.dev/whats-new) |
 
 ```bash
-curl https://arena.fastapicloud.dev/api/heroes/miya
+curl https://arena.rone.dev/api/heroes/miya
 ```
 
 - Heroes are addressed by ID or name (`1` or `miya`).

@@ -100,13 +100,6 @@ USE_GAME_SERVER: bool = env_bool("USE_GAME_SERVER", default=False)
 ORIGIN_KEY: str = env_str("ORIGIN_KEY", default="")
 
 DATE_AVAILABLE: str = env_str("DATE_AVAILABLE", default="Sep 15, 2026")
-# The FastAPI Cloud deployment of this same app, the site's default base URL. Named in 503 bodies
-# as the alternative host; the website's scripts reach it through `PUBLIC_API_HOSTS` below.
-ALTERNATIVE_ENDPOINT_URL: str = env_str(
-    "ALTERNATIVE_ENDPOINT_URL",
-    default="https://arena.fastapicloud.dev",
-)
-
 # Cloudflare's rate limiting rule on arena.rone.dev (set in the dashboard, not in code): this many requests
 # per window per IP on /api/ paths, answered with a plain 429 above it. Named by the guide, llms.txt and
 # HOSTED_API_TERMS.md; change them together when the rule changes.
@@ -157,9 +150,8 @@ API_STATUS_MESSAGES: dict[str, dict[str, str | list[str]]] = {
     },
     "limited": {
         "status": "limited",
-        "message": "Service is temporarily unavailable due to high traffic. Please use the alternative endpoint.",
+        "message": "Service is temporarily unavailable due to high traffic. Try again in a few minutes.",
         "available_endpoints": ["/"],
-        "alternative_endpoint": ALTERNATIVE_ENDPOINT_URL,
     },
     "available": {
         "status": "available",
@@ -201,14 +193,6 @@ DOCS_BASE_URL: str = env_str("DOCS_BASE_URL", default=f"{BASE_URL}docs")
 # targets the host the project is actually served from.
 LOCAL_BASE_URL: str = "http://127.0.0.1:8000"
 API_URL: str = f"{LOCAL_BASE_URL if DEBUG else BASE_URL.rstrip('/')}/api/"
-
-# The two public deployments of this same app, offered as the base URL switch (the first is
-# selected by default): (key, label, API base). Labels and keys are shown to visitors, so they
-# name a role, never the hosting provider.
-PUBLIC_API_HOSTS: tuple[tuple[str, str, str], ...] = (
-    ("primary", "Primary", f"{ALTERNATIVE_ENDPOINT_URL.rstrip('/')}/api"),
-    ("mirror", "Mirror", f"{BASE_URL.rstrip('/')}/api"),
-)
 
 # Analytics only fires on the canonical host, so preview deployments never
 # pollute the stats. Empty in DEBUG so local runs never emit analytics hits.

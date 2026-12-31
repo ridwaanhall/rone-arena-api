@@ -25,7 +25,7 @@ OUT = ROOT / "public" / "images" / "guides"
 PORT = 8765
 LOCAL = f"http://127.0.0.1:{PORT}"
 SITE = "https://arena.rone.dev"
-HOSTS = (SITE, "https://arena.fastapicloud.dev")
+HOSTS = (SITE,)
 COUNTERS = "/docs/heroes/heroes/{hero_identifier}/counters"
 SWAGGER_OP = '.opblock:has([data-path="/api/heroes/{hero_identifier}/counters"])'
 
@@ -41,7 +41,7 @@ SHOTS: dict[str, dict[str, Any]] = {
     "swagger-try": {"marks": [f'{SWAGGER_OP} tr[data-param-name="hero_identifier"] input', f'{SWAGGER_OP} tr[data-param-name="rank"] select', f"{SWAGGER_OP} .btn.execute"], "clip": "marks", "side": True},
     "swagger-response": {"marks": [f"{SWAGGER_OP} .curl-command", f"{SWAGGER_OP} .request-url", f"{SWAGGER_OP} .live-responses-table tbody .response-col_status", f"{SWAGGER_OP} .live-responses-table tbody .highlight-code >> nth=0"], "clip": "marks", "side": True, "cap": {2: 36}},
     "swagger-authorize": {"marks": [".modal-ux input >> nth=0", ".modal-ux .auth-btn-wrapper .authorize"], "clip": ".modal-ux"},
-    "home-base-url": {"marks": [".base-url .toggles", ".base-url code", "[data-base-url-copy]", "[data-live-rank]"], "clip": "view"},
+    "home-base-url": {"marks": [".base-url code", "[data-base-url-copy]", "[data-live-rank]"], "clip": "view"},
     "esports-page": {"marks": [".subnav-tabs", ".standings-table", ".standings-table tr.cut", "[data-league-fixtures]", ".league-grid .request-line >> nth=0"], "clip": "view"},
     "simulator": {"marks": ["#mode-tabs", "#setup .field-row", "#table .table-scroll", "#match-list .match-row >> nth=0"], "clip": "marks"},
     "sign-in": {"marks": ["#signin-role-id", "#signin-zone-id", "#signin-send-vc", "#signin-vc"], "clip": "#signin-modal .dialog"},

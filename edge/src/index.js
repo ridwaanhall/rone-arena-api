@@ -1,19 +1,19 @@
 /**
  * The public front of Rone Arena API: checks the caller, sends stored answers, and runs the collector on a schedule.
  *
- * No visitor's request reaches the game's server or makes a league's site work: league data comes from R2 only. The
- * website, the docs and the calculators are passed on to the app (`ORIGIN`).
+ * No visitor's request reaches the game's server or makes a league's site work: league data comes from R2 only, and the
+ * website is files (`pages.js`). Only the calculators are passed on to the app (`ORIGIN`).
  */
 import { isImagePath, isLeaguePath, sendAnswer, sendImage } from "./answers.js";
 import { collect } from "./collector.js";
 import { DAY, PAGES, REFUSED, dayOf } from "./apps.js";
 import { checkCaller, tally } from "./keys.js";
+import { isOpen, sendPage } from "./pages.js";
 import { CORS, backAt, maintenancePage, preflight, problem } from "./replies.js";
 import { switches } from "./switches.js";
 
 // Game data the collector does not fetch yet (docs/rebuild-plan.md). Asking for it must call nobody.
 const NOT_COLLECTED = /^\/api\/(heroes|academy|news|media|lore|patches|search|feeds)(\/|$)/;
-const OPEN = new Set(["/api", "/api/docs", "/api/docs/oauth2-redirect", "/api/redoc", "/api/openapi.json", "/api/buckme", "/api/support"]);
 // Worked out by the app. The simulator reads the league's schedule there, at most once every 5 minutes for a league.
 const TOOLS = /^\/api\/(addon\/win-rate-calculator|esports\/(standings\/calculate|(id|ph|my|kh)\/standings\/simulate))$/;
 
@@ -36,15 +36,13 @@ async function passOn(request, env, url, extra = {}, tell = {}) {
 		});
 	} catch (error) {
 		console.error(`the app cannot be reached: ${error.message}`);
-		return problem(502, "ORIGIN_UNREACHABLE", "This page is not available right now. Try again in a few minutes.");
+		return problem(502, "ORIGIN_UNREACHABLE", "This is not available right now. Try again in a few minutes.");
 	}
 	const answer = new Response(response.body, response);
 	// The body is already unpacked here; Cloudflare compresses it again for visitors who accept that.
 	answer.headers.delete("content-encoding");
 	answer.headers.delete("content-length");
 	for (const [name, value] of Object.entries(extra)) answer.headers.set(name, value);
-	const location = answer.headers.get("location");
-	if (location?.startsWith(env.ORIGIN)) answer.headers.set("location", url.origin + location.slice(env.ORIGIN.length));
 	return answer;
 }
 
@@ -65,7 +63,7 @@ async function route(request, env, ctx, now, url) {
 	if (request.method === "OPTIONS" && url.pathname.startsWith("/api")) return pages(preflight(request));
 	const on = await switches(env, now);
 	if (url.pathname === "/" && on.has("maintenance")) return pages(maintenancePage(on.get("maintenance"), now));
-	if (url.pathname !== "/api" && !url.pathname.startsWith("/api/")) return pages(passOn(request, env, url));
+	if (url.pathname !== "/api" && !url.pathname.startsWith("/api/")) return pages(sendPage(request, env, url.pathname));
 
 	let path;
 	try {
@@ -73,7 +71,7 @@ async function route(request, env, ctx, now, url) {
 	} catch {
 		return refuse(400, "BAD_REQUEST", "The address is not valid.");
 	}
-	if (OPEN.has(path)) return pages(passOn(request, env, url));
+	if (isOpen(path)) return pages(sendPage(request, env, path));
 	if (on.has("maintenance")) {
 		const back = backAt(on.get("maintenance"), now);
 		return refuse(503, "SERVICE_UNAVAILABLE", `The API is under maintenance. ${back.text}`, back.at && { available_at: back.at }, { "retry-after": back.wait });

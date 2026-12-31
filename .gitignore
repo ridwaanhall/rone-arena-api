@@ -120,5 +120,8 @@ python_modules/
 node_modules/
 .dev.vars*
 
+# The website as files (scripts/build_site.py)
+edge/site/
+
 # Font cache of the brand-assets skill
 .brand-build/

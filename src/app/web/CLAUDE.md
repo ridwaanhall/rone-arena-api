@@ -40,10 +40,9 @@
   Rebuild or change them with the `brand-assets` skill.
 - **Page metadata** (`web/seo.py`): a route picks its card and schema.org type through `_page(card=..., schema=...)`.
   Titles are unique across pages; `/esports` points its canonical address at `/esports/id`.
-- **Base URL switch**: `templates/partials/api_host_switch.html` (on the home page and the docs pages) offers
-  `PUBLIC_API_HOSTS` (`core/config.py`): "Primary" (FastAPI Cloud, checked by default) and "Mirror" (Cloudflare).
-  Never name a hosting provider in visible text, labels, keys or served JS comments; a test checks it. `arena.js` keeps every switch,
-  `[data-base-url-text]` and `[data-base-url-copy]` in step and calls `ArenaApi.setHost`, so the requests follow too.
+- **One address** (Jan 2027): `arena.rone.dev` is the only host. `api.js` sends every call to `data-api-base`; there is no host switch and no backup host.
+- **Pages are files**: `scripts/build_site.py` draws every page into `edge/site/` before a deploy. A page may not depend on the visitor or on the
+  moment; a new page must be in the sitemap (or in the script's list) and a new redirect in the script's `REDIRECTS` (`tests/test_build_site.py`).
 - **Markdown twins / llms.txt**: every page links its `.md` twin and `/llms.txt` from `<head>`
   (`markdown_url` in `_shared_context`). A new HTML page needs a builder in `llms.py` and a route in
   `routers/llms.py`; `test_every_sitemap_page_has_a_markdown_twin` enforces it (see the `llms-txt` skill).

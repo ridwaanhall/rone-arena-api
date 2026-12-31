@@ -54,8 +54,17 @@ export function fakeBucket() {
 	};
 }
 
+/** The built website: a few files, answered as Cloudflare's own file server would. */
+const SITE = { "/": "<h1>home</h1>", "/docs": "<h1>docs</h1>", "/api/docs": "<h1>swagger</h1>", "/api/index.json": '{"status":"available"}', "/api/buckme.json": '{"links":[]}' };
+const fakeSite = () => ({
+	fetch: async (request) => {
+		const { pathname } = new URL(request.url);
+		return pathname in SITE ? new Response(SITE[pathname], { headers: { "content-type": pathname.endsWith(".json") ? "application/json" : "text/html" } }) : new Response(null, { status: 404 });
+	},
+});
+
 export function fakeEnv() {
-	return { DB: fakeDb(), ANSWERS: fakeBucket(), ORIGIN: "https://origin.test", PUBLIC_URL: "https://arena.rone.dev", ORIGIN_KEY: "" };
+	return { SITE: fakeSite(), DB: fakeDb(), ANSWERS: fakeBucket(), ORIGIN: "https://origin.test", PUBLIC_URL: "https://arena.rone.dev", ORIGIN_KEY: "" };
 }
 
 export function fakeCtx() {

@@ -18,7 +18,7 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from app.core.config import API_URL, EDGE_RATE_LIMIT_NORMAL, EDGE_RATE_LIMIT_REQUESTS, EDGE_RATE_LIMIT_SECONDS, IS_AVAILABLE, PROJECT_VERSION, PUBLIC_API_HOSTS, USE_GAME_SERVER
+from app.core.config import API_URL, EDGE_RATE_LIMIT_NORMAL, EDGE_RATE_LIMIT_REQUESTS, EDGE_RATE_LIMIT_SECONDS, IS_AVAILABLE, PROJECT_VERSION, USE_GAME_SERVER
 from app.web.guides import GUIDE_TOPICS, GUIDES
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
@@ -43,7 +43,7 @@ ABOUT = (
 
 KEY_FACTS: list[str] = [
     (
-        "Base URL: `{api}` (primary, the default). The same app is also served at `{mirror}` (mirror). "
+        "Base URL: `{api}`. "
         "Every endpoint is a GET or POST under `/api/` and answers JSON."
     ),
     "Each app sends its own free API key in the `X-API-Key` header on `arena.rone.dev`; from 1 February 2027 requests without one are refused (HOSTED_API_TERMS.md says how to get one). Public endpoints need no sign-in; `user` endpoints need `Authorization: Bearer <jwt>`, "
@@ -57,8 +57,8 @@ KEY_FACTS: list[str] = [
     "Answers carry only game data: the source's internal ids and staff fields are removed, and channels are given as `{{key, title}}`, where `key` is the value the `channel` filter takes.",
     "Fan art (`/api/media/fan-art`) belongs to the players who made it: show the artist credit in its title next to the picture.",
     "Image URLs in responses go through the wsrv.nl image proxy.",
-    "A 503 response means maintenance or high traffic; read `alternative_endpoint` in the body for a fallback host.",
-    "A 503 `UPSTREAM_UNAVAILABLE` means the game service itself refuses that data (the deprecated hero ratings, offline since Dec 2026); the other host will say the same.",
+    "A 503 response means maintenance or high traffic; try again later.",
+    "A 503 `UPSTREAM_UNAVAILABLE` means the game service itself refuses that data (the deprecated hero ratings, offline since Dec 2026).",
     f"`arena.rone.dev` allows {EDGE_RATE_LIMIT_REQUESTS} requests every {EDGE_RATE_LIMIT_SECONDS} seconds per IP on `/api/` paths; over that it answers a plain 429 and blocks the address for 10 seconds, so wait and send requests one at a time."
     + (f" This is lowered for now because the game's server blocked us; it returns to {EDGE_RATE_LIMIT_NORMAL} after 3 months without a block." if EDGE_RATE_LIMIT_REQUESTS != EDGE_RATE_LIMIT_NORMAL else ""),
     "Send a User-Agent that names your app and a contact, for example `MyApp/1.0 (+https://example.com; me@example.com)`. Patch-only reference data (items, emblems, spells, roles, ranks, the hero list, positions) is cached for 6 hours: cache it on your side too.",
@@ -71,7 +71,6 @@ KEY_FACTS: list[str] = [
     "Hero, academy, news, media and lore answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
     "If one host answers 5xx or times out, call the other: both run the same code and data.",
     "The full machine-readable schema is the OpenAPI document at `{openapi}`.",
-    "Any page of the website also answers markdown at its own URL when asked with `Accept: text/markdown`.",
 ]
 
 # Response examples longer than this are cut in the per-endpoint pages so a page stays readable.
@@ -129,8 +128,7 @@ def _operation_line(operation: dict[str, Any]) -> str:
 def _key_facts() -> list[str]:
     return [
         "- " + fact.format(
-            api=PUBLIC_API_HOSTS[0][2],
-            mirror=PUBLIC_API_HOSTS[1][2],
+            api=API_URL.rstrip("/"),
             openapi=_url("/api/openapi.json"),
         )
         for fact in KEY_FACTS

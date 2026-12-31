@@ -14,12 +14,7 @@
 				<p class="lede">{{ subtitle }}</p>
 			{% endif %}
 			<div class="bench-base" data-api-base-panel>
-				{% if api_hosts %}
-				<span>Requests go to <code id="api-base-active" data-base-url-text>{{ api_hosts[0][2] }}</code></span>
-				{% set switch_name = "bench-api-host" %}{% include "partials/api_host_switch.html" %}
-				{% else %}
 				<span>Requests go to <code id="api-base-active">{{ api_url }}</code>{% if is_debug %} <span class="tag tag--caution">debug</span>{% endif %}</span>
-				{% endif %}
 			</div>
 		</header>
 

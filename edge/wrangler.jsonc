@@ -4,10 +4,12 @@
   "account_id": "340d242720cb1c4dd22d5d43d67685db",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  // Files in public/ are sent without running the Worker, so they do not count toward the daily requests.
-  "assets": { "directory": "../public" },
+  // The website, drawn into site/ before each deploy. Its files are sent without running the Worker, so they do not count toward the
+  // daily requests. Only the home page (maintenance) and /api/ run it.
+  "build": { "command": "uv run --project .. python ../scripts/build_site.py" },
+  "assets": { "directory": "./site", "binding": "SITE", "run_worker_first": ["/", "/api", "/api/*"] },
   "vars": {
-    // The app that parses the league pages and draws the website.
+    // The app that parses the league pages for the collector and works out the calculators.
     "ORIGIN": "https://arena-1743b1e0.fastapicloud.dev",
     "PUBLIC_URL": "https://arena.rone.dev"
   },

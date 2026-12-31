@@ -81,8 +81,8 @@
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 	<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 	<link rel="stylesheet" href="/static/css/arena.css?v={{ asset_version }}" />
-	{# Every API call the scripts make goes through this: it sends them to the host picked on the base URL switch and falls back to the other. #}
-	<script src="/static/js/api.js?v={{ asset_version }}" data-api-base="{{ api_url }}" data-api-hosts='{{ api_hosts | tojson }}'></script>
+	{# Every API call the scripts make goes through this. #}
+	<script src="/static/js/api.js?v={{ asset_version }}" data-api-base="{{ api_url }}"></script>
 
 	{# Google Analytics loads only after the visitor allows it (consent.js); never on other hosts. #}
 	{% if is_analytics_host %}<script src="/static/js/consent.js?v={{ asset_version }}" data-ga-id="G-CPMYRKG5XQ" defer></script>{% endif %}

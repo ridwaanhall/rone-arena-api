@@ -7,7 +7,6 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core import config
 from app.core.config import (
-    ALTERNATIVE_ENDPOINT_URL,
     API_STATUS_MESSAGES,
     IS_AVAILABLE,
     SERVICE_STATUS_KEY,
@@ -26,11 +25,6 @@ def service_unavailable_error() -> AppError:
     details: dict[str, object] = {
         "available_endpoints": status_info["available_endpoints"],
     }
-    # Only high traffic has somewhere else to send callers; during maintenance
-    # the alternative host is down for the same reason. Keyed off the effective
-    # status so that maintenance still wins when both flags are set.
-    if SERVICE_STATUS_KEY == "limited":
-        details["alternative_endpoint"] = ALTERNATIVE_ENDPOINT_URL
 
     return AppError(
         status_code=503,

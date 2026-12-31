@@ -39,7 +39,6 @@ print(json.dumps({
     "stylesheet_status": stylesheet.status_code,
     "support_status": support.status_code,
     "message": body.get("message", ""),
-    "alternative": (body.get("details") or {}).get("alternative_endpoint"),
 }))
 """ % str(_REPO_ROOT / "src")
 
@@ -70,11 +69,9 @@ def test_maintenance_shows_maintenance_page_and_offers_no_alternative() -> None:
     # The status page must still load its stylesheet.
     assert state["stylesheet_status"] == 200
     assert "under maintenance" in state["message"].lower()
-    # There is nowhere to fail over to while the service itself is down.
-    assert state["alternative"] is None
 
 
-def test_high_traffic_points_callers_at_the_alternative_host() -> None:
+def test_high_traffic_restricts_the_api() -> None:
     state = _probe(maintenance=False, high_traffic=True)
 
     assert state["home_status"] == 503
@@ -82,7 +79,6 @@ def test_high_traffic_points_callers_at_the_alternative_host() -> None:
     assert state["maintenance_panel"] is False
     assert state["api_status"] == 503
     assert "high traffic" in state["message"].lower()
-    assert state["alternative"]
 
 
 def test_maintenance_takes_precedence_over_high_traffic() -> None:
@@ -90,7 +86,6 @@ def test_maintenance_takes_precedence_over_high_traffic() -> None:
 
     assert state["maintenance_panel"] is True
     assert "under maintenance" in state["message"].lower()
-    assert state["alternative"] is None
 
 
 def test_service_is_fully_operational_when_neither_flag_is_set() -> None:
@@ -100,9 +95,3 @@ def test_service_is_fully_operational_when_neither_flag_is_set() -> None:
     assert state["maintenance_panel"] is False
     assert state["high_traffic_panel"] is False
     assert state["api_status"] == 200
-
-
-def test_alternative_host_is_the_live_backup_deployment() -> None:
-    from app.core.config import ALTERNATIVE_ENDPOINT_URL
-
-    assert ALTERNATIVE_ENDPOINT_URL == "https://arena.fastapicloud.dev"

@@ -1,7 +1,6 @@
 # Ketentuan Layanan API yang Di-hosting
 
-Ini adalah ketentuan layanan untuk memanggil API yang di-hosting di `arena.rone.dev` dan
-host keduanya, `arena.fastapicloud.dev`, yang menjalankan kode yang sama. Ketentuan ini
+Ini adalah ketentuan layanan untuk memanggil API yang di-hosting di `arena.rone.dev`. Ketentuan ini
 terpisah dari lisensi kode sumber di [LICENSE](LICENSE), yang mengatur kodenya, bukan
 layanannya.
 
@@ -40,8 +39,8 @@ Ini endpoint publik yang gratis. Tidak ada komitmen waktu aktif.
 - Endpoint bisa dibatasi lajunya, dipindahkan, atau ditarik.
 - Layanan ini mengenal dua keadaan terbatas dengan arti berbeda. **Pemeliharaan** berarti
   pekerjaannya ada di sini dan tidak ada tempat lain untuk dituju. **Lalu lintas tinggi**
-  berarti host ini sedang mengurangi beban dan menyebut host cadangan di isi respons. Jika
-  Anda mencoba ulang setelah 503, baca `alternative_endpoint`, jangan menebak host.
+  berarti layanan sedang mengurangi beban untuk sementara. Jika Anda mencoba ulang setelah
+  503, tunggu selama yang disebut header `Retry-After`.
 - Tangani 503 dengan benar dan simpan cache sebisanya. Jika produk Anda tidak bisa menerima
   endpoint ini tidak tersedia, bicarakan dengan kami sebelum bergantung padanya.
 
@@ -51,8 +50,7 @@ Ini endpoint publik yang gratis. Tidak ada komitmen waktu aktif.
 API-nya (`/api/...`). Halaman web tidak dihitung. Permintaan di atas batas dijawab dengan
 HTTP 429 sebelum sampai ke API, dan alamat itu diblokir selama 10 detik: tunggu, lalu kirim
 permintaan satu per satu. Batas
-ini bisa berubah; bagian ini akan menyebutkannya. Pakai kecepatan yang sama di
-`arena.fastapicloud.dev`, dan jangan membagi permintaan ke beberapa alamat untuk menghindari
+ini bisa berubah; bagian ini akan menyebutkannya. Jangan membagi permintaan ke beberapa alamat untuk menghindari
 batas ini.
 
 **Setiap aplikasi juga punya batas harian** di `arena.rone.dev`. Aplikasi dengan kunci API
@@ -245,8 +243,7 @@ tetap berjalan untuk semua orang (lihat "Batas permintaan").
 
 - Setiap aplikasi mengirim kunci API-nya sendiri (lihat "Batas permintaan"). Permintaan tanpa kunci
   ditolak.
-- `arena.fastapicloud.dev` memakai batas kecepatan yang sama dengan `arena.rone.dev`, dan batas
-  itu tidak boleh dihindari dengan memakai beberapa alamat.
+- Batas itu tidak boleh dihindari dengan memakai beberapa alamat.
 - Tidak boleh ada proxy atau mirror publik dari API ini.
 - Aturan data pemain untuk aplikasi tempat pemain masuk.
 - Halaman atau aplikasi publik milik perusahaan atau toko perlu izin, meskipun tidak menjual apa

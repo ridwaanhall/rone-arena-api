@@ -9,10 +9,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.core.config import EDGE_RATE_LIMIT_REQUESTS, EDGE_RATE_LIMIT_SECONDS, PUBLIC_API_HOSTS
+from app.core.config import BASE_URL, EDGE_RATE_LIMIT_REQUESTS, EDGE_RATE_LIMIT_SECONDS
 
-_PRIMARY = PUBLIC_API_HOSTS[0][2]
-_MIRROR = PUBLIC_API_HOSTS[1][2]
+_API = f"{BASE_URL.rstrip('/')}/api"
 _UPDATED = "2026-11-28"
 
 # Pixel size of each picture, so the page keeps its space while it loads (a test compares them with the files).
@@ -67,7 +66,7 @@ GUIDES: list[dict[str, Any]] = [
                     ("Group tabs.", "Switch between Heroes, Academy, Esports, Player and Tools. The number is how many endpoints each group has."),
                     ("Filter.", "Type part of a name or path to shorten the list below. Press Esc to clear it."),
                     ("Endpoint list.", "Select a name to open that endpoint on its own page. GET reads data, POST sends data."),
-                    ("Base URL switch.", "Choose the host your requests go to. Primary is selected unless you change it."),
+                    ("Base URL.", "The address your requests go to."),
                     ("Method and path.", "The address you would call from your own code."),
                     ("Search.", "Looks through every endpoint from any page. The / key and Ctrl K open it too."),
                 ],
@@ -189,43 +188,22 @@ GUIDES: list[dict[str, Any]] = [
         "/api/heroes",
         [
             _step(
-                "Pick your base URL",
-                "Every address starts with the base URL. The home page shows it with a switch and a Copy button.",
+                "Copy the base URL",
+                "Every address starts with the base URL. The home page shows it with a Copy button.",
                 image="home-base-url",
-                alt="The top of the home page with four numbered marks",
+                alt="The top of the home page with three numbered marks",
                 marks=[
-                    ("Host switch.", "Primary or Mirror. Both serve the same API."),
                     ("Base URL.", "What every request starts with."),
                     ("Copy.", "Copies the base URL."),
                     ("Live table.", "Real numbers from the API, with the request that produced them written underneath."),
                 ],
             ),
-            _step("Open it in the browser", "Paste this into the address bar. You get the newest heroes as JSON.", code=f"{_PRIMARY}/heroes?size=5"),
-            _step("Call it from a terminal", "The same request with curl.", code=f'curl "{_PRIMARY}/heroes?size=5"'),
+            _step("Open it in the browser", "Paste this into the address bar. You get the newest heroes as JSON.", code=f"{_API}/heroes?size=5"),
+            _step("Call it from a terminal", "The same request with curl.", code=f'curl "{_API}/heroes?size=5"'),
             _step(
                 "Call it from code",
                 "Rows sit in data.records, and each row's own fields are under data. A code of 0 means success.",
-                code=f'const res = await fetch("{_PRIMARY}/heroes?size=5");\nconst {{ data }} = await res.json();\nfor (const row of data.records) {{\n  console.log(row.data.hero_id, row.data.hero.data.name);\n}}',
-            ),
-        ],
-    ),
-    _guide(
-        "choose-a-host",
-        "Start here",
-        "Primary or Mirror: which host to use",
-        "Both hosts serve the same API. When to switch, and how to fall back in your code.",
-        2,
-        "base URL",
-        [
-            _step("The two hosts", f"Primary is {_PRIMARY} and is the one to use by default. Mirror is {_MIRROR}. They run the same code and give the same answers."),
-            _step(
-                "When to switch",
-                f"Switch when a request fails with a server error (500 or higher), times out, or returns a web page where you expected JSON. A 429 is a request to slow down: on the mirror, more than {EDGE_RATE_LIMIT_REQUESTS} requests in {EDGE_RATE_LIMIT_SECONDS} seconds from one address gets one, so wait a few seconds. A 429 with the code UPSTREAM_RATE_LIMITED means the game service is busy: wait a few minutes instead of retrying quickly. Errors such as 404 or 422 mean the request itself is wrong, and the other host will say the same.",
-            ),
-            _step(
-                "Fall back in code",
-                "Try the primary host first and the mirror second.",
-                code=f'const HOSTS = ["{_PRIMARY}", "{_MIRROR}"];\n\nasync function arena(path) {{\n  for (const base of HOSTS) {{\n    try {{\n      const res = await fetch(base + path);\n      if (res.status < 500) return res.json();\n    }} catch {{\n      // network error: try the next host\n    }}\n  }}\n  throw new Error("Both hosts failed");\n}}\n\nconst standings = await arena("/esports/id/standings");',
+                code=f'const res = await fetch("{_API}/heroes?size=5");\nconst {{ data }} = await res.json();\nfor (const row of data.records) {{\n  console.log(row.data.hero_id, row.data.hero.data.name);\n}}',
             ),
         ],
     ),
@@ -237,7 +215,7 @@ GUIDES: list[dict[str, Any]] = [
         4,
         "/api/heroes/{hero}/counters",
         [
-            _step("Ask for the counters", "days is the window (1, 3, 7, 15 or 30) and rank is the tier.", code=f'curl "{_PRIMARY}/heroes/miya/counters?days=7&rank=mythic"'),
+            _step("Ask for the counters", "days is the window (1, 3, 7, 15 or 30) and rank is the tier.", code=f'curl "{_API}/heroes/miya/counters?days=7&rank=mythic"'),
             _step(
                 "Understand the answer",
                 "data.records[0].data describes the hero you asked about. Its sub_hero list holds the heroes that do best against it, and increase_win_rate says by how much, as a fraction: 0.026 is 2.6 percentage points. sub_hero_last holds the heroes that do worst against it.",
@@ -245,7 +223,7 @@ GUIDES: list[dict[str, Any]] = [
             _step(
                 "Add the names",
                 "The counters list uses hero numbers, so fetch the hero list once and look the names up.",
-                code=f'import httpx\n\nbase = "{_PRIMARY}"\nheroes = httpx.get(f"{{base}}/heroes?size=200").json()["data"]["records"]\nnames = {{row["data"]["hero_id"]: row["data"]["hero"]["data"]["name"] for row in heroes}}\n\nanswer = httpx.get(f"{{base}}/heroes/miya/counters?days=7&rank=mythic").json()\nfor counter in answer["data"]["records"][0]["data"]["sub_hero"]:\n    print(names[counter["heroid"]], f"{{counter[\'increase_win_rate\']:+.1%}}")',
+                code=f'import httpx\n\nbase = "{_API}"\nheroes = httpx.get(f"{{base}}/heroes?size=200").json()["data"]["records"]\nnames = {{row["data"]["hero_id"]: row["data"]["hero"]["data"]["name"] for row in heroes}}\n\nanswer = httpx.get(f"{{base}}/heroes/miya/counters?days=7&rank=mythic").json()\nfor counter in answer["data"]["records"][0]["data"]["sub_hero"]:\n    print(names[counter["heroid"]], f"{{counter[\'increase_win_rate\']:+.1%}}")',
                 note="The hero list changes only when a new hero is released, so keep it instead of fetching it every time.",
             ),
         ],
@@ -258,7 +236,7 @@ GUIDES: list[dict[str, Any]] = [
         6,
         "/api/academy/heroes/{hero}/builds",
         [
-            _step("Ask for the builds", "lane is required: exp, mid, roam, jungle or gold.", code=f'curl "{_PRIMARY}/academy/heroes/miya/builds?lane=gold&rank=mythic"'),
+            _step("Ask for the builds", "lane is required: exp, mid, roam, jungle or gold.", code=f'curl "{_API}/academy/heroes/miya/builds?lane=gold&rank=mythic"'),
             _step(
                 "Understand the answer",
                 "data.records[0].data.build is a list of builds. Each has equipid (the core item numbers), build_pick_rate and build_win_rate, both as fractions.",
@@ -266,7 +244,7 @@ GUIDES: list[dict[str, Any]] = [
             _step(
                 "Add item names and pictures",
                 "The item list gives equipname and equipicon for every equipid.",
-                code=f'import httpx\n\nbase = "{_PRIMARY}"\nrows = httpx.get(f"{{base}}/academy/equipment?size=500").json()["data"]["records"]\nitems = {{row["data"]["equipid"]: row["data"] for row in rows}}\n\nanswer = httpx.get(f"{{base}}/academy/heroes/miya/builds?lane=gold&rank=mythic").json()\nfor build in answer["data"]["records"][0]["data"]["build"]:\n    names = [items[number]["equipname"] for number in build["equipid"] if number in items]\n    print(f"{{build[\'build_win_rate\']:.1%}} win:", ", ".join(names))',
+                code=f'import httpx\n\nbase = "{_API}"\nrows = httpx.get(f"{{base}}/academy/equipment?size=500").json()["data"]["records"]\nitems = {{row["data"]["equipid"]: row["data"] for row in rows}}\n\nanswer = httpx.get(f"{{base}}/academy/heroes/miya/builds?lane=gold&rank=mythic").json()\nfor build in answer["data"]["records"][0]["data"]["build"]:\n    names = [items[number]["equipname"] for number in build["equipid"] if number in items]\n    print(f"{{build[\'build_win_rate\']:.1%}} win:", ", ".join(names))',
                 note="equipicon is already a web address you can use as an image source.",
             ),
         ],
@@ -292,11 +270,11 @@ GUIDES: list[dict[str, Any]] = [
                     ("As JSON.", "Opens the endpoint that gives you the same table."),
                 ],
             ),
-            _step("Ask for the standings", "Change id to ph, my or kh for the other leagues.", code=f'curl "{_PRIMARY}/esports/id/standings"'),
+            _step("Ask for the standings", "Change id to ph, my or kh for the other leagues.", code=f'curl "{_API}/esports/id/standings"'),
             _step(
                 "Draw the table",
                 "This fills an HTML table that has an id of standings. Browsers may call the API directly.",
-                code=f'const res = await fetch("{_PRIMARY}/esports/id/standings");\nconst {{ standings }} = await res.json();\nconst table = document.querySelector("#standings");\nfor (const row of standings) {{\n  const line = table.insertRow();\n  for (const value of [row.rank, row.team.name, row.match_point, row.net_game_win]) {{\n    line.insertCell().textContent = value;\n  }}\n}}',
+                code=f'const res = await fetch("{_API}/esports/id/standings");\nconst {{ standings }} = await res.json();\nconst table = document.querySelector("#standings");\nfor (const row of standings) {{\n  const line = table.insertRow();\n  for (const value of [row.rank, row.team.name, row.match_point, row.net_game_win]) {{\n    line.insertCell().textContent = value;\n  }}\n}}',
                 note="Answers are cached for five minutes, so asking more often brings nothing new. Please credit the league as the source.",
             ),
         ],
@@ -324,7 +302,7 @@ GUIDES: list[dict[str, Any]] = [
             _step(
                 "Do it from code",
                 "Send only the matches you want to change. An empty list returns the current table.",
-                code=f'curl -X POST "{_PRIMARY}/esports/ph/standings/simulate" \\\n  -H "Content-Type: application/json" \\\n  -d \'{{"results": [{{"week": 8, "team1": "RORA", "team2": "TWIS", "score1": 0, "score2": 2}}]}}\'',
+                code=f'curl -X POST "{_API}/esports/ph/standings/simulate" \\\n  -H "Content-Type: application/json" \\\n  -d \'{{"results": [{{"week": 8, "team1": "RORA", "team2": "TWIS", "score1": 0, "score2": 2}}]}}\'',
                 note="Team names and weeks must match the league's schedule. Read them from the schedule endpoint first.",
             ),
             _step("Read the result", "standings lists every team with match_point, net_game_win, status (clinched, alive or eliminated) and playoff_probability."),
@@ -357,12 +335,12 @@ GUIDES: list[dict[str, Any]] = [
             _step(
                 "Or sign in from code",
                 "Ask for a code, then exchange it for a token (data.jwt).",
-                code=f'curl -X POST "{_PRIMARY}/user/auth/send-vc" \\\n  -H "Content-Type: application/json" \\\n  -d \'{{"role_id": 123456789, "zone_id": 1234}}\'\n\ncurl -X POST "{_PRIMARY}/user/auth/login" \\\n  -H "Content-Type: application/json" \\\n  -d \'{{"role_id": 123456789, "zone_id": 1234, "vc": 1234}}\'',
+                code=f'curl -X POST "{_API}/user/auth/send-vc" \\\n  -H "Content-Type: application/json" \\\n  -d \'{{"role_id": 123456789, "zone_id": 1234}}\'\n\ncurl -X POST "{_API}/user/auth/login" \\\n  -H "Content-Type: application/json" \\\n  -d \'{{"role_id": 123456789, "zone_id": 1234, "vc": 1234}}\'',
             ),
             _step(
                 "Use the token",
                 "Send it in the Authorization header.",
-                code=f'curl "{_PRIMARY}/user/info" -H "Authorization: Bearer YOUR_TOKEN"',
+                code=f'curl "{_API}/user/info" -H "Authorization: Bearer YOUR_TOKEN"',
                 note="Treat the token like a password. Do not put it in a web page, a repository or a screenshot. Call logout when you are done.",
             ),
         ],
@@ -378,8 +356,8 @@ GUIDES: list[dict[str, Any]] = [
             _step("Start with llms.txt", "It is a short index of what the API does and where every page is. llms-full.txt holds all of the pages in one file.", code="https://arena.rone.dev/llms.txt\nhttps://arena.rone.dev/llms-full.txt"),
             _step(
                 "Read single pages as Markdown",
-                "Add .md to any page address, or ask for Markdown with the Accept header.",
-                code='curl "https://arena.rone.dev/docs/heroes.md"\ncurl -H "Accept: text/markdown" "https://arena.rone.dev/guides/first-request"',
+                "Add .md to any page address.",
+                code='curl "https://arena.rone.dev/docs/heroes.md"\ncurl "https://arena.rone.dev/guides/first-request.md"',
             ),
             _step("Give it the schema", "For generating clients or tool definitions, use the OpenAPI document.", code="https://arena.rone.dev/api/openapi.json"),
             _step(
