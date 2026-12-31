@@ -3,6 +3,8 @@
 export const DAY = 86_400_000;
 /** What Cloudflare's free plan allows the whole account in a day. */
 export const DAY_TOTAL = 100_000;
+/** Kept free for the other sites on the account, which use the same 100,000 and are not seen here. */
+export const OTHER_SITES = 20_000;
 /** Over these totals callers without a key stop, then apps. The website's own data is never stopped by the total. */
 export const NO_KEY_STOPS_AT = 90_000;
 export const APPS_STOP_AT = 97_000;

@@ -6,6 +6,7 @@
  */
 import { dayOf } from "../src/apps.js";
 import * as actions from "./actions.js";
+import { analytics, use, windowOf } from "./analytics.js";
 import { html, page } from "./html.js";
 import * as pages from "./pages.js";
 import * as read from "./read.js";
@@ -36,17 +37,21 @@ const go = (path) => new Response(null, { status: 303, headers: { location: path
 const message = (title, text, status) => send(page({ title, body: html`<div class="alone"><h1>${title}</h1><p>${text}</p><p><a href="/">Go to Today</a></p></div>` }), status);
 
 /** What a visitor sees at `path`, with `extra` such as an error or a question that must be answered first. */
-async function show(env, path, now, extra = {}) {
+async function show(env, path, now, extra = {}, params = new URLSearchParams()) {
 	const state = await read.everything(env.DB, now);
 	const view = { ...state, now, day: dayOf(now), ...extra };
-	if (path === "/") return page({ title: "Today", tab: "/", now, body: pages.today({ ...view, ...(await read.today(env.DB, view.day)) }) });
+	if (path === "/") return page({ title: "Today", tab: "/", now, body: pages.today({ ...view, ...(await read.today(env.DB, view.day, now)) }) });
 	if (path === "/apps") return page({ title: "Apps", tab: "/apps", now, body: pages.apps(view) });
 	if (path === "/apps/new") return page({ title: "Add an app", tab: "/apps", now, body: pages.newApp(view) });
+	if (path === "/limits") return page({ title: "Limits", tab: "/limits", now, body: pages.limits(view) });
+	if (path === "/analytics") return page({ title: "Analytics", tab: "/analytics", now, body: analytics({ ...view, data: await use(env.DB, windowOf(params, now), null, now) }) });
 	if (path === "/data") return page({ title: "Stored data", tab: "/data", now, body: pages.data({ ...view, sources: await read.sources(env.DB) }) });
 	if (path === "/changes") return page({ title: "Changes", tab: "/changes", now, body: pages.changes({ ...view, changes: await read.changes(env.DB) }) });
-	if (path === "/switches") return page({ title: "Switches", tab: "/switches", now, body: pages.switches({ ...view, on: await read.switches(env.DB) }) });
+	if (path === "/switches") return page({ title: "Switches", tab: "/switches", now, body: pages.switches({ ...view, on: await read.switches(env.DB, now) }) });
 	const app = view.apps.find((item) => path === `/apps/${item.uid}`);
-	return app && page({ title: app.name, tab: "/apps", now, body: pages.app({ ...view, app, ...(await read.one(env.DB, app, now)) }) });
+	if (!app) return null;
+	const [keys, data] = await Promise.all([read.keysOf(env.DB, app, now), use(env.DB, windowOf(params, now), app, now)]);
+	return page({ title: app.name, tab: "/apps", now, body: pages.app({ ...view, app, keys, data }) });
 }
 
 export async function handle(request, env, ctx, now = Date.now()) {
@@ -55,7 +60,7 @@ export async function handle(request, env, ctx, now = Date.now()) {
 	const path = url.pathname.replace(/(.)\/+$/, "$1");
 
 	if (request.method === "GET" || request.method === "HEAD") {
-		const body = await show(env, path, now, { done: url.searchParams.get("done") });
+		const body = await show(env, path, now, { done: url.searchParams.get("done") }, url.searchParams);
 		return body ? send(body) : message("Page not found", "There is nothing at this address.", 404);
 	}
 	if (request.method !== "POST") return message("Not possible", "This page only opens or saves.", 405);
@@ -63,7 +68,7 @@ export async function handle(request, env, ctx, now = Date.now()) {
 	if (request.headers.get("origin") !== url.origin) return message("Not saved", "The form did not come from this admin.", 403);
 
 	const [, id, action] = /^\/apps(?:\/([0-9a-f-]{36})\/([a-z-]+))?$/.exec(path) ?? [];
-	const act = path === "/apps" ? actions.create : path === "/switches" ? actions.flip : Object.hasOwn(actions.onApp, action ?? "") && actions.onApp[action];
+	const act = path === "/apps" ? actions.create : path === "/switches" ? actions.flip : path === "/limits" ? actions.shares : Object.hasOwn(actions.onApp, action ?? "") && actions.onApp[action];
 	if (!act) return message("Page not found", "There is nothing at this address.", 404);
 	const form = Object.fromEntries(await request.formData());
 	const { apps, own, free } = await read.everything(env.DB, now);

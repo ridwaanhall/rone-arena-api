@@ -1,5 +1,5 @@
 /** Everything the admin can change. Each answers `{ go }` (saved), or what to `show` with an `error`, a `question` or a new key. */
-import { KEY_REQUIRED_FROM, NO_KEY, baseLimit, createKey, dayAfter, hasEnded, limitOn, reserved, startOf } from "../src/apps.js";
+import { KEY_REQUIRED_FROM, NO_KEY, OTHER_SITES, PAGES, REFUSED, WEBSITE, baseLimit, createKey, dayAfter, dayOf, hasEnded, limitOn, reserved, startOf } from "../src/apps.js";
 import { date, number, when } from "./html.js";
 import { keysOf } from "./read.js";
 
@@ -69,27 +69,74 @@ async function endKey({ db, app, form, now }) {
 	return { go: `${here(app)}?done=key` };
 }
 
+/** `start`: `now` (every day from today), `later` (every day from `form.from`), `today` (this UTC day alone) or `cancel` (drop a later change). */
 async function allowance({ db, app, free, form, now, day }) {
 	const show = here(app);
+	const later = app.next_day > day;
+	if (form.start === "cancel") {
+		if (!later) return { show, error: "There is no later change to cancel." };
+		await db.batch([
+			db.prepare("UPDATE apps SET next_limit = NULL, next_day = NULL WHERE id = ?").bind(app.id),
+			log(db, now, `${app.name}: the change to ${number(app.next_limit)} a day from ${date(startOf(app.next_day))} was cancelled.`),
+		]);
+		return { go: `${show}?done=cancelled` };
+	}
 	const limit = amountOf(form.limit);
-	const start = ["today", "tomorrow", "now"].includes(form.start) ? form.start : "today";
+	const start = form.start;
+	if (!["today", "later", "now"].includes(start)) return { show, error: "Choose when it starts." };
 	if (!limit) return { show, error: "Type a number of 1 or more." };
+	// "Today" on a page that was opened before 00:00 UTC means a day that is over.
+	if (start !== "later" && form.day !== day) return { show, error: "A new day has started since you opened this page. Check the dates below, then save again." };
+	const from = clean(form.from);
+	if (start === "later") {
+		if (!/^\d{4}-\d\d-\d\d$/.test(from) || Number.isNaN(startOf(from)) || dayOf(startOf(from)) !== from) return { show, error: "Choose the day it starts." };
+		if (from <= day) return { show, error: `Choose a day after today, ${date(startOf(day))}.` };
+		if (app.ends_on && from > app.ends_on) return { show, error: `The app ends before that: its last day is ${date(startOf(app.ends_on))}.` };
+	}
 	const base = baseLimit(app, day);
 	const after = {
-		today: { daily_limit: base, today_limit: limit, today_day: day, next_limit: app.next_day > day ? app.next_limit : null, next_day: app.next_day > day ? app.next_day : null },
-		tomorrow: { daily_limit: base, today_limit: app.today_limit, today_day: app.today_day, next_limit: limit, next_day: dayAfter(day) },
+		today: { daily_limit: base, today_limit: limit, today_day: day, next_limit: later ? app.next_limit : null, next_day: later ? app.next_day : null },
+		later: { daily_limit: base, today_limit: app.today_limit, today_day: app.today_day, next_limit: limit, next_day: from },
 		now: { daily_limit: limit, today_limit: null, today_day: null, next_limit: null, next_day: null },
 	}[start];
 	const room = free + reserved(app, day);
 	if (reserved({ ...app, ...after }, day) > room) return { show, error: `Only ${number(free)} more a day are free to give.` };
-	if (start !== "tomorrow" && limit <= app.used && limit < limitOn(app, day) && form.sure !== "1") return { show, question: { limit, start } };
+	if (start !== "later" && limit <= app.used && limit < limitOn(app, day) && form.sure !== "1") return { show, question: { limit, start } };
 
-	const words = { today: "for today only", tomorrow: `a day from ${when(startOf(dayAfter(day)))}`, now: "a day from now on" }[start];
+	const words = { today: `for ${date(startOf(day))} only`, later: `a day from ${date(startOf(from || day))}`, now: `a day from ${date(startOf(day))}` }[start];
 	await db.batch([
 		db.prepare("UPDATE apps SET daily_limit = ?, today_limit = ?, today_day = ?, next_limit = ?, next_day = ? WHERE id = ?").bind(after.daily_limit, after.today_limit, after.today_day, after.next_limit, after.next_day, app.id),
 		log(db, now, `${app.name} got ${number(limit)} ${words}.`),
 	]);
-	return { go: `${show}?done=allowance` };
+	return { go: `${show}?done=${start === "later" ? "planned" : "allowance"}` };
+}
+
+const SHARES = [[NO_KEY, "Callers without a key"], [WEBSITE, "Our website's data"], [PAGES, "Pages and pictures"], [REFUSED, "Spare"]];
+
+/** The parts of the day the service keeps for itself, all four at once. */
+export async function shares({ db, own, free, form, now, day }) {
+	const show = "/limits";
+	const next = new Map(SHARES.map(([id]) => [id, amountOf(form[`share-${id}`])]));
+	let more = 0;
+	const changed = [];
+	for (const [id, name] of SHARES) {
+		const limit = next.get(id);
+		const before = own[id];
+		if (!limit) return { show, error: `${name}: type a number of 1 or more.` };
+		if (limit === before.daily_limit) continue;
+		if (id === REFUSED && limit < OTHER_SITES) return { show, error: `${name}: at least ${number(OTHER_SITES)}, or our other sites could stop.` };
+		if ((id === NO_KEY || id === WEBSITE) && limit < before.used) return { show, error: `${name}: ${number(before.used)} are already used today. Choose at least that, or wait for the new day at 00:00 UTC.` };
+		more += reserved({ ...before, daily_limit: limit }, day) - reserved(before, day);
+		changed.push([id, name, limit, before.daily_limit]);
+	}
+	if (more > free) return { show, error: `That is ${number(more - free)} more than the day has. Lower another number first.` };
+	if (changed.length) {
+		await db.batch(changed.flatMap(([id, name, limit, before]) => [
+			db.prepare("UPDATE apps SET daily_limit = ? WHERE id = ? AND own = 1").bind(limit, id),
+			log(db, now, `${name} went from ${number(before)} to ${number(limit)} a day.`),
+		]));
+	}
+	return { go: "/limits?done=allowance" };
 }
 
 async function pause({ db, app, form, now }) {
@@ -139,8 +186,8 @@ export async function flip({ db, own, free, form, now, day }) {
 	if (!name) return { show: "/switches", error: "There is no such switch." };
 	let until = null;
 	if (name === "maintenance" && active && form.until) {
-		// The browser sends the time without a zone; the admin works in WIB.
-		until = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(form.until) ? Date.parse(`${form.until}:00+07:00`) : NaN;
+		// The browser sends the time without a zone; the admin works in UTC.
+		until = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(form.until) ? Date.parse(`${form.until}:00Z`) : NaN;
 		if (!(until > now)) return { show: "/switches", error: "Choose a time that is still to come, or leave it empty." };
 	}
 	const noKey = own[NO_KEY];
@@ -151,7 +198,7 @@ export async function flip({ db, own, free, form, now, day }) {
 		name === "no-key"
 			? db.prepare("UPDATE apps SET ends_on = ? WHERE id = ?").bind(last, NO_KEY)
 			: db.prepare("INSERT INTO switches (name, active, until) VALUES (?1, ?2, ?3) ON CONFLICT (name) DO UPDATE SET active = ?2, until = ?3").bind(name, active ? 1 : 0, until),
-		log(db, now, `${SWITCHES[name]} was switched ${active ? "on" : "off"}${until ? `, expected back on ${when(until)}` : ""}.`),
+		log(db, now, `${SWITCHES[name]} was switched ${active ? "on" : "off"}${until ? `, until ${when(until)}` : ""}.`),
 	]);
 	return { go: "/switches?done=switched" };
 }

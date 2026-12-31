@@ -11,7 +11,7 @@ import { DAY, PAGES, REFUSED, dayOf } from "./apps.js";
 import { checkCaller, tally } from "./keys.js";
 import { isOpen, sendPage } from "./pages.js";
 import { CORS, backAt, maintenancePage, preflight, problem } from "./replies.js";
-import { switches } from "./switches.js";
+import { endMaintenance, switches } from "./switches.js";
 
 // Game data the collector does not fetch yet (docs/rebuild-plan.md). Asking for it must call nobody.
 const NOT_COLLECTED = /^\/api\/(heroes|academy|news|media|lore|patches|search|feeds)(\/|$)/;
@@ -103,17 +103,22 @@ export async function handle(request, env, ctx, now = Date.now()) {
 	return response;
 }
 
-/** Once a day: details are kept for 14 days, daily totals for a year. */
+/** Once a day: details are kept for 14 days, daily totals for 13 months. */
 async function forgetOld(env, now) {
 	await env.DB.batch([
 		env.DB.prepare("DELETE FROM calls WHERE day < ?").bind(dayOf(now - 14 * DAY)),
-		env.DB.prepare("DELETE FROM usage WHERE day < ?").bind(dayOf(now - 365 * DAY)),
+		env.DB.prepare("DELETE FROM usage WHERE day < ?").bind(dayOf(now - 400 * DAY)),
 	]);
 }
 
 export default {
 	fetch: (request, env, ctx) => handle(request, env, ctx),
 	async scheduled(event, env) {
+		try {
+			await endMaintenance(env, event.scheduledTime);
+		} catch (error) {
+			console.error(`maintenance not ended: ${error.message}`);
+		}
 		const at = new Date(event.scheduledTime);
 		// Its own run, so a collector run keeps all its CPU.
 		if (at.getUTCHours() === 0 && at.getUTCMinutes() === 5) return forgetOld(env, event.scheduledTime);
