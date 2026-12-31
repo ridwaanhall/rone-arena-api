@@ -227,6 +227,7 @@ def test_hero_dynamic_max_hero_id_accepts_current_live_total(monkeypatch) -> Non
 
     hero_service.clear_hero_caches()
     monkeypatch.setattr(hero_service, "fetch_hero_post", fake_fetch)
+    monkeypatch.setattr("app.api.routers.heroes.fetch_hero_post", fake_fetch)
 
     response = client.get("/api/heroes/132")
 

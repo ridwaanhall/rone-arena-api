@@ -235,6 +235,10 @@ pytest tests/
 LIVE_UPSTREAM=1 pytest tests/test_live_upstream.py
 ```
 
+GitHub runs both suites (`pytest` and `npm test` in `edge/`) on every pull request and on `main` (`.github/workflows/tests.yml`), without any secret.
+`tests/conftest.py` turns the network off unless `LIVE_UPSTREAM=1`, and without the real `ADDRESS_KEY` it swaps the stored addresses for made-up
+ones; a test that must read the real ones is marked `real_key`, so it runs only on the owner's computer: run the suite there before a merge.
+
 ## Notable Implementation Details
 
 1. **ContextVar dependencies**: set a ContextVar in a plain `async def` dependency (`bind_client_ip`), which needs no reset: each request

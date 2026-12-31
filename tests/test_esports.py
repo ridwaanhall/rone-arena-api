@@ -1239,7 +1239,7 @@ def _real_hosts(monkeypatch) -> list[str]:
     return [urlsplit(url).hostname or "" for url in EsportsSourceProvider.all_base_urls()]
 
 
-@pytest.mark.skipif(not ADDRESS_KEY, reason="needs the real ADDRESS_KEY to decrypt the stored tokens")
+@pytest.mark.real_key
 def test_stored_tokens_decrypt_to_the_league_sites(monkeypatch) -> None:
     hosts = _real_hosts(monkeypatch)
 
@@ -1294,7 +1294,7 @@ def test_upstream_hosts_and_secret_never_reach_the_website() -> None:
             assert ADDRESS_KEY not in text
 
 
-@pytest.mark.skipif(not ADDRESS_KEY, reason="needs the real ADDRESS_KEY to decrypt the stored tokens")
+@pytest.mark.real_key
 def test_answers_never_carry_a_league_host_even_as_part_of_an_address(monkeypatch) -> None:
     pages = _rendered()
     hosts = _real_hosts(monkeypatch)
