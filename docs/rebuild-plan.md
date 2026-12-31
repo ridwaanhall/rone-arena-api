@@ -49,7 +49,7 @@ switched off without touching other apps.
 | Text clean-up, public fields, image proxy | Stay, applied before storing |
 | In-memory cache of live answers, R2 fallback, redirect to the backup host | Go. The store replaces them |
 | Permissions, terms, sponsors, support page | Stay |
-| Player data (`/api/user`) | Left out for now. Open question below |
+| Player data (`/api/user`) | The endpoints stay, turned off by `USE_GAME_SERVER=false`: they answer 503 `USER_ENDPOINT_NOT_AVAILABLE` and call nothing |
 
 Free filters cannot all be stored. Hero and academy data start with the combinations people use most, in English and
 Indonesian; the rest is added while the collector stays within its daily number of calls.
@@ -87,6 +87,8 @@ run, 50 calls to other sites a run and 5 schedules. So:
 
 ## Open questions for the owner
 
-1. **Player data**: leave it out of the new version? Recommended: yes. It differs per player, so it cannot be collected
-   ahead, and it was one of the largest sources of uncached calls.
-2. **Keys**: required for every app from the first day? Recommended: yes for apps; the website keeps working without one.
+1. **Keys**: for every app, or only for apps with a lot of traffic? Recommended: every app. A limit per address cannot see
+   an app on many phones: each phone has its own address and asks for little, while together they are most of the traffic.
+   The website keeps working without a key.
+
+Decided on 31 December: the player endpoints stay but are turned off (see the table above).

@@ -5,6 +5,7 @@ from typing import Annotated, cast
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.core import config
 from app.core.config import (
     ALTERNATIVE_ENDPOINT_URL,
     API_STATUS_MESSAGES,
@@ -41,6 +42,17 @@ def service_unavailable_error() -> AppError:
 def require_api_available() -> None:
     if not IS_AVAILABLE:
         raise service_unavailable_error()
+
+
+def require_game_server() -> None:
+    """Stop a player endpoint before it calls the game's server, unless ``USE_GAME_SERVER`` is on."""
+    if not config.USE_GAME_SERVER:
+        raise AppError(
+            status_code=503,
+            code="USER_ENDPOINT_NOT_AVAILABLE",
+            message="Player endpoints are not available right now.",
+            details="Sign-in, profile, matches and friends are turned off. Other endpoints are not affected.",
+        )
 
 
 def require_user_jwt(

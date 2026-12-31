@@ -16,6 +16,7 @@
     "DEBUG": "false",
     "IS_MAINTENANCE": "false",
     "IS_HIGH_TRAFFIC": "false",
+    "USE_GAME_SERVER": "false",
     "USE_WSRV": "true",
     "BASE_URL": "https://arena.rone.dev/"
   },
@@ -33,6 +34,7 @@
       "DEBUG": "false",
       "IS_MAINTENANCE": "false",
       "IS_HIGH_TRAFFIC": "false",
+      "USE_GAME_SERVER": "false",
       "USE_WSRV": "true",
       "BASE_URL": "https://arena.rone.dev/"
     },

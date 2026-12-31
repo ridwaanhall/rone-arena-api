@@ -4,7 +4,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query
 
-from app.api.dependencies import UserJwt, require_api_available
+from app.api.dependencies import UserJwt, require_api_available, require_game_server
 from app.api.params import HeroIdentifier, Lang
 from app.core.enums import LanguageEnum, VisibilityEnum
 from app.core.exceptions import AppError
@@ -28,7 +28,7 @@ from app.schemas.user import (
 from app.services.heroes import require_hero_id
 from app.services.user import fetch_user_actgateway, fetch_user_actgateway_post, fetch_user_post
 
-router = APIRouter(prefix="/api/user", tags=["user"], dependencies=[Depends(require_api_available)])
+router = APIRouter(prefix="/api/user", tags=["user"], dependencies=[Depends(require_api_available), Depends(require_game_server)])
 
 
 def _upstream_invalid(details: str) -> AppError:

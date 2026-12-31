@@ -91,6 +91,10 @@ SERVICE_STATUS_KEY: str = (
     "maintenance" if IS_MAINTENANCE else "limited" if IS_HIGH_TRAFFIC else "available"
 )
 
+# May a request call the game's server for a player's own account? Off by default: the player endpoints
+# (/api/user) then stay in place and answer 503 USER_ENDPOINT_NOT_AVAILABLE without calling anything.
+USE_GAME_SERVER: bool = env_bool("USE_GAME_SERVER", default=False)
+
 DATE_AVAILABLE: str = env_str("DATE_AVAILABLE", default="Sep 15, 2026")
 # The FastAPI Cloud deployment of this same app, the site's default base URL. Named in 503 bodies
 # as the alternative host; the website's scripts reach it through `PUBLIC_API_HOSTS` below.

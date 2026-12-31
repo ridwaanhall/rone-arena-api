@@ -18,7 +18,7 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from app.core.config import API_URL, EDGE_RATE_LIMIT_NORMAL, EDGE_RATE_LIMIT_REQUESTS, EDGE_RATE_LIMIT_SECONDS, IS_AVAILABLE, PROJECT_VERSION, PUBLIC_API_HOSTS
+from app.core.config import API_URL, EDGE_RATE_LIMIT_NORMAL, EDGE_RATE_LIMIT_REQUESTS, EDGE_RATE_LIMIT_SECONDS, IS_AVAILABLE, PROJECT_VERSION, PUBLIC_API_HOSTS, USE_GAME_SERVER
 from app.web.guides import GUIDE_TOPICS, GUIDES
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS, get_group_operations
 from app.web.patch_notes import PATCH_NOTES, SECTIONS
@@ -47,7 +47,8 @@ KEY_FACTS: list[str] = [
         "Every endpoint is a GET or POST under `/api/` and answers JSON."
     ),
     "No API key. Public endpoints need no sign-in; `user` endpoints need `Authorization: Bearer <jwt>`, "
-    "obtained by `POST /api/user/auth/send-vc` (a code sent to the player's in-game mail) then `POST /api/user/auth/login`.",
+    "obtained by `POST /api/user/auth/send-vc` (a code sent to the player's in-game mail) then `POST /api/user/auth/login`."
+    + ("" if USE_GAME_SERVER else " They are turned off right now and answer 503 `USER_ENDPOINT_NOT_AVAILABLE`."),
     "Heroes are addressed by numeric ID or by name (`hero_identifier`, for example `1` or `miya`).",
     "Lore endpoints (`/api/lore/...`) take `lang` = `en`, `id`, `ms`, `pt` or `es` only; their items carry a `detail` path to the next endpoint, and their lists have `has_more` instead of a total.",
     "Search everything at once with `GET /api/search?q=...` (heroes, items, spells, emblems, news, videos); each result has a `detail` path to its full data.",

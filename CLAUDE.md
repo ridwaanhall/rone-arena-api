@@ -30,6 +30,8 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
 - `IS_HIGH_TRAFFIC`: set to `true` to restrict the API and point callers at the high-volume host.
   Both default to `false` (fully available) when unset; maintenance wins when both are true, and
   `IS_AVAILABLE` in `config.py` is derived from them, not read from the environment.
+- `USE_GAME_SERVER` (default `false`): when off, every `/api/user` endpoint stays in place but answers 503
+  `USER_ENDPOINT_NOT_AVAILABLE` without calling the game's server (`require_game_server` in `api/dependencies.py`).
 - Settings are read from `os.environ` (plus `.env` locally), and on Cloudflare Workers from the
   Worker's `env` binding (`from workers import env`), since `os.environ` is empty there.
 - **Never show a real game account**: no real role ID, zone ID, player name or avatar URL in code, docs or example
