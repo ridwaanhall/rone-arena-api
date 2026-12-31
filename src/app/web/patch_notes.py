@@ -20,6 +20,16 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.16.4",
+        "date": "2026-12-31",
+        "summary": "A lower speed limit for now, after the game's server blocked us.",
+        "improved": [
+            "For now, arena.rone.dev allows 25 requests every 10 seconds from each address, down from 50.",
+            "The limit goes back to 50 after 3 months without a block from the game's server.",
+            "The rules now say this limit can drop at once after a block, without 30 days' notice.",
+        ],
+    },
+    {
         "version": "1.16.3",
         "date": "2026-12-31",
         "summary": "A safety copy of hero data for when the game's server blocks us.",

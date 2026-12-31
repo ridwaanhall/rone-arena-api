@@ -72,7 +72,7 @@ DEBUG: bool = env_bool("DEBUG", default=False)
 # Release version, shown in the OpenAPI schema, /api metadata, and the web UI.
 # Hardcoded on purpose: a release is a code change, so the version lives with
 # the code instead of drifting per deployment. Keep pyproject.toml in sync.
-PROJECT_VERSION: str = "1.16.3"
+PROJECT_VERSION: str = "1.16.4"
 
 # Two independent reasons the service may be restricted.
 #   IS_MAINTENANCE  - the service is being worked on; no alternative host to
@@ -102,7 +102,10 @@ ALTERNATIVE_ENDPOINT_URL: str = env_str(
 # Cloudflare's rate limiting rule on arena.rone.dev (set in the dashboard, not in code): this many requests
 # per window per IP on /api/ paths, answered with a plain 429 above it. Named by the guide, llms.txt and
 # HOSTED_API_TERMS.md; change them together when the rule changes.
-EDGE_RATE_LIMIT_REQUESTS: int = 50
+# Lowered from the normal 50 on 31 Dec 2026, after the game's server blocked us on 30 Dec. It returns to
+# EDGE_RATE_LIMIT_NORMAL once 3 months have passed without a block.
+EDGE_RATE_LIMIT_REQUESTS: int = 25
+EDGE_RATE_LIMIT_NORMAL: int = 50
 EDGE_RATE_LIMIT_SECONDS: int = 10
 
 # =========================
