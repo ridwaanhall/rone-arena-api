@@ -23,7 +23,7 @@ from app.main import app
 
 client = TestClient(app)
 home = client.get("/")
-api = client.get("/api/heroes")
+api = client.get("/api/addon/win-rate-calculator?match-now=100&wr-now=50&wr-future=60")
 stylesheet = client.get("/static/css/arena.css", follow_redirects=False)
 support = client.get("/api/buckme")
 try:
