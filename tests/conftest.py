@@ -23,6 +23,8 @@ if not os.environ.get("ADDRESS_KEY"):
 # Exercise the fully-operational path unless a test overrides it.
 os.environ.setdefault("IS_MAINTENANCE", "False")
 os.environ.setdefault("IS_HIGH_TRAFFIC", "False")
+# As on the owner's computer: pictures of this site get a local address, which the image proxy leaves alone.
+os.environ.setdefault("DEBUG", "True")
 # Off in production; the player endpoint tests need them on.
 os.environ.setdefault("USE_GAME_SERVER", "True")
 
