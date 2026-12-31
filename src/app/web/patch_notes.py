@@ -20,6 +20,24 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.0.0",
+        "date": "2026-12-31",
+        "summary": "Rone Arena API is back online, rebuilt. League data works now; hero data comes back later.",
+        "new": [
+            "Apps can get their own free key, with their own daily share.",
+            "Without a key, apps share a small daily amount. From 1 February 2027 every app needs a key.",
+        ],
+        "improved": [
+            "League tables, matches, teams and statistics come from our own copy, refreshed all day.",
+            "There is now one address for everything: arena.rone.dev.",
+        ],
+        "removed": [
+            "The second address is gone. Use arena.rone.dev.",
+            "Hero data, news, stories and patch data are away until the game's server answers us again.",
+            "Player sign-in and player stats are turned off for now.",
+        ],
+    },
+    {
         "version": "1.16.6",
         "date": "2026-12-31",
         "summary": "A tidier Permissions page, and a fresh support goal for January.",

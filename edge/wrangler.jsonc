@@ -14,7 +14,9 @@
   "d1_databases": [{ "binding": "DB", "database_name": "rone-arena", "database_id": "75f531fa-fd18-40d4-ac8b-e87e829b0246", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "ANSWERS", "bucket_name": "rone-arena-answers" }],
   "triggers": { "crons": ["* * * * *"] },
-  "workers_dev": true,
+  // One public address: the firewall and the rate limit stand in front of arena.rone.dev only.
+  "workers_dev": false,
+  "preview_urls": false,
   "routes": [{ "pattern": "arena.rone.dev", "custom_domain": true }],
   "observability": { "enabled": true }
 }

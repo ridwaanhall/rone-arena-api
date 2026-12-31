@@ -92,17 +92,18 @@ written a day in D1. So:
 
 1. Create the database, the bucket and the Worker, only when the owner says so (`npx wrangler d1 create rone-arena`,
    `npx wrangler r2 bucket create rone-arena-answers`, `npx wrangler d1 migrations apply rone-arena --remote`, `npm run deploy`).
-   It starts on its `workers.dev` address. No secret is needed.
+   No secret is needed.
 2. Wait about 3 hours while the collector fills the store, then compare it with the app.
 3. Put the admin online: `npm run deploy:admin` in `edge/`, the secret `ADMIN_EMAILS`, and a Cloudflare Access policy for the same
    addresses. Without either it opens for nobody. Make the first keys there.
 4. Done on 31 December: a firewall rule on `arena.rone.dev` blocks every `/api/` path except the league data, `/api/addon/`, the docs and the
-   support data. The old address got about 2.4 million calls a day, nearly all for `/api/heroes`. Change the rule when hero data is back.
+   support data. Change the rule when hero data is back.
    Calls from our own Workers (Arena Academy) are not stopped by it: they reach this Worker and get its 503.
 5. Done on 31 December, 15:59 UTC: `arena.rone.dev` points to `rone-arena-edge`.
-6. Create `rone-arena-reader`, set its secret `ADDRESS_KEY`, and connect both Workers to the repository (Workers Builds): the reader
+6. Done on 31 December: create `rone-arena-reader`, set its secret `ADDRESS_KEY`, and connect both Workers to the repository (Workers Builds): the reader
    from the root (`uv run pywrangler deploy`), then `edge/` (`npx wrangler deploy`). The reader goes first: `edge/` is bound to it.
-7. Compare every answer again, measure the reader's CPU, then delete the FastAPI Cloud app.
+7. Done on 31 December: 23 answers compared; the reader uses 6 to 540 ms of CPU a call, and none of 131 was stopped. Watch `exceededCpu`:
+   if it appears, move the heaviest parsers to JavaScript. The FastAPI Cloud app can go once this has run for a while.
 8. Merge, so the terms and the docs name the keys. From then on a push to `main` deploys both.
 9. From 1 February 2027 a key is required by itself (the last day of `no-key` in `apps`); the admin's Switches page can move it. The terms ask for 30 days' notice before a key is required.
 
