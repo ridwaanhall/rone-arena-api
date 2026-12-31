@@ -1044,6 +1044,11 @@ def test_rate_limit_and_commercial_terms_agree_everywhere() -> None:
         assert f"{n} permintaan setiap {s} detik per alamat IP" in indonesian
         assert f"returns to {normal}" in terms and f"kembali ke {normal}" in indonesian
         assert f"returns to {normal}" in client.get("/llms.txt").text
+    # The permission condition follows the same numbers, on the page, its twin and the JSON.
+    condition = f"{n} requests every {s} seconds per IP"
+    for path in ("/permissions", "/permissions.md", "/permissions.json"):
+        text = client.get(path).text
+        assert condition in text and (n == normal or f"normally {normal}" in text), path
     assert "## Use: free, funded by the community" in terms and "Needs written permission from RoneAI" in terms
     # Indonesian version (PP 71/2019 art. 47), and callers are pointed to the terms.
     root = Path(__file__).resolve().parent.parent
