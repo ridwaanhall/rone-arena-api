@@ -12,6 +12,9 @@ So `services/source.post_source` and the academy ratings go through `upstream_ca
   extra request from a blocked address keeps the block going;
 - at most ``MAX_ENTRIES`` answers are kept, the least recently used dropped first.
 
+Behind the memory sits `core/answer_store.py` (R2, on the Worker only): the last resort when the game's server refuses
+and this copy has no answer of its own.
+
 State lives in the process: one FastAPI Cloud process shares it between all callers, each Worker copy has its own
 (the Worker also keeps finished answers in Cloudflare's edge cache, `core/fallback.py`). Cached answers are shared
 objects: callers must treat them as read-only.
@@ -26,6 +29,7 @@ from threading import Lock
 from time import monotonic
 from typing import Any
 
+from app.core.answer_store import AnswerStore, worker_store
 from app.core.exceptions import AppError
 
 FRESH_SECONDS = 600
@@ -75,12 +79,14 @@ class UpstreamCache:
         backoff_seconds: float = BLOCK_BACKOFF_SECONDS,
         max_entries: int = MAX_ENTRIES,
         clock: Callable[[], float] = monotonic,
+        store: AnswerStore | None = None,
     ) -> None:
         self.fresh_seconds = fresh_seconds
         self.stale_seconds = stale_seconds
         self.backoff_seconds = backoff_seconds
         self.max_entries = max_entries
         self._clock = clock
+        self._store_behind = store
         self._entries: OrderedDict[Hashable, tuple[float, Any]] = OrderedDict()
         self._blocked_until = 0.0
         self._lock = Lock()
@@ -92,9 +98,9 @@ class UpstreamCache:
                 self._entries.move_to_end(key)
             return entry
 
-    def _store(self, key: Hashable, value: Any) -> None:
+    def _keep(self, key: Hashable, value: Any, *, age: float = 0.0) -> None:
         with self._lock:
-            self._entries[key] = (self._clock(), value)
+            self._entries[key] = (self._clock() - age, value)
             self._entries.move_to_end(key)
             while len(self._entries) > self.max_entries:
                 self._entries.popitem(last=False)
@@ -118,9 +124,18 @@ class UpstreamCache:
             if usable_stale and _is_upstream_failure(error):
                 _mark_stale()
                 return entry[1]
+            if self._store_behind is not None and _is_upstream_failure(error):
+                stored = self._store_behind.load(key)
+                if stored is not None:
+                    # Kept as an old answer: it is served during the block, and the game's server is asked after it.
+                    self._keep(key, stored, age=self.fresh_seconds)
+                    _mark_stale()
+                    return stored
             raise
         if _is_good_answer(value):
-            self._store(key, value)
+            self._keep(key, value)
+            if self._store_behind is not None:
+                self._store_behind.save(key, value)
         return value
 
     def clear(self) -> None:
@@ -132,4 +147,4 @@ class UpstreamCache:
         return len(self._entries)
 
 
-upstream_cache = UpstreamCache()
+upstream_cache = UpstreamCache(store=worker_store())

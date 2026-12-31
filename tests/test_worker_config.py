@@ -72,3 +72,9 @@ def test_worker_lockfile_offers_the_workers_build_of_httpx() -> None:
     httpx = _worker_lock()["httpx"]
     assert httpx["version"] == "0.28.1"
     assert any("/pyodide/" in wheel["url"] for wheel in httpx["wheels"])
+
+
+def test_the_worker_has_the_bucket_the_answer_store_reads() -> None:
+    from app.core.answer_store import BINDING
+
+    assert [bucket["binding"] for bucket in _wrangler()["r2_buckets"]] == [BINDING]

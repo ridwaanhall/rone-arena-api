@@ -155,6 +155,12 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   Kept per process, at most 512 answers (32 on the Worker), never `code != 0`, never user or addon calls. It exists
   because the upstream firewall blocked FastAPI Cloud's address for most of a day. Cached answers are shared objects:
   do not edit them in place.
+- **Answers kept in R2** (Dec 2026, `core/answer_store.py`, Worker only, binding `ANSWERS`, bucket `rone-arena-answers`): what
+  `upstream_cache` serves when the game's server refuses and this copy has no answer in memory. Read only on a refusal, and
+  only one good answer in ten is considered for saving, at most once a day each: R2's free plan has 1 million writes a month
+  and Arena Academy's cache uses about 200,000 of them, while up to 250,000 hero and academy requests a day reach the Worker.
+  A lifecycle rule on the bucket deletes objects after 30 days. The bucket must exist before a deploy. Raise `PREFIX` when
+  the shape of the answers changes. FastAPI Cloud and previews have no store.
 - **Blocked hosts and player data** (Dec 2026, after 16,644 uncached `/api/user` calls in an hour got the host blocked):
   after a WAF block that survives the retry, `core/http.py` sends that host nothing for 60 s and answers 429
   `UPSTREAM_RATE_LIMITED` itself (per process). A plain 429 pauses nothing: it may be about one account. `core/account_cache.py` reuses a player's reads (`services/user.py`) for
