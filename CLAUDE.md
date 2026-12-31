@@ -163,7 +163,9 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   the shape of the answers changes. FastAPI Cloud and previews have no store.
 - **Blocked hosts and player data** (Dec 2026, after 16,644 uncached `/api/user` calls in an hour got the host blocked):
   after a WAF block that survives the retry, `core/http.py` sends that host nothing for 60 s and answers 429
-  `UPSTREAM_RATE_LIMITED` itself (per process). A plain 429 pauses nothing: it may be about one account. `core/account_cache.py` reuses a player's reads (`services/user.py`) for
+  `UPSTREAM_RATE_LIMITED` itself (per process). A plain 429 pauses nothing: it may be about one account.
+  The block page is logged once an hour per host and process (`upstream block: {...}` in the Worker's logs), with the upstream
+  address, visitor IP and tokens cut out; the host is the start of its SHA-256. `core/account_cache.py` reuses a player's reads (`services/user.py`) for
   60 s, keyed by a hash of the token, with no stale copy; privacy updates and logout drop that token's entries, and
   sign-in calls are never cached. A new `/api/user` call that changes something must go through `_changing`.
 - **Browser and shared caching**: `core/cache_headers.py` (`PublicCacheHeaders`) adds `Cache-Control: public, max-age=300,

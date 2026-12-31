@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import hashlib
 import json as jsonlib
 import random
+import re
 import sys
 from collections.abc import Callable
+from datetime import UTC, datetime
 from functools import cache
 from time import monotonic
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 from app.core.exceptions import AppError
 from app.core.images import wsrv_json
@@ -28,6 +31,9 @@ _TIMEOUT_SECONDS = 30.0
 BLOCK_PAUSE_SECONDS = 60
 # Host -> when it may be called again. Per process: each Worker copy has its own.
 _paused_until: dict[str, float] = {}
+# A block page is logged this rarely per host and process: the Worker's daily log allowance is small.
+BLOCK_LOG_SECONDS = 3600
+_log_block_after: dict[str, float] = {}
 
 
 class UpstreamHeaderBuilder:
@@ -186,6 +192,52 @@ def _rate_limited(details: str) -> AppError:
 
 def clear_blocks() -> None:
     _paused_until.clear()
+    _log_block_after.clear()
+
+
+# Sent headers that belong to a player or a visitor; a block page may repeat them.
+_PRIVATE_HEADERS = ("authorization", "x-token", "x-forwarded-for")
+
+
+def _block_report(url: str, sent: dict[str, str], response: httpx.Response | WorkerResponse) -> str:
+    """What a firewall block page says, as one line of JSON, with everything private cut out.
+
+    The upstream address is a secret, so the host is named by the first 12 characters of its SHA-256.
+    """
+    parts = urlsplit(url)
+    private = [url, parts.netloc, parts.path, parts.query, *(value for name, value in sent.items() if name.lower() in _PRIVATE_HEADERS)]
+    private = sorted({form for value in private if len(value) > 3 for form in (value, quote(value, safe=""))}, key=len, reverse=True)
+
+    def clean(text: str) -> str:
+        for value in private:
+            text = text.replace(value, "[cut]")
+        return text
+
+    page = re.sub(r"<style\b.*?</style>|data:[\w/+.-]+;base64,[\w+/=]+", "", response.text, flags=re.DOTALL | re.IGNORECASE)
+    page = clean(re.sub(r"\s+", " ", page)).strip()
+    if len(page) > 3000:  # The block's id tends to sit at the end.
+        page = f"{page[:2000]} [...] {page[-1000:]}"
+    return jsonlib.dumps(
+        {
+            "time": datetime.now(UTC).isoformat(timespec="seconds"),
+            "host": hashlib.sha256(parts.netloc.encode()).hexdigest()[:12],
+            "status": response.status_code,
+            "headers": {name: clean(value)[:300] for name, value in response.headers.items() if name.lower() != "set-cookie"},
+            "page": page,
+        },
+        ensure_ascii=False,
+    )
+
+
+def _log_block(url: str, sent: dict[str, str], response: httpx.Response | WorkerResponse) -> None:
+    host = urlsplit(url).netloc
+    if monotonic() < _log_block_after.get(host, 0.0):
+        return
+    _log_block_after[host] = monotonic() + BLOCK_LOG_SECONDS
+    try:
+        print(f"upstream block: {_block_report(url, sent, response)}")
+    except Exception as error:
+        print(f"upstream block: not readable: {type(error).__name__}")
 
 
 def _check_status(status: int, *, waf_block: bool) -> None:
@@ -301,6 +353,7 @@ def _fetch(method: str, url: str, headers: dict[str, str], **kwargs: Any) -> htt
         response = attempt(method, url, headers, **kwargs)
     if blocked(response):
         _paused_until[host] = monotonic() + BLOCK_PAUSE_SECONDS
+        _log_block(url, headers, response)
     _check_status(response.status_code, waf_block=blocked(response))
     return response
 
