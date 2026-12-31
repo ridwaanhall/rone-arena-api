@@ -44,7 +44,9 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
   counting writes no extra row), days, weeks (from Monday) and months from `usage` (400 days).
 - **Security rules** (review of 31 Dec 2026, each with a test): the reader gets only the headers in `PASSED_ON` and bodies up to `MAX_BODY`; a refused call is
   counted as `error` or `not found`, never by its made-up address; sign-in tries are limited per game account (`SIGN_INS`); images are sent with a
-  policy that runs nothing; paths taken from a league's page must pass `SAFE` in `collector.js`. `scripts/build_site.py` writes the pages' security headers:
+  policy that runs nothing; paths taken from a league's page must pass `SAFE` in `collector.js`. The `website` share is for pages of this site and of Arena Academy, which
+  any script can claim to be, so one visitor gets `VISITOR_LIMIT` of it a day. From 1 February 2027 a firewall rule of the zone (it holds the date itself) blocks calls
+  without a key before they count in the 100,000; a new open path under `/api/` must be added to that rule. `scripts/build_site.py` writes the pages' security headers:
   an inline script is allowed by its hash (added by itself), but a new outside address a script calls must be added to `connect-src`, or the
   browser blocks it with only a console line. Outside scripts are pinned in `OUTSIDE` to one version and fingerprint.
 - **Switches** (`switches` table, read once a minute): `maintenance` (with an optional end, at which it opens by itself: `stillOn`; the cron then clears the row), `high-traffic` (only callers without

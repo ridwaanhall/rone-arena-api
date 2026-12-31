@@ -445,3 +445,22 @@ test("one game account gets few sign-in tries a minute, however the caller write
 	assert.equal(origin.length, 7);
 	assert.deepEqual(await origin[0].json(), { ...account, vc: 0 });
 });
+
+test("one visitor cannot use up the website's share, or go round the key rule for long by looking like the website", async () => {
+	await store("/api/esports/ph/teams", { teams: [] });
+	const site = (ip) => call("/api/esports/ph/teams", { headers: { "sec-fetch-site": "same-origin", "cf-connecting-ip": ip } });
+	for (let n = 0; n < 1000; n += 1) assert.equal((await site("192.0.2.1")).status, 200);
+	assert.deepEqual(await code(await site("192.0.2.1")), [429, "DAILY_LIMIT_REACHED"]);
+	assert.equal((await site("192.0.2.2")).status, 200);
+	assert.equal((await withKey("/api/esports/ph/teams", { "cf-connecting-ip": "192.0.2.1" })).status, 200);
+	const tomorrow = await handle(new Request(`${SITE}/api/esports/ph/teams`, { headers: { "sec-fetch-site": "same-origin", "cf-connecting-ip": "192.0.2.1" } }), env, ctx, Date.now() + 86_400_000);
+	assert.equal(tomorrow.status, 200);
+});
+
+test("Arena Academy's pages count as our website: a browser cannot keep a key secret", async () => {
+	requireKey();
+	await store("/api/esports/ph/teams", { teams: [] });
+	const from = (origin) => call("/api/esports/ph/teams", { headers: { origin, "sec-fetch-site": "same-site" } });
+	assert.equal((await from("https://arena-academy.rone.dev")).status, 200);
+	for (const other of ["https://arena-academy.rone.dev.evil.test", "http://arena-academy.rone.dev", "https://other.rone.dev"]) assert.equal((await from(other)).status, 401);
+});
