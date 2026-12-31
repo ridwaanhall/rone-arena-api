@@ -93,9 +93,10 @@ written a day in D1. So:
 2. Wait about 3 hours while the collector fills the store, then compare it with the app.
 3. Put the admin online: `npm run deploy:admin` in `edge/`, the secret `ADMIN_EMAILS`, and a Cloudflare Access policy for the same
    addresses. Without either it opens for nobody. Make the first keys there.
-4. Add a firewall rule for `arena.rone.dev` that blocks game-data paths, which have no data yet, and be ready to do
-   the same for all data calls without a key.
-5. Add `arena.rone.dev` to `edge/wrangler.jsonc` and deploy. Watch the errors for 30 minutes.
+4. Done on 31 December: a firewall rule on `arena.rone.dev` blocks every `/api/` path except the league data, `/api/addon/`, the docs and the
+   support data. The old address got about 2.4 million calls a day, nearly all for `/api/heroes`. Change the rule when hero data is back.
+   Calls from our own Workers (Arena Academy) are not stopped by it: they reach this Worker and get its 503.
+5. Done on 31 December, 15:59 UTC: `arena.rone.dev` points to `rone-arena-edge`.
 6. Merge, so the terms and the docs name the keys.
 7. From 1 February 2027 a key is required by itself (the last day of `no-key` in `apps`); the admin's Switches page can move it. The terms ask for 30 days' notice before a key is required.
 8. When apps have moved: set `ORIGIN_KEY` on both sides, so the app no longer answers visitors directly.

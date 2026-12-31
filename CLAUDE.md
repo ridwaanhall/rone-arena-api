@@ -29,7 +29,8 @@ root describes that old Worker: its files are still here, unused, until they are
   have no static assets (they hide `ctx.access`), and who may sign in is never written in this repository.
 - **The day** is Cloudflare's 100,000 requests from 00:00 UTC, split over the rows of `apps`: four of our own (`own = 1`: `website`, `no-key`,
   `pages`, `refused`) and the apps. The admin never gives more than is free. `no-key` ends on 31 January 2027 (`ends_on`; the terms say a key
-  is required from 1 February). Use is written one call in five, so counts are a few percent off.
+  is required from 1 February). Use is written one call in five, so counts are a few percent off. Every other site
+  on the account uses the same 100,000 unseen by this database: `refused` holds 20,000 for them.
 - **Switches** (`switches` table, read once a minute): `maintenance` (with an optional time it is expected back), `high-traffic` (only callers without
   a key are refused) and `game-server` (player endpoints; also needs `ORIGIN_KEY`, since the app trusts the Worker's header only next to it).
   On the public address these replace `IS_MAINTENANCE`, `IS_HIGH_TRAFFIC` and `USE_GAME_SERVER`, which still work for this app alone.

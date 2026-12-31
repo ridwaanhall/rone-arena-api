@@ -16,6 +16,6 @@
   "r2_buckets": [{ "binding": "ANSWERS", "bucket_name": "rone-arena-answers" }],
   "triggers": { "crons": ["* * * * *"] },
   "workers_dev": true,
+  "routes": [{ "pattern": "arena.rone.dev", "custom_domain": true }],
   "observability": { "enabled": true }
-  // The address arena.rone.dev is added here when the store is full: see docs/rebuild-plan.md, "Switching over".
 }

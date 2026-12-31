@@ -89,8 +89,8 @@ test("an allowance for today, from tomorrow and from now on", async () => {
 	await save("2000", "now");
 	assert.deepEqual([row(app.id).daily_limit, row(app.id).today_day, row(app.id).next_day], [2000, null, null]);
 	for (const bad of ["0", "-5", "x", "1e3", ""]) assert.equal((await save(bad, "now")).status, 422);
-	assert.equal((await save("40000", "now")).status, 303);
-	assert.equal((await save("40001", "tomorrow")).status, 422);
+	assert.equal((await save("20000", "now")).status, 303);
+	assert.equal((await save("20001", "tomorrow")).status, 422);
 });
 
 test("an allowance at or below today's use asks first", async () => {
@@ -142,7 +142,7 @@ test("details can be changed, and every page opens with real numbers", async () 
 	sql("INSERT INTO jobs (path, source, priority, every, stored_at) VALUES ('/a', 'id', 0, 1, ?)", NOW);
 	sql("INSERT INTO sources (name, paused_until, pause) VALUES ('id', ?, 1)", NOW + 1000);
 	const today = (await get("/")).text;
-	for (const text of ["99,100 requests left until 07:00", "Stats Bot runs out near", "45 stopped", "Indonesia refused us", "39,000"]) assert.ok(today.includes(text), text);
+	for (const text of ["99,100 requests left until 07:00", "Stats Bot runs out near", "45 stopped", "Indonesia refused us", "19,000"]) assert.ok(today.includes(text), text);
 	const one = (await get(`/apps/${app.id}`)).text;
 	for (const text of ["/api/esports/id/standings", "Red: used everything, 1 day", "6 Jan 2027"]) assert.ok(one.includes(text), text);
 	for (const path of ["/apps", "/apps/new", "/data", "/switches", "/changes"]) {
@@ -167,7 +167,7 @@ test("switches are saved, written down and shown on Today", async () => {
 test("callers without a key can be stopped early, and allowed again until the announced day", async () => {
 	await post("/switches", { name: "no-key", active: "0" });
 	assert.equal(row(2).ends_on, dayAfter(TODAY, -1));
-	assert.ok((await get("/apps")).text.includes("50,000 requests a day are still free"));
+	assert.ok((await get("/apps")).text.includes("30,000 requests a day are still free"));
 	await add("Big app", { limit: "10000" });
 	await post("/switches", { name: "no-key", active: "1" });
 	assert.equal(row(2).ends_on, "2027-01-31");
