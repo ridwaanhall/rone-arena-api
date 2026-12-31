@@ -20,6 +20,15 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.16.5",
+        "date": "2026-12-31",
+        "summary": "The Permissions page is up to date again.",
+        "improved": [
+            "The Permissions page now shows the speed limit in force: 25 for now, normally 50.",
+            "VAYNEXO, a Telegram app from Uzbekistan, is now on the Permissions page.",
+        ],
+    },
+    {
         "version": "1.16.4",
         "date": "2026-12-31",
         "summary": "A lower speed limit for now, after the game's server blocked us.",
