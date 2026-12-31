@@ -10,16 +10,14 @@ emails, consent, notes, the emails sent) are kept privately by RoneAI, outside t
 Rules for an entry (tests enforce them):
 
 - `ref` is `P-YYYY-NNN`, unique, never reused; a withdrawn or ended permission keeps its entry and its status.
-- `assigned_user_agent` is the User-Agent RoneAI gives the holder (condition C3). It always contains the `ref`, so
-  every permission can be found in the traffic by its number, and never contains an email address.
-- `user_agent` is the User-Agent last seen in our traffic, or None while none is seen. `seen` is the month it was
-  first seen ("2026-12"), or None.
+- `uses_api`: False only for an event that uses nothing but the overlays; it gets no key and no C2 or C3.
+- `seen` is the month its requests were first seen in our traffic ("2026-12"), or None.
+- `key_seen` is the month its own API key was first used, or None. The key says who is calling; a User-Agent proves
+  nothing (anyone can copy it), so none is published. Never write a key, or any part of one, here.
 - Status: Pending (granted, not seen yet), Active (seen), Withdrawn (taken back by RoneAI after notice), Ended
-  (stopped by the holder, not seen within 30 days, or no answer to the yearly check). Active needs `user_agent` and `seen`.
-- `switch_by`: when the holder must be sending `assigned_user_agent`, if `user_agent` differs from it.
+  (stopped by the holder, not seen within 30 days, or no answer to the yearly check). Active needs `seen`.
 - `event` is only for a tournament, show or broadcast: `{"from": "YYYY-MM-DD", "until": "YYYY-MM-DD"}`. Its status and
-  its end follow those dates by themselves (`current_status`), so nobody has to end it by hand. An event that only uses
-  the overlays has `assigned_user_agent: None` and no C2 or C3.
+  its end follow those dates by themselves (`current_status`), so nobody has to end it by hand.
 - `url` is the project's public address (https), or None while it has none, such as a private pilot.
 - Nothing private: no email address, phone number or traffic figure in any field.
 - `contact` is a person's name and is personal data (Indonesia's Law 27/2022): set it only once that person has
@@ -58,7 +56,7 @@ _NORMAL_LIMIT = f" for now, normally {EDGE_RATE_LIMIT_NORMAL}" if EDGE_RATE_LIMI
 CONDITIONS: dict[str, tuple[str, str]] = {
     "C1": ("Credit", "Shows \"Data from Rone Arena API. Game data © Moonton.\" with a link to arena.rone.dev on every page that shows the data."),
     "C2": ("Rate limit", f"Stays under {EDGE_RATE_LIMIT_REQUESTS} requests every {EDGE_RATE_LIMIT_SECONDS} seconds per IP on arena.rone.dev{_NORMAL_LIMIT}. Going over blocks the address for 10 seconds."),
-    "C3": ("Identifies itself", "Sends the User-Agent we assign, which contains the permission number."),
+    "C3": ("Own API key", "Sends the API key we give the project on every request, and keeps it private. Permissions given before 2027 may send their assigned User-Agent instead until 31 January 2027."),
     "C4": ("Public data only", "Uses no player or account endpoints."),
     "C5": ("No reselling", "Does not resell the data or access to the API."),
     "C6": ("Tells us of changes", "Tells us before the project changes its owner, its address or how it earns money, and answers our yearly check within 30 days."),
@@ -66,8 +64,8 @@ CONDITIONS: dict[str, tuple[str, str]] = {
 }
 
 STATUSES: dict[str, str] = {
-    "Pending": "Granted; its User-Agent is not seen in our traffic yet, or its event has not started.",
-    "Active": "Granted, and its User-Agent is seen in our traffic, or its event is on.",
+    "Pending": "Granted; its requests are not seen in our traffic yet, or its event has not started.",
+    "Active": "Granted, and its requests are seen in our traffic, or its event is on.",
     "Withdrawn": "Taken back by RoneAI, after notice.",
     "Ended": "Stopped by the holder, not seen within 30 days, no answer to the yearly check, or its event is over.",
 }
@@ -165,9 +163,6 @@ EXAMPLE_EMAIL = _request({
     "May we show the contact name? (yes/no):": "no",
 })
 
-# What we would assign that example: the project, its address and the permission number, never an email.
-EXAMPLE_USER_AGENT = "HeroGuide/1.0 (+https://heroguide.example.com; P-2026-000)"
-
 PERMISSIONS: list[dict[str, Any]] = [
     {
         "ref": "P-2026-002",
@@ -179,10 +174,9 @@ PERMISSIONS: list[dict[str, Any]] = [
         "contact_consent": False,
         "country": "Cambodia",
         "scope": "Display ads and a diamond top-up partner link on a Khmer companion site that syncs data on a schedule.",
-        "assigned_user_agent": "MLA/1.0 (+https://mlakh.pages.dev; P-2026-002)",
-        "user_agent": "MLA/1.0 (+https://mlakh.pages.dev; P-2026-002)",
+        "uses_api": True,
         "seen": "2026-12",
-        "switch_by": "2026-12-02",
+        "key_seen": None,
         "granted": "2026-12-02",
         "ends": ENDS_UNTIL_PLANS,
         "conditions": ["C1", "C2", "C3", "C4", "C5"],
@@ -198,10 +192,9 @@ PERMISSIONS: list[dict[str, Any]] = [
         "contact_consent": False,
         "country": "Switzerland",
         "scope": "A free tier list, hero builds, counters, synergies and draft assistant in English and Russian, with no ads, sales or top-up links, that syncs public hero data once a day.",
-        "assigned_user_agent": "MLBB-Stats/1.0 (+https://mlbb-stats.com; P-2026-003)",
-        "user_agent": "MLBB-Stats/1.0 (+https://mlbb-stats.com; P-2026-003)",
+        "uses_api": True,
         "seen": "2026-12",
-        "switch_by": "2026-12-11",
+        "key_seen": None,
         "granted": "2026-12-11",
         "ends": ENDS_UNTIL_PLANS,
         "conditions": ["C1", "C2", "C3", "C4", "C5"],
@@ -217,10 +210,9 @@ PERMISSIONS: list[dict[str, Any]] = [
         "contact_consent": False,
         "country": "Russia",
         "scope": "A private pilot of an Android app that suggests hero picks, bans and builds during the draft, with optional subscriptions planned.",
-        "assigned_user_agent": "DraftMaster/1.0 (Android; P-2026-005)",
-        "user_agent": "DraftMaster/1.0 (Android; P-2026-005)",
+        "uses_api": True,
         "seen": "2026-12",
-        "switch_by": None,
+        "key_seen": None,
         "granted": "2026-12-22",
         "ends": ENDS_UNTIL_PLANS,
         "conditions": ["C1", "C2", "C3", "C4", "C5"],
@@ -258,7 +250,6 @@ def public_record(entry: dict[str, Any]) -> dict[str, Any]:
     record["event"] = entry.get("event")
     if record["event"]:
         record["ends"] = record["event"]["until"]
-    record["switching"] = bool(entry.get("user_agent")) and entry["user_agent"] != entry["assigned_user_agent"]
     record["conditions"] = [{"key": key, "name": CONDITIONS[key][0], "text": CONDITIONS[key][1]} for key in entry["conditions"]]
     return record
 

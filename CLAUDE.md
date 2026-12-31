@@ -126,14 +126,15 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
   are the only full copy: what is free, what needs permission, what is not allowed, what a permission covers, the yearly check.
   `NEEDS_PERMISSION`, `NOT_ALLOWED` and `CONDITIONS` in `web/permissions.py` repeat the English bullets for `/permissions`, its
   twin, `/permissions.json` and llms.txt (a test compares them). A change to these rules stays in this repository:
-  rone.dev states only the general rule for every project and links here, its grant email takes the conditions from
-  `/permissions.json`, and Arena Academy states only the rules of its overlays and Live API. A change that limits free use is
+  rone.dev states only the general rule for every project and links here; its private `records/permissions.ts` (repository `rone-dev`) has the
+  full records and the email texts, takes the conditions from `/permissions.json`, and `npm run permissions:check` there compares the two, so
+  change the fields of the register in both repositories together; and Arena Academy states only the rules of its overlays and Live API. A change that limits free use is
   dated at least 30 days ahead under "Changes" in the terms and announced in the patch notes, and a permission keeps the
   conditions it was given with. Commercial use is asked to support the project at `/buckme`: always a recommendation, never a
   condition, and a sponsorship never gives permission. The not-allowed uses match what sponsors may not promote
   (`RULES` in `core/sponsors.py`).
 - **Usage management, not paid plans** (2 Dec 2026; #164 is closed as not planned): the Cloudflare rule blocks an
-  IP for 10 s once over the limit; callers are asked to send an identifying `User-Agent` (HOSTED_API_TERMS.md). Patch-only
+  IP for 10 s once over the limit; a caller is known by its API key; a `User-Agent` is only a courtesy and proves nothing (HOSTED_API_TERMS.md). Patch-only
   reference data (`REFERENCE_PATHS` in `core/cache_headers.py`: items, emblems, spells, roles, ranks, `/api/heroes`,
   `/api/heroes/positions`, one patch by version and `/api/heroes/{hero}/patches`, which reads every patch: 6 to 8 s on a fresh Worker copy) is cached 6 h at the edge and in browsers; everything else keeps 5 min (the patch list and `/api/patches/latest` included, so a new patch shows there first). In Cloudflare
   analytics, `504 | earlyHintsCache` rows are Early Hints lookups, not failures callers see (so were the

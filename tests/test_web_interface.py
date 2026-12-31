@@ -495,9 +495,9 @@ def test_pages_share_a_sized_link_preview_card() -> None:
     home = client.get("/").text
 
     # Served straight from the site so every link-preview crawler can fetch it.
-    assert 'og:image" content="https://arena.rone.dev/images/og/home-2.png"' in home
+    assert 'og:image" content="https://arena.rone.dev/images/og/home-3.png"' in home
     assert 'og:image:type" content="image/png"' in home
-    assert client.get("/images/og/home-2.png").headers["content-type"] == "image/png"
+    assert client.get("/images/og/home-3.png").headers["content-type"] == "image/png"
     assert 'og:image:width" content="1200"' in home and 'og:image:height" content="630"' in home
     assert 'twitter:card" content="summary_large_image"' in home
     assert 'twitter:site" content="@ridwaanhall"' in home
@@ -920,7 +920,7 @@ def _head(path: str) -> dict[str, object]:
 def test_each_kind_of_page_has_its_card_and_structured_data(path: str, card: str, schema: str) -> None:
     head = _head(path)
 
-    assert head["image"] == f"https://arena.rone.dev/images/og/{card}-2.png"
+    assert head["image"] == f"https://arena.rone.dev/images/og/{card}-3.png"
     assert head["alt"]
     assert schema in head["types"]
     if path != "/":
@@ -1040,20 +1040,19 @@ def test_permission_register_is_public_but_never_private() -> None:
     phone = re.compile(r"\+?\d[\d\s-]{8,}\d")
     for entry in PERMISSIONS:
         assert entry["status"] in STATUSES and set(entry["conditions"]) <= set(CONDITIONS)
-        # Every permission can be tracked: the assigned User-Agent carries the permission number.
-        # Only an event that uses nothing but the overlays has none.
-        if entry["assigned_user_agent"] is None:
+        # A permission is followed by its own API key. Only an event that uses nothing but the overlays has none.
+        assert "user_agent" not in " ".join(entry), entry["ref"]
+        if not entry["uses_api"]:
             assert entry.get("event") and not {"C2", "C3"} & set(entry["conditions"]), entry["ref"]
             continue
-        assert entry["ref"] in entry["assigned_user_agent"], entry["ref"]
+        assert "C3" in entry["conditions"], entry["ref"]
         if entry["status"] == "Active" and not entry.get("event"):
-            assert entry["user_agent"] and re.fullmatch(r"\d{4}-\d{2}", entry["seen"] or ""), entry["ref"]
-        if entry["user_agent"] and entry["user_agent"] != entry["assigned_user_agent"]:
-            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", entry.get("switch_by") or ""), entry["ref"]
+            assert re.fullmatch(r"\d{4}-\d{2}", entry["seen"] or ""), entry["ref"]
+        assert entry["key_seen"] is None or re.fullmatch(r"\d{4}-\d{2}", entry["key_seen"]), entry["ref"]
         # A project without a public address yet (a private pilot) has None, and the page says so.
         assert entry["url"] is None or entry["url"].startswith("https://"), entry["ref"]
-        text = " ".join(str(value) for key, value in entry.items() if key not in ("granted", "switch_by"))
-        assert not email.search(text) and not phone.search(text), entry["ref"]
+        text = " ".join(str(value) for key, value in entry.items() if key != "granted")
+        assert not email.search(text) and not phone.search(text) and "rone_" not in text, entry["ref"]
         # A person's name is published only with their consent (Law 27/2022).
         assert entry["contact"] is None or entry["contact_consent"] is True, entry["ref"]
 
@@ -1069,6 +1068,9 @@ def test_permission_register_is_public_but_never_private() -> None:
         assert entry["ref"] in page.text and (entry["url"] or "No public address yet") in page.text
         if not entry["contact_consent"] and entry["contact"]:
             assert entry["contact"] not in page.text
+    # The key identifies a project everywhere the register is shown; a User-Agent never does.
+    for text in (page.text, twin.text):
+        assert "X-API-Key" in text and "Own API key" in text and "the User-Agent to send" not in text
     assert "/permissions</loc>" in client.get("/sitemap.xml").text
     assert "arena.rone.dev/permissions" in (Path(__file__).resolve().parent.parent / "HOSTED_API_TERMS.md").read_text()
 
@@ -1128,8 +1130,8 @@ def test_an_event_permission_follows_its_dates(monkeypatch: pytest.MonkeyPatch) 
     from app.web import permissions as p
 
     event = {
-        **p.PERMISSIONS[0], "ref": "P-2026-999", "status": "Pending", "project": "Test Cup", "url": None, "assigned_user_agent": None,
-        "user_agent": None, "seen": None, "switch_by": None, "conditions": ["C1", "C5"], "event": {"from": "2020-02-01", "until": "2020-02-03"},
+        **p.PERMISSIONS[0], "ref": "P-2026-999", "status": "Pending", "project": "Test Cup", "url": None, "uses_api": False,
+        "seen": None, "key_seen": None, "conditions": ["C1", "C5"], "event": {"from": "2020-02-01", "until": "2020-02-03"},
     }
     days = {"2020-01-31": "Pending", "2020-02-01": "Active", "2020-02-03": "Active", "2020-02-04": "Ended"}
     assert {day: p.current_status(event, date.fromisoformat(day)) for day in days} == days
