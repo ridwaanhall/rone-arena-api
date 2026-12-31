@@ -71,7 +71,10 @@ export async function sendAnswer(request, env, path, query, extra) {
 	return reply(request, stored, cacheControl, extra, JSON.stringify({ weeks: chosen }));
 }
 
+// Images come from the leagues' sites. An SVG can hold a script, which must not run on our own address.
+const ONLY_AN_IMAGE = { "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox", "x-content-type-options": "nosniff" };
+
 export async function sendImage(request, env, path) {
 	const stored = await readAnswer(env, path);
-	return stored ? reply(request, stored, "public, max-age=86400", {}) : problem(404, "IMAGE_NOT_FOUND", "There is no image here.");
+	return stored ? reply(request, stored, "public, max-age=86400", ONLY_AN_IMAGE) : problem(404, "IMAGE_NOT_FOUND", "There is no image here.");
 }

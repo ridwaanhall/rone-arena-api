@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from typing import Any
 
@@ -77,8 +78,17 @@ async def http_exception_handler(_: Request, exc: HTTPException) -> JSONResponse
     return JSONResponse(status_code=exc.status_code, content=safe_error_payload(str(exc.detail), exc.status_code))
 
 
+def _without_unsendable_input(error: dict[str, Any]) -> dict[str, Any]:
+    """The error without what the caller sent, when an answer cannot hold it (NaN, Infinity, half a character)."""
+    try:
+        json.dumps(error, allow_nan=False, ensure_ascii=False).encode()
+    except (TypeError, ValueError):
+        return {name: error[name] for name in ("type", "loc", "msg")}
+    return error
+
+
 async def validation_exception_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
-    payload = safe_error_payload("Validation failed.", 422, exc.errors())
+    payload = safe_error_payload("Validation failed.", 422, [_without_unsendable_input(error) for error in exc.errors()])
     payload["code"] = "VALIDATION_ERROR"
     return JSONResponse(status_code=422, content=payload)
 

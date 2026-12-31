@@ -20,6 +20,10 @@ const CLAIM_MS = 3 * MINUTE;
 const TIMEOUT_MS = 40_000;
 const REFUSED = new Set([403, 429]);
 
+// Ids and image names come from the leagues' sites, so a path made from them must stay under the league's own.
+const SAFE = /^\/api\/esports\/(id|ph|my|kh)(\/[^/?#\\%\x00-\x1f]+)+(\?lang=(en|id))?$/;
+const isSafe = ({ path }) => path.length <= 300 && SAFE.test(path) && !path.split("/").some((part) => part === "." || part === "..");
+
 const job = (path, priority, every) => ({ path, source: path.split("/")[3], priority, every });
 
 function fixedJobs() {
@@ -73,9 +77,13 @@ function linksIn(path, data, text) {
 	}
 	for (const [, encoded] of text.matchAll(/%2Fapi%2F(esports%2F(?:id|kh)%2Fimages%2F[^"&\\]+)/g)) {
 		// The proxy's address holds the image's own address, so it is encoded twice.
-		found.push(job(`/api/${decodeURIComponent(decodeURIComponent(encoded))}`, 4, 30 * DAY));
+		try {
+			found.push(job(`/api/${decodeURIComponent(decodeURIComponent(encoded))}`, 4, 30 * DAY));
+		} catch {
+			// Not an address.
+		}
 	}
-	return found;
+	return found.filter(isSafe);
 }
 
 /** Add new paths. A match that has just ended is due again now, for its final figures. The database compares, not this code. */

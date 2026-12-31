@@ -395,3 +395,53 @@ test("calls are counted by minute, one by one on a quiet day and one in five on 
 	await ctx.done();
 	assert.deepEqual(calls(), [[8, { 5: 2, 6: 1, 7: 5 }]]);
 });
+
+test("made-up addresses never fill the database: they are counted under one name", async () => {
+	Math.random = () => 0;
+	await store("/api/esports/ph/standings", { standings: [] });
+	for (const path of ["/api/esports/ph/standings", "/api/esports/ph/aaaa", `/api/esports/my/${"b".repeat(5000)}`, "/api/esports/id/x/y/z"]) await withKey(path);
+	flip("game-server");
+	globalThis.fetch = async () => Response.json({}, { status: 422 });
+	for (const word of ["abc", "def"]) await withKey(`/api/user/matches/${word}`);
+	await ctx.done();
+	const names = env.DB.sqlite.prepare("SELECT DISTINCT what FROM calls ORDER BY what").all().map((row) => row.what);
+	assert.deepEqual(names, ["/api/esports/ph/standings", "error"]);
+});
+
+test("a body too large for any calculator is refused before it is read whole", async () => {
+	const send = (body) => call("/api/esports/standings/calculate", { method: "POST", body, duplex: "half", headers: { "X-API-Key": key } });
+	assert.equal((await send("x".repeat(100_000))).status, 200);
+	assert.deepEqual(await code(await send("x".repeat(100_001))), [413, "BODY_TOO_LARGE"]);
+	let sent = 0;
+	const endless = new ReadableStream({ pull(controller) { sent += 1; controller.enqueue(new Uint8Array(50_000)); } });
+	assert.equal((await send(endless)).status, 413);
+	assert.ok(sent < 10);
+	assert.equal(origin.length, 1);
+});
+
+test("the reader gets only the headers it needs, so nobody can pretend to be another address", async () => {
+	flip("game-server");
+	await withKey("/api/user/info", { authorization: "Bearer x", "x-forwarded-for": "8.8.8.8", forwarded: "for=8.8.8.8", "x-real-ip": "8.8.8.8", cookie: "a=b", "x-rone-game-server": "off", accept: "application/json" });
+	assert.deepEqual([...origin[0].headers.keys()].sort(), ["accept", "authorization", "x-rone-game-server"]);
+	assert.equal(origin[0].headers.get("x-rone-game-server"), "on");
+});
+
+test("an image can never run as a page on our address", async () => {
+	await storeAnswer(env, "/api/esports/kh/images/a.svg", "<svg onload='x'/>", "image/svg+xml", 0);
+	const { headers } = await call("/api/esports/kh/images/a.svg");
+	assert.match(headers.get("content-security-policy"), /default-src 'none'.*sandbox/);
+	assert.equal(headers.get("x-content-type-options"), "nosniff");
+});
+
+test("one game account gets few sign-in tries a minute, however the caller writes its number", async () => {
+	flip("game-server");
+	const sign = (action, body) => call(`/api/user/auth/${action}`, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "X-API-Key": key } });
+	const account = { role_id: 1234567890, zone_id: 1234, vc: 1 };
+	for (let n = 0; n < 5; n += 1) assert.equal((await sign("login", { ...account, vc: n })).status, 200);
+	for (const same of [1234567890, "1234567890", " 1234567890 "]) assert.deepEqual(await code(await sign("login", { ...account, role_id: same })), [429, "TOO_MANY_SIGN_INS"]);
+	assert.equal((await sign("login", { ...account, role_id: 1234567891 })).status, 200);
+	assert.equal((await sign("send-vc", account)).status, 200);
+	for (const bad of ["{", "[]", "null", { ...account, role_id: "1_234567890" }, { ...account, zone_id: null }, { vc: 1 }]) assert.deepEqual(await code(await sign("login", bad)), [422, "VALIDATION_ERROR"]);
+	assert.equal(origin.length, 7);
+	assert.deepEqual(await origin[0].json(), { ...account, vc: 0 });
+});

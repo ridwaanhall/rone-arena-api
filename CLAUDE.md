@@ -42,6 +42,11 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
   (`daily_limit`, `today_limit` on `today_day`, `next_limit` from `next_day`), so nothing has to run at midnight for it to change.
 - **Analytics** (`edge/admin/analytics.js`): minutes and hours from `calls` (14 days; minutes sit in a JSON column of the hour's row, so
   counting writes no extra row), days, weeks (from Monday) and months from `usage` (400 days).
+- **Security rules** (review of 31 Dec 2026, each with a test): the reader gets only the headers in `PASSED_ON` and bodies up to `MAX_BODY`; a refused call is
+  counted as `error` or `not found`, never by its made-up address; sign-in tries are limited per game account (`SIGN_INS`); images are sent with a
+  policy that runs nothing; paths taken from a league's page must pass `SAFE` in `collector.js`. `scripts/build_site.py` writes the pages' security headers:
+  an inline script is allowed by its hash (added by itself), but a new outside address a script calls must be added to `connect-src`, or the
+  browser blocks it with only a console line. Outside scripts are pinned in `OUTSIDE` to one version and fingerprint.
 - **Switches** (`switches` table, read once a minute): `maintenance` (with an optional end, at which it opens by itself: `stillOn`; the cron then clears the row), `high-traffic` (only callers without
   a key are refused) and `game-server` (player endpoints: the Worker says so to the reader in a header, trusted only there, by `IS_READER`).
   On the public address these replace `IS_MAINTENANCE`, `IS_HIGH_TRAFFIC` and `USE_GAME_SERVER`, which still work for this app alone.

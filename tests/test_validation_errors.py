@@ -231,3 +231,19 @@ def test_hero_dynamic_max_hero_id_accepts_current_live_total(monkeypatch) -> Non
     response = client.get("/api/heroes/132")
 
     assert response.status_code == 200
+
+
+def test_a_value_json_cannot_hold_is_a_422_not_a_server_error() -> None:
+    quiet = TestClient(app, raise_server_exceptions=False)
+    for body in ('{"team_count": NaN}', '{"teams": ["\\ud800", "b"]}', '{"eliminated": Infinity}'):
+        response = quiet.post("/api/esports/standings/calculate", content=body, headers={"content-type": "application/json"})
+        assert (response.status_code, response.json()["code"]) == (422, "VALIDATION_ERROR"), body
+        assert response.json()["details"][0]["loc"][0] == "body"
+
+
+def test_a_number_of_matches_nobody_can_play_is_refused() -> None:
+    quiet = TestClient(app, raise_server_exceptions=False)
+    ask = lambda matches: quiet.get("/api/addon/win-rate-calculator", params={"match-now": matches, "wr-now": 50, "wr-future": 60})  # noqa: E731
+    assert ask("1000000").status_code == 200
+    for matches in ("1000001", "9" * 400):
+        assert ask(matches).status_code == 422

@@ -61,8 +61,9 @@ def win_rate(
         Query(
             alias="match-now",
             title="Current Matches Played",
-            description="Current total number of matches played. Must be a non-negative integer.",
+            description="Current total number of matches played. Must be a whole number from 0 to 1,000,000.",
             ge=0,
+            le=1_000_000,
         ),
     ],
     wr_now: Annotated[

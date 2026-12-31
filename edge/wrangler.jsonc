@@ -13,6 +13,8 @@
   "services": [{ "binding": "READER", "service": "rone-arena-reader" }],
   "d1_databases": [{ "binding": "DB", "database_name": "rone-arena", "database_id": "75f531fa-fd18-40d4-ac8b-e87e829b0246", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "ANSWERS", "bucket_name": "rone-arena-answers" }],
+  // Sign-in tries for one game account in a minute, in each Cloudflare location (src/index.js).
+  "ratelimits": [{ "name": "SIGN_INS", "namespace_id": "7301", "simple": { "limit": 5, "period": 60 } }],
   "triggers": { "crons": ["* * * * *"] },
   // One public address: the firewall and the rate limit stand in front of arena.rone.dev only.
   "workers_dev": false,
