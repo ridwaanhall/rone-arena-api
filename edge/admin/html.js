@@ -101,6 +101,16 @@ for (const button of document.querySelectorAll('[data-copy]')) button.addEventLi
   try { await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent); button.textContent = 'Copied'; }
   catch { button.textContent = 'Not copied: select it yourself'; }
 });
+// The key is asked for on the click and goes straight to the clipboard: the page never holds it. Safari wants the promise itself.
+for (const button of document.querySelectorAll('[data-key]')) button.addEventListener('click', async () => {
+  const key = fetch(button.dataset.from, { method: 'POST', body: new URLSearchParams({ tail: button.dataset.key }) }).then(async (answer) => {
+    if (!answer.ok || answer.redirected) throw new Error();
+    return new Blob([await answer.text()], { type: 'text/plain' });
+  });
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': key })]); button.textContent = 'Copied'; }
+  catch { button.textContent = 'Not copied: reload and try again'; }
+  setTimeout(() => { button.textContent = 'Copy key'; }, 4000);
+});
 for (const form of document.forms) form.addEventListener('submit', (event) => { if (form.dataset.sent) event.preventDefault(); form.dataset.sent = 1; });
 // Choosing a first day means "from a later day".
 document.getElementById('from')?.addEventListener('input', () => { document.querySelector('input[name=start][value=later]').checked = true; });

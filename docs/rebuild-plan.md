@@ -42,7 +42,8 @@ calculators. Only the public Worker can call it.
 
 **Website**. Every page is drawn once before a deploy (`scripts/build_site.py`) and sent as a file. Files are free and do not count in the 100,000 a day.
 
-**Keys** (D1). Each app sends its own key in `X-API-Key`. Only a hash of it is stored. An app has its own daily
+**Keys** (D1). Each app sends its own key in `X-API-Key`. It is known by its hash. A second copy is
+locked with a secret of the admin alone (`KEY_LOCK`), so the owner can copy a key again. An app has its own daily
 allowance and up to two keys, and can be paused without touching other apps.
 
 **Admin** (`edge/admin/`, its own Worker behind Cloudflare Access). Apps, keys, allowances, the day's use and the switches.
@@ -94,7 +95,7 @@ written a day in D1. So:
    `npx wrangler r2 bucket create rone-arena-answers`, `npx wrangler d1 migrations apply rone-arena --remote`, `npm run deploy`).
    No secret is needed.
 2. Wait about 3 hours while the collector fills the store, then compare it with the app.
-3. Put the admin online: `npm run deploy:admin` in `edge/`, the secret `ADMIN_EMAILS`, and a Cloudflare Access policy for the same
+3. Put the admin online: `npm run deploy:admin` in `edge/`, the secrets `ADMIN_EMAILS` and `KEY_LOCK`, and a Cloudflare Access policy for the same
    addresses. Without either it opens for nobody. Make the first keys there.
 4. Done on 31 December: a firewall rule on `arena.rone.dev` blocks every `/api/` path except the league data, `/api/addon/`, the docs and the
    support data. Change the rule when hero data is back.

@@ -29,7 +29,7 @@ export const sources = (db) => rows(db.prepare(
 export const changes = (db) => rows(db.prepare("SELECT at, text FROM changes ORDER BY id DESC LIMIT 200"));
 
 export const keysOf = (db, app, now) => rows(db.prepare(
-	"SELECT tail, created_at, ends_at, used_at FROM app_keys WHERE app_id = ? AND (ends_at IS NULL OR ends_at > ?) ORDER BY ends_at IS NOT NULL, created_at DESC",
+	"SELECT tail, created_at, ends_at, used_at, locked IS NOT NULL AS copies FROM app_keys WHERE app_id = ? AND (ends_at IS NULL OR ends_at > ?) ORDER BY ends_at IS NOT NULL, created_at DESC",
 ).bind(app.id, now));
 
 export const switches = async (db, now) => stillOn(await rows(db.prepare("SELECT name, until FROM switches WHERE active = 1")), now);

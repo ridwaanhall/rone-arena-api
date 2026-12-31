@@ -25,7 +25,7 @@ function send(body, status = 200) {
 		headers: {
 			"content-type": "text/html; charset=utf-8",
 			"cache-control": "private, no-store",
-			"content-security-policy": `default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'nonce-${nonce}'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+			"content-security-policy": `default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'nonce-${nonce}'; img-src data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
 			"referrer-policy": "same-origin",
 			"x-content-type-options": "nosniff",
 			"x-robots-tag": "noindex, nofollow",
@@ -75,8 +75,9 @@ export async function handle(request, env, ctx, now = Date.now()) {
 	const app = id && apps.find((item) => item.uid === id);
 	if (id && !app) return message("App not found", "It may have been removed.", 404);
 
-	const result = await act({ db: env.DB, app, apps, own, free, form, now, day: dayOf(now) });
+	const result = await act({ env, db: env.DB, app, apps, own, free, form, now, day: dayOf(now) });
 	if (result.go) return go(result.go);
+	if (result.text) return new Response(result.text, { status: result.status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
 	return send(await show(env, result.show, now, { form, ...result }), result.error ? 422 : 200);
 }
 
