@@ -14,7 +14,7 @@ SECRETS = re.compile(
     r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[bap]-[\w-]{10,}"
     r"|cf[a-z]{1,2}t_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[\w-]{15,}\.[\w-]{15,}\.|rone_[0-9a-f]{40}|django-insecure-\S{20,}"
 )
-SETTING = re.compile(r"""(?:SECRET_KEY|ACCESS_KEY(?:_V2)?|ORIGIN_KEY|ADMIN_EMAILS|API_TOKEN|PASSWORD)["']?[ \t]*[:=][ \t]*["']?([^\s"',;)]+)""")
+SETTING = re.compile(r"""(?:ADDRESS_KEY|SECRET_KEY|ACCESS_KEY(?:_V2)?|ORIGIN_KEY|ADMIN_EMAILS|API_TOKEN|PASSWORD)["']?[ \t]*[:=][ \t]*["']?([^\s"',;)]+)""")
 EMAIL = re.compile(r"[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}", re.IGNORECASE)
 PUBLIC_EMAILS = {"hello@rone.dev", "founder@rone.dev", "noreply@anthropic.com"}
 # Reserved for examples, plus the made-up ones of the tests.
@@ -47,25 +47,25 @@ def test_secret_settings_have_no_real_value() -> None:
 
 
 def _script():
-    spec = importlib.util.spec_from_file_location("new_secret_key", ROOT / "scripts" / "new_secret_key.py")
+    spec = importlib.util.spec_from_file_location("new_address_key", ROOT / "scripts" / "new_address_key.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def test_a_new_secret_key_opens_the_same_addresses() -> None:
+def test_a_new_address_key_opens_the_same_addresses() -> None:
     from app.core.security import CryptoManager
 
     code = f'A = b"{CryptoManager("old-key").encrypt("https://one.test").decode()}"\nB = b"{CryptoManager("old-key").encrypt("two").decode()}"\n'
-    env, locked, count = _script().replace("DEBUG=True\nSECRET_KEY=old-key\nX=1\n", code)
+    env, locked, count = _script().replace("DEBUG=True\nADDRESS_KEY=old-key\nX=1\n", code)
 
-    key = re.search(r"^SECRET_KEY=(\S{40,})$", env, re.MULTILINE)[1]
+    key = re.search(r"^ADDRESS_KEY=(\S{40,})$", env, re.MULTILINE)[1]
     assert count == 2 and env.startswith("DEBUG=True\n") and env.endswith("\nX=1\n")
     assert [CryptoManager(key).decrypt(token.encode()) for token in re.findall(r'b"([^"]+)"', locked)] == ["https://one.test", "two"]
 
 
-@pytest.mark.parametrize("env", ["", "SECRET_KEY=\nA=1", "SECRET_KEY=wrong"])
-def test_a_missing_or_wrong_secret_key_changes_nothing(env) -> None:
+@pytest.mark.parametrize("env", ["", "ADDRESS_KEY=\nA=1", "ADDRESS_KEY=wrong"])
+def test_a_missing_or_wrong_address_key_changes_nothing(env) -> None:
     from app.core.security import CryptoManager
 
     with pytest.raises(SystemExit, match="Nothing was changed"):

@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.config import SECRET_KEY
+from app.core.config import ADDRESS_KEY
 from app.core.security import UpstreamProvider
 from app.main import app
 
-pytestmark = pytest.mark.skipif(not SECRET_KEY, reason="needs the real SECRET_KEY to decrypt the stored tokens")
+pytestmark = pytest.mark.skipif(not ADDRESS_KEY, reason="needs the real ADDRESS_KEY to decrypt the stored tokens")
 
 client = TestClient(app)
 ROOT = Path(__file__).resolve().parents[1]

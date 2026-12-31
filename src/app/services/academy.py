@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.core import config
 from app.core.exceptions import AppError
 from app.core.http import UpstreamHeaderBuilder, request_json
 from app.core.public_fields import public_json
@@ -41,7 +40,7 @@ def fetch_ratings(lang: str, subject: str | None = None) -> Any:
     """All hero ratings, or one rating subject when ``subject`` is given."""
     base_path = BasePathProvider.get_base_path_ratings()
     suffix = f"/{subject}" if subject is not None else "?offset=0"
-    url = f"{config.require_access_key(config.RONE_DEV_ACCESS_KEY_V2, 'RONE_DEV_ACCESS_KEY_V2')}{base_path}{suffix}"
+    url = f"{UpstreamProvider.get('ratings_base')}{base_path}{suffix}"
 
     def load() -> Any:
         headers = UpstreamHeaderBuilder.get_academy_header(lang, client_ip=get_bound_client_ip())

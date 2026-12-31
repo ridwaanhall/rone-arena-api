@@ -12,7 +12,7 @@ from urllib.parse import unquote, urlsplit
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.config import SECRET_KEY
+from app.core.config import ADDRESS_KEY
 from app.core.exceptions import AppError
 from app.core.security import CryptoManager, EsportsSourceProvider
 from app.main import app
@@ -1239,7 +1239,7 @@ def _real_hosts(monkeypatch) -> list[str]:
     return [urlsplit(url).hostname or "" for url in EsportsSourceProvider.all_base_urls()]
 
 
-@pytest.mark.skipif(not SECRET_KEY, reason="needs the real SECRET_KEY to decrypt the stored tokens")
+@pytest.mark.skipif(not ADDRESS_KEY, reason="needs the real ADDRESS_KEY to decrypt the stored tokens")
 def test_stored_tokens_decrypt_to_the_league_sites(monkeypatch) -> None:
     hosts = _real_hosts(monkeypatch)
 
@@ -1255,8 +1255,8 @@ def test_upstream_hosts_and_secret_never_appear_in_the_repository() -> None:
     for path in _tracked_files():
         content = path.read_text(encoding="utf-8", errors="ignore")
         assert not _named_hosts(content), f"{path} names an upstream host"
-        if SECRET_KEY:
-            assert SECRET_KEY not in content, f"{path} contains the secret key"
+        if ADDRESS_KEY:
+            assert ADDRESS_KEY not in content, f"{path} contains the secret key"
 
 
 def _rendered() -> list[str]:
@@ -1290,11 +1290,11 @@ def _rendered() -> list[str]:
 def test_upstream_hosts_and_secret_never_reach_the_website() -> None:
     for text in _rendered():
         assert not _named_hosts(text)
-        if SECRET_KEY:
-            assert SECRET_KEY not in text
+        if ADDRESS_KEY:
+            assert ADDRESS_KEY not in text
 
 
-@pytest.mark.skipif(not SECRET_KEY, reason="needs the real SECRET_KEY to decrypt the stored tokens")
+@pytest.mark.skipif(not ADDRESS_KEY, reason="needs the real ADDRESS_KEY to decrypt the stored tokens")
 def test_answers_never_carry_a_league_host_even_as_part_of_an_address(monkeypatch) -> None:
     pages = _rendered()
     hosts = _real_hosts(monkeypatch)

@@ -63,7 +63,7 @@ def _channel_keys() -> dict[int, str]:
     for token, key in _CHANNEL_KEYS.items():
         try:
             keys[UpstreamProvider.get_int(token)] = key
-        except Exception:  # noqa: BLE001 - a token that cannot be read (no SECRET_KEY in a test) has no name
+        except Exception:  # noqa: BLE001 - a token that cannot be read (no ADDRESS_KEY in a test) has no name
             continue
     return keys
 

@@ -101,8 +101,7 @@ pytest
 
 ### Environment Variables
 
-- `SECRET_KEY` (required)
-- `RONE_DEV_ACCESS_KEY` and `RONE_DEV_ACCESS_KEY_V2` (optional: without them the hero, academy and user endpoints answer 503 `NOT_CONFIGURED`)
+- `ADDRESS_KEY` (required: it opens the encrypted addresses in `core/security.py`; with another value the app starts, but the data endpoints answer 503 `NOT_CONFIGURED`)
 
 See `.env.example` for full configuration.
 

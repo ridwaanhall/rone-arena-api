@@ -68,8 +68,11 @@ root describes that old Worker: its files are still here, unused, until they are
   `.ico` is never proxied (wsrv cannot serve it), and wsrv rasterises SVGs.
   Link-preview images (`og:image`, `twitter:image`: the default card and blog covers) are the exception: they go through
   `share_image_url` in `web/routers/root.py` and are served straight from the site; the same images shown on a page stay proxied.
-- **No secrets in this public repository**: `tests/test_no_secrets.py` fails on keys, tokens and private email addresses. `SECRET_KEY` was
-  committed in December 2024 and stays in the history, so it must be replaced: `uv run python scripts/new_secret_key.py` (see its docstring).
+- **No secrets in this public repository**: `tests/test_no_secrets.py` fails on keys, tokens and private email addresses.
+- **`ADDRESS_KEY`** (the only secret the app must have; `SECRET_KEY` until Jan 2027) opens every address and number stored encrypted in
+  `core/security.py`, the game's servers included (`game_base`, `ratings_base`, once `RONE_DEV_ACCESS_KEY` and `_V2`). With a wrong one the app
+  starts and data endpoints answer 503 `NOT_CONFIGURED`. The old key was committed in December 2024, so everything was locked again with
+  a new one. To replace it: `uv run python scripts/new_address_key.py` (see its docstring); key and code must be deployed together.
 - **Version**: `PROJECT_VERSION` is hardcoded in `src/app/core/config.py` (not read from the
   environment). Bump it there and in `pyproject.toml` together for each release (the `bump-version` skill does this).
 - **API URL**: `API_URL` in `config.py` is derived, not read from the environment:
@@ -145,12 +148,8 @@ root describes that old Worker: its files are still here, unused, until they are
   or outside its range. `.fastapicloudignore` keeps the lock off FastAPI Cloud. `httpx` is also pinned to 0.28.1, the only one with a Workers build (`_transports/jsfetch.py`): 1.8.0
   shipped the then-new 0.29.0 from PyPI and every upstream call died with error 1102 importing `httpcore`. Check a pin
   change with `uv run pywrangler sync` and look for that file under `python_modules/httpx/`.
-- Non-secret vars live in `wrangler.jsonc` (`vars`); the three secrets (`SECRET_KEY`,
-  `RONE_DEV_ACCESS_KEY`, `RONE_DEV_ACCESS_KEY_V2`) are set on the Worker and listed under
-  `secrets.required`, so a deploy fails loudly if one is missing.
-  In code only `SECRET_KEY` is required at import; the two access keys default to empty so a pull request preview
-  (which has no secrets, or only `SECRET_KEY`) still starts, and the endpoints that need one answer 503
-  `NOT_CONFIGURED` via `require_access_key` in `core/config.py`.
+- Non-secret vars live in `wrangler.jsonc` (`vars`); the secret `ADDRESS_KEY` is listed under `secrets.required`, so a deploy fails
+  loudly without it.
 - Worker constraints: top-level imports run once at deploy time and are snapshotted (no
   randomness or network at import, e.g. the httpx client is created on first use). The snapshot has a memory cap:
   over it, the production deploy fails with error 10021 "Python startup exceeded memory limits" (preview uploads do
@@ -327,9 +326,9 @@ Four leagues today: Indonesia (`id`), the Philippines (`ph`), Malaysia (`my`) an
    other country has one (Singapore's is gone, the Middle East and North Africa site only sells tickets).
 2. **Never type a league host anywhere tracked**: code, tests, fixtures, docs, commit messages, PR text. A base URL
    exists only as a Fernet token in `EsportsSourceProvider` (`core/security.py`), made in a throwaway shell with
-   `CryptoManager(SECRET_KEY).encrypt(url)`; add the getter and the host's SHA-256 to `HOST_DIGESTS` in
+   `CryptoManager(ADDRESS_KEY).encrypt(url)`; add the getter and the host's SHA-256 to `HOST_DIGESTS` in
    `tests/test_esports.py`, also computed in a shell. The secrecy tests find leaks by those digests (every tracked file,
-   OpenAPI, the website, llms.txt, the new answers) and, with `SECRET_KEY` set, by decrypting. Fixtures use `*.test`
+   OpenAPI, the website, llms.txt, the new answers) and, with `ADDRESS_KEY` set, by decrypting. Fixtures use `*.test`
    hosts and drop presigned or credentialed URLs. Images or links on the league's own domain must not reach an answer:
    Cambodia's logos are served by `/api/esports/kh/images/{name}` (`cambodia.get_image`) for that reason.
 3. **CPU budget on the Worker (error 1102, about 2 s of CPU)**: the budget belongs to a Worker copy, not to a request:

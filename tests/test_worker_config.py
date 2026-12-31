@@ -27,9 +27,8 @@ def test_worker_entry_point_and_assets_exist() -> None:
 def test_worker_requires_the_secrets_the_app_reads() -> None:
     config_source = (_ROOT / "src" / "app" / "core" / "config.py").read_text(encoding="utf-8")
     required = set(_wrangler()["secrets"]["required"])
-    assert required == {"SECRET_KEY", "RONE_DEV_ACCESS_KEY", "RONE_DEV_ACCESS_KEY_V2"}
+    assert required == {"ADDRESS_KEY"}
     for name in required:
-        # The two access keys have a default so previews start; the Worker still requires all three.
         assert f'env_str("{name}"' in config_source
 
 
