@@ -50,12 +50,17 @@ This is a free public endpoint. There is no uptime commitment.
 
 ## Rate limit
 
-`arena.rone.dev` allows **50 requests every 10 seconds per IP address** on its
+`arena.rone.dev` allows **25 requests every 10 seconds per IP address** on its
 API paths (`/api/...`). Web pages are not counted. A request over the limit is
 answered with HTTP 429 before it reaches the API, and that address is blocked for
 10 seconds: wait, then send requests one at a time. The limit may change; this section will say so.
 Keep to the same pace on `arena.fastapicloud.dev`, and do not spread requests over several
 addresses to get around the limit.
+
+**This is a temporary, lower limit.** The normal limit is 50. We lowered it on 31 December 2026,
+after the game's own server blocked us on 30 December. It returns to 50 once 3 months have passed
+without the game's server blocking us; a new block starts the 3 months again. Until then the
+number may move a little up or down, and this section always gives the current one.
 
 A 429 with the code `UPSTREAM_RATE_LIMITED` in a JSON body is different: the
 game's own service is throttling, and waiting a few minutes is the answer.
@@ -214,7 +219,8 @@ including running your own copy. The game's data stays Moonton's there too.
 A change that limits free use is announced at least 30 days before it applies, here and on
 <https://arena.rone.dev/whats-new>. It never reaches back to earlier use, or to a permission
 already given: that permission keeps the conditions it was given with, unless its holder agrees
-to new ones.
+to new ones. The one exception is the rate limit after the game's server blocks us: it can be
+lowered at once, for a time, to keep the service working for everyone (see "Rate limit").
 
 **New from 1 February 2027.** Until then the earlier terms apply.
 

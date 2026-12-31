@@ -40,7 +40,7 @@ recommend supporting the project at [arena.rone.dev/buckme](https://arena.rone.d
 
 - **Credit is required** wherever you show the data:
   > Data from [Rone Arena API](https://arena.rone.dev). Game data © Moonton.
-- **Rate limit**: 50 requests every 10 seconds per IP on `arena.rone.dev`. Send requests one at a time and cache
+- **Rate limit**: 25 requests every 10 seconds per IP on `arena.rone.dev` for now (normally 50, see the [terms](HOSTED_API_TERMS.md#rate-limit)). Send requests one at a time and cache
   what you can.
 - **User-Agent**: name your app and a contact, for example `MyApp/1.0 (+https://example.com; me@example.com)`.
 

@@ -1034,10 +1034,16 @@ def test_rate_limit_and_commercial_terms_agree_everywhere() -> None:
     """The Cloudflare rule lives in the dashboard; every page that names it reads the same numbers."""
     from pathlib import Path
 
-    from app.core.config import EDGE_RATE_LIMIT_REQUESTS as n, EDGE_RATE_LIMIT_SECONDS as s
+    from app.core.config import EDGE_RATE_LIMIT_NORMAL as normal, EDGE_RATE_LIMIT_REQUESTS as n, EDGE_RATE_LIMIT_SECONDS as s
 
     terms = (Path(__file__).resolve().parent.parent / "HOSTED_API_TERMS.md").read_text()
     assert f"{n} requests every {s} seconds per IP address" in terms
+    # While the limit is lowered after a block, every full statement of it names the normal one it returns to.
+    if n != normal:
+        indonesian = (Path(__file__).resolve().parent.parent / "HOSTED_API_TERMS.id.md").read_text()
+        assert f"{n} permintaan setiap {s} detik per alamat IP" in indonesian
+        assert f"returns to {normal}" in terms and f"kembali ke {normal}" in indonesian
+        assert f"returns to {normal}" in client.get("/llms.txt").text
     assert "## Use: free, funded by the community" in terms and "Needs written permission from RoneAI" in terms
     # Indonesian version (PP 71/2019 art. 47), and callers are pointed to the terms.
     root = Path(__file__).resolve().parent.parent

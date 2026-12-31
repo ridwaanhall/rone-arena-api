@@ -47,13 +47,19 @@ Ini endpoint publik yang gratis. Tidak ada komitmen waktu aktif.
 
 ## Batas permintaan
 
-`arena.rone.dev` mengizinkan **50 permintaan setiap 10 detik per alamat IP** di jalur
+`arena.rone.dev` mengizinkan **25 permintaan setiap 10 detik per alamat IP** di jalur
 API-nya (`/api/...`). Halaman web tidak dihitung. Permintaan di atas batas dijawab dengan
 HTTP 429 sebelum sampai ke API, dan alamat itu diblokir selama 10 detik: tunggu, lalu kirim
 permintaan satu per satu. Batas
 ini bisa berubah; bagian ini akan menyebutkannya. Pakai kecepatan yang sama di
 `arena.fastapicloud.dev`, dan jangan membagi permintaan ke beberapa alamat untuk menghindari
 batas ini.
+
+**Ini batas sementara yang lebih rendah.** Batas normalnya 50. Kami menurunkannya pada
+31 Desember 2026, setelah server gim memblokir kami pada 30 Desember. Batas ini kembali ke 50
+setelah 3 bulan berlalu tanpa pemblokiran dari server gim; pemblokiran baru membuat hitungan
+3 bulan dimulai lagi. Selama itu angkanya bisa sedikit naik atau turun, dan bagian ini selalu
+menyebutkan angka yang berlaku.
 
 HTTP 429 dengan kode `UPSTREAM_RATE_LIMITED` di isi JSON berbeda: layanan gim itu sendiri
 yang sedang membatasi, dan jawabannya adalah menunggu beberapa menit.
@@ -220,7 +226,9 @@ Anda sendiri. Data gimnya tetap milik Moonton di sana juga.
 Perubahan yang membatasi pemakaian gratis diumumkan paling lambat 30 hari sebelum berlaku, di
 sini dan di <https://arena.rone.dev/whats-new>. Perubahan tidak berlaku surut terhadap pemakaian
 sebelumnya atau izin yang sudah diberikan: izin itu tetap memakai syarat saat diberikan, kecuali
-pemegangnya menyetujui syarat baru.
+pemegangnya menyetujui syarat baru. Satu-satunya pengecualian adalah batas permintaan setelah
+server gim memblokir kami: batas itu bisa langsung diturunkan untuk sementara, supaya layanan
+tetap berjalan untuk semua orang (lihat "Batas permintaan").
 
 **Baru mulai 1 Februari 2027.** Sampai tanggal itu, ketentuan sebelumnya tetap berlaku.
 

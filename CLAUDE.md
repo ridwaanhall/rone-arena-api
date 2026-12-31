@@ -67,9 +67,12 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
   cache; the old `/api/support` 308-redirects to it, as `/support` 301s to the `/buckme` page) serves them with the goal, the
   tiers and the current sponsors; Arena Academy's `/buckme` page and its `.md` twin read it and keep no copy.
 
-- **Rate limit and commercial use**: Cloudflare's dashboard rule on `arena.rone.dev` allows 50 requests per 10 s per IP
+- **Rate limit and commercial use**: Cloudflare's dashboard rule on `arena.rone.dev` allows 25 requests per 10 s per IP
   on `/api/*` (a plain 429 above it; `arena.fastapicloud.dev` has no such rule). `EDGE_RATE_LIMIT_*` in `core/config.py`
   holds the numbers for the guide and llms.txt; `HOSTED_API_TERMS.md` states them too (a test keeps all three equal).
+  Lowered from 50 (`EDGE_RATE_LIMIT_NORMAL`) on 31 Dec 2026 after the game's server blocked us; the owner sets it back to 50 once 3 months
+  have passed without a block (rule and config together). The Free plan allows one such rule, counted per 10 s. Arena Academy's Worker calls
+  share one address, so a custom "skip" rule leaves calls from Workers of the `rone.dev` zone out of the limit: keep it.
   Use is free, **funded by the community** (money pays the services, then the maintainer, the rest is saved for RoneAI
   projects); no paid plans (Dec 2026); the code stays BSD-3-Clause.
 - **Where the usage rules live** (Dec 2026): `HOSTED_API_TERMS.md` and `HOSTED_API_TERMS.id.md` (the Indonesian one governs)
