@@ -28,7 +28,7 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
 - **The collector asks the reader** for the same `/api/esports/...` paths and keeps the bytes, so parsers stay here in Python. A new
   league endpoint must be added to `fixedJobs` or `linksIn` in `collector.js`, or it answers 503 `DATA_NOT_COLLECTED`.
   5 paths a run measured 8 to 17 ms of CPU; the free plan allows 10, so measure again before raising `JOBS_A_RUN`.
-- **Admin** (`edge/admin/`, its own Worker `rone-arena-admin` on the same D1; `npm run admin` to try it): apps, their keys (two at most,
+- **Admin** (`edge/admin/`, `admin.arena.rone.dev`, its own Worker `rone-arena-admin` on the same D1, deployed from `main` like the others; `npm run admin` to try it): apps, their keys (two at most,
   only the hash is stored), allowances, the day's use and the switches. Plain HTML forms, everything escaped by `html` in `html.js`;
   every removal or stop asks first. Two locks: Cloudflare Access, and the secret `ADMIN_EMAILS` checked against `ctx.access`. It must
   have no static assets (they hide `ctx.access`), and who may sign in is never written in this repository.
@@ -39,6 +39,10 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
 - **Switches** (`switches` table, read once a minute): `maintenance` (with an optional time it is expected back), `high-traffic` (only callers without
   a key are refused) and `game-server` (player endpoints: the Worker says so to the reader in a header, trusted only there, by `IS_READER`).
   On the public address these replace `IS_MAINTENANCE`, `IS_HIGH_TRAFFIC` and `USE_GAME_SERVER`, which still work for this app alone.
+- **Deploys are automatic** (Workers Builds, one trigger per Worker, `main` only; watched files are set in Cloudflare, not here): the reader on `src/`
+  and its config, `edge/` on `edge/src`, `edge/migrations`, `public`, `src/app` and `scripts/build_site.py`, the admin on `edge/admin` and `edge/src`.
+  The `edge/` deploy runs new D1 migrations first. The three do not wait for each other, so a migration must also work with the code that is
+  live: add first, and drop or rename in a later release. A new file outside those folders that a Worker needs must be added to its trigger.
 - `docs/rebuild-plan.md` has the order of work, the switch-over steps and what still waits for the game's server.
 
 ## Working with the owner
