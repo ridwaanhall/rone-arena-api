@@ -32,6 +32,8 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
   only the hash is stored), allowances, the day's use and the switches. Plain HTML forms, everything escaped by `html` in `html.js`;
   every removal or stop asks first. Two locks: Cloudflare Access, and the secret `ADMIN_EMAILS` checked against `ctx.access`. It must
   have no static assets (they hide `ctx.access`), and who may sign in is never written in this repository.
+  It is always dark, with the dark tokens of `arena.css` (a test compares them). Crawlers get 403 there from a firewall rule of the zone, and nothing
+  public may link to it.
 - **The day** is Cloudflare's 100,000 requests from 00:00 UTC, split over the rows of `apps`: four of our own (`own = 1`: `website`, `no-key`,
   `pages`, `refused`) and the apps. The admin never gives more than is free. `no-key` ends on 31 January 2027 (`ends_on`; the terms say a key
   is required from 1 February). Use is written call by call until 10,000 a day, then one call in five, so counts on a busy day are a few percent off. Every other site
