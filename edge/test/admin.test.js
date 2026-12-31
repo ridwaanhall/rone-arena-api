@@ -8,12 +8,15 @@ import { fakeCtx, fakeEnv } from "./fakes.js";
 const SITE = "https://admin.test";
 const NOW = Date.UTC(2027, 0, 5, 12);
 const TODAY = dayOf(NOW);
+// The admin's secret, made for this run.
+const pair = await crypto.subtle.generateKey({ name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["encrypt", "decrypt"]);
+const KEY_LOCK = JSON.stringify(await crypto.subtle.exportKey("jwk", pair.privateKey));
 let env, ctx;
 
 const signedIn = (email) => ({ ...fakeCtx(), access: { getIdentity: async () => ({ email }) } });
 
 beforeEach(() => {
-	env = { ...fakeEnv(), ADMIN_EMAILS: "owner@example.com, Second@example.com" };
+	env = { ...fakeEnv(), ADMIN_EMAILS: "owner@example.com, Second@example.com", KEY_LOCK };
 	ctx = signedIn("owner@example.com");
 });
 
@@ -49,13 +52,47 @@ test("a form on another site cannot change anything", async () => {
 	assert.equal(sql("SELECT * FROM apps WHERE own = 0").length, 0);
 });
 
-test("a new app gets a key that is shown once and stored only as a hash", async () => {
+test("a new app gets a key that no page or table shows in the open", async () => {
 	const { key, app, text } = await add();
-	assert.ok(text.includes("Shown once"));
+	assert.ok(text.includes(key));
 	assert.equal(sql("SELECT * FROM app_keys")[0].key_hash, await hashKey(key));
 	assert.ok(!JSON.stringify([sql("SELECT * FROM app_keys"), sql("SELECT * FROM changes"), sql("SELECT * FROM apps")]).includes(key));
 	assert.ok(!(await get(`/apps/${app.uid}`)).text.includes(key));
 	assert.equal((await get("/apps/999")).status, 404);
+});
+
+test("a key can be copied again from the app's page, and each copy is written down", async () => {
+	const { key, app } = await add();
+	const other = await add("Other Bot");
+	const tail = key.slice(-4);
+	assert.ok((await get(`/apps/${app.uid}`)).text.includes(`data-key="${tail}"`));
+	const copied = await handle(new Request(`${SITE}/apps/${app.uid}/copy-key`, { method: "POST", body: new URLSearchParams({ tail }), headers: { origin: SITE } }), env, ctx, NOW);
+	assert.equal(await copied.text(), key);
+	assert.equal(copied.headers.get("content-type"), "text/plain; charset=utf-8");
+	assert.equal(copied.headers.get("cache-control"), "private, no-store");
+	assert.ok((await get("/changes")).text.includes(`Stats Bot: the key ending in ${tail} was copied.`));
+
+	// Not from another site, not by a stranger, not another app's key, not an ended one.
+	assert.equal((await post(`/apps/${app.uid}/copy-key`, { tail }, { origin: "https://evil.test" })).status, 403);
+	assert.equal((await post(`/apps/${other.app.uid}/copy-key`, { tail })).status, 404);
+	sql("UPDATE app_keys SET ends_at = ? WHERE app_id = ?", NOW - 1, app.id);
+	assert.equal((await post(`/apps/${app.uid}/copy-key`, { tail })).status, 404);
+	ctx = signedIn("stranger@example.com");
+	assert.equal((await post(`/apps/${other.app.uid}/copy-key`, { tail: other.key.slice(-4) })).status, 403);
+});
+
+test("a key whose locked copy is missing or not its own is never handed out", async () => {
+	const { key, app } = await add();
+	const other = await add("Other Bot");
+	const tail = key.slice(-4);
+	sql("UPDATE app_keys SET locked = (SELECT locked FROM app_keys WHERE app_id = ?) WHERE app_id = ?", other.app.id, app.id);
+	const swapped = await post(`/apps/${app.uid}/copy-key`, { tail });
+	assert.equal(swapped.status, 409);
+	assert.ok(!swapped.text.includes("rone_"));
+	sql("UPDATE app_keys SET locked = NULL WHERE app_id = ?", app.id);
+	assert.equal((await post(`/apps/${app.uid}/copy-key`, { tail })).status, 409);
+	const { text } = await get(`/apps/${app.uid}`);
+	assert.ok(!text.includes("data-key=") && text.includes("cannot be copied"));
 });
 
 test("a wrong form is refused and keeps what was typed", async () => {

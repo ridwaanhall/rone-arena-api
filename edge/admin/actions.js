@@ -1,6 +1,7 @@
-/** Everything the admin can change. Each answers `{ go }` (saved), or what to `show` with an `error`, a `question` or a new key. */
-import { KEY_REQUIRED_FROM, NO_KEY, OTHER_SITES, PAGES, REFUSED, WEBSITE, baseLimit, createKey, dayAfter, dayOf, hasEnded, limitOn, reserved, startOf } from "../src/apps.js";
+/** Everything the admin can change. Each answers `{ go }` (saved), `{ text }` (a copied key), or what to `show` with an `error`, a `question` or a new key. */
+import { KEY_REQUIRED_FROM, NO_KEY, OTHER_SITES, PAGES, REFUSED, WEBSITE, baseLimit, createKey, dayAfter, dayOf, hasEnded, hashKey, limitOn, reserved, startOf } from "../src/apps.js";
 import { date, number, when } from "./html.js";
+import { lock, unlock } from "./lock.js";
 import { keysOf } from "./read.js";
 
 const OLD_KEY_DAYS = 7;
@@ -11,7 +12,11 @@ const amountOf = (text) => {
 };
 const log = (db, now, text) => db.prepare("INSERT INTO changes (at, text) VALUES (?, ?)").bind(now, text);
 const here = (app) => `/apps/${app.uid}`;
-const addKey = (db, id, made, now) => db.prepare("INSERT INTO app_keys (key_hash, app_id, tail, created_at) VALUES (?, ?, ?, ?)").bind(made.hash, id, made.tail, now);
+const addKey = (db, id, made, now) => db.prepare("INSERT INTO app_keys (key_hash, app_id, tail, created_at, locked) VALUES (?, ?, ?, ?, ?)").bind(made.hash, id, made.tail, now, made.locked);
+const makeKey = async (env) => {
+	const made = await createKey();
+	return { ...made, locked: await lock(env, made.key) };
+};
 
 /** Contact, purpose and last day, from either form. */
 function facts(form, day) {
@@ -23,7 +28,7 @@ function facts(form, day) {
 	return { contact, ends, about: clean(form.about) };
 }
 
-export async function create({ db, apps, free, form, now, day }) {
+export async function create({ env, db, apps, free, form, now, day }) {
 	const show = "/apps/new";
 	const name = clean(form.name, 60);
 	const limit = amountOf(form.limit);
@@ -35,18 +40,18 @@ export async function create({ db, apps, free, form, now, day }) {
 	if (!limit) return { show, error: "Choose an allowance." };
 	if (limit > free) return { show, error: `Only ${number(free)} a day are free to give.` };
 
+	const made = await makeKey(env);
 	const uid = crypto.randomUUID();
 	const { id } = await db.prepare("INSERT INTO apps (uid, name, contact, about, daily_limit, ends_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id").bind(uid, name, contact, about, limit, ends, now).first();
-	const made = await createKey();
 	await db.batch([addKey(db, id, made, now), log(db, now, `${name} was added with ${number(limit)} a day${ends ? ` until ${date(startOf(ends))}` : ""}.`)]);
 	return { show: `/apps/${uid}`, fresh: made.key };
 }
 
-async function newKey({ db, app, now, day }) {
+async function newKey({ env, db, app, now, day }) {
 	const show = here(app);
 	const keys = await keysOf(db, app, now);
 	if (keys.length > 1) return { show, error: "It already has two keys. End one first." };
-	const made = await createKey();
+	const made = await makeKey(env);
 	const ends = startOf(dayAfter(day, OLD_KEY_DAYS));
 	await db.batch([
 		db.prepare("DELETE FROM app_keys WHERE app_id = ? AND ends_at <= ?").bind(app.id, now),
@@ -55,6 +60,17 @@ async function newKey({ db, app, now, day }) {
 		log(db, now, `${app.name} got a new key${keys.length ? `. The old one stops on ${when(ends)}` : ""}.`),
 	]);
 	return { show, fresh: made.key };
+}
+
+/** The key itself, for the owner's clipboard. Checked against its hash, so a changed row cannot hand out another app's key. */
+async function copyKey({ env, db, app, form, now }) {
+	const tail = clean(form.tail, 4);
+	const row = await db.prepare("SELECT key_hash, locked FROM app_keys WHERE app_id = ? AND tail = ? AND (ends_at IS NULL OR ends_at > ?)").bind(app.id, tail, now).first();
+	if (!row) return { text: "That key has ended.", status: 404 };
+	const key = row.locked && (await unlock(env, row.locked).catch(() => null));
+	if (!key || (await hashKey(key)) !== row.key_hash) return { text: "This key cannot be copied.", status: 409 };
+	await log(db, now, `${app.name}: the key ending in ${tail} was copied.`).run();
+	return { text: key, status: 200 };
 }
 
 async function endKey({ db, app, form, now }) {
@@ -175,7 +191,7 @@ async function remove({ db, app, form, now, day }) {
 	return { go: "/apps?done=removed" };
 }
 
-export const onApp = { key: newKey, "end-key": endKey, allowance, pause, resume, edit, remove };
+export const onApp = { key: newKey, "copy-key": copyKey, "end-key": endKey, allowance, pause, resume, edit, remove };
 
 /** The switches, in the words the log uses. `no-key` is not a stored switch but the last day of the callers without a key. */
 const SWITCHES = { maintenance: "Maintenance", "high-traffic": "High traffic", "game-server": "The game's server", "no-key": "Callers without a key" };
