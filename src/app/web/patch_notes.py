@@ -20,6 +20,15 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "1.16.2",
+        "date": "2026-12-31",
+        "summary": "Gentler on the game's server, so it should block us less often.",
+        "improved": [
+            "Your profile, stats and season open faster when you look again within a minute.",
+            "When the game's server blocks us, we wait a minute before asking again.",
+        ],
+    },
+    {
         "version": "1.16.1",
         "date": "2026-12-23",
         "summary": "Clearer ways to support the project in rupiah.",
