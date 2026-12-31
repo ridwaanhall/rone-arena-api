@@ -183,3 +183,11 @@ test("maintenance can carry the time it is expected to be over, in WIB", async (
 	await save("");
 	assert.equal(sql("SELECT until FROM switches")[0].until, null);
 });
+
+test("a share too thin for its name is drawn without one, so names never overlap", async () => {
+	await add();
+	assert.doesNotMatch((await get("/")).text, /<b>Apps<\/b>/);
+	assert.match((await get("/")).text, /<b>Spare<\/b>/);
+	sql("UPDATE apps SET daily_limit = 6000 WHERE own = 0");
+	assert.match((await get("/")).text, /<b>Apps<\/b>/);
+});

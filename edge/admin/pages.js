@@ -60,7 +60,7 @@ export function today({ own, apps, free, stops, sources, on, now, day }) {
 		{ short: "Pages", name: "Pages and pictures", text: "No key needed, never refused", limit: own[PAGES].daily_limit, used: own[PAGES].used },
 		noKeyLimit && { short: "No key", name: "Callers without a key", text: noKey.ends_on ? `Shared by all. A key is required from ${date(startOf(dayAfter(noKey.ends_on)))}` : "Shared by all", limit: noKeyLimit, used: noKey.used },
 		{ short: "Apps", name: "Apps with a key", text: plural(apps.length, "app"), limit: appsLimit, used: appsUsed, pace: soon ? html`<span class="warn">${plural(soon, "app")} ${soon === 1 ? "runs" : "run"} out soon</span>` : "Lasts the day" },
-		{ short: "Spare", name: "Spare", text: "Refused calls use it, because Cloudflare counts them too", limit: own[REFUSED].daily_limit, used: refused },
+		{ short: "Spare", name: "Spare", text: "20,000 for our other sites, the rest for refused calls. Cloudflare counts both", limit: own[REFUSED].daily_limit, used: refused },
 		{ short: "Free", name: "Free to give to apps", limit: free, used: 0, pace: " " },
 	].filter(Boolean);
 
@@ -95,10 +95,10 @@ export function today({ own, apps, free, stops, sources, on, now, day }) {
 
 	return html`<section class="top"><h1>${number(Math.max(0, DAY_TOTAL - used))} requests left until ${opens}</h1>
 <p class="lead">${number(used)} of ${number(DAY_TOTAL)} are used.${end ? ` At this pace the day ends near ${number(end)}${end > DAY_TOTAL ? ", over the limit" : ""}.` : ""}</p>
-<div class="pools" role="img" aria-label="The ${number(DAY_TOTAL)} daily requests, split by who they are kept for, with the used part filled in">${parts.filter((part) => part.limit).map((part) => html`<div style="width:${part.limit / 1000}%"><b>${part.short}</b><i><i style="width:${Math.min(100, (part.used / part.limit) * 100)}%"></i></i></div>`)}</div>
+<div class="pools" role="img" aria-label="The ${number(DAY_TOTAL)} daily requests, split by who they are kept for, with the used part filled in">${parts.filter((part) => part.limit).map((part) => html`<div style="width:${part.limit / 1000}%">${part.limit >= 5000 && html`<b>${part.short}</b>`}<i><i style="width:${Math.min(100, (part.used / part.limit) * 100)}%"></i></i></div>`)}</div>
 <div class="wide"><table><thead><tr><th scope="col" style="width:40%">Kept for</th><th scope="col">Allowance</th><th scope="col">Used</th><th scope="col">At this pace</th></tr></thead><tbody>
 ${parts.map((part) => html`<tr><th scope="row"><b>${part.name}</b>${part.text && html`<div class="m">${part.text}</div>`}</th><td>${number(part.limit)}</td><td>${number(part.used)}</td><td>${part.pace ?? pace(part.used, part.limit, now, day)}</td></tr>`)}
-</tbody></table></div><p class="m">Counts can be a few percent off. The day follows Cloudflare's own limit, which starts again at 00:00 UTC.</p></section>
+</tbody></table></div><p class="m">Counts can be a few percent off, and calls to our other sites are not in them. The day follows Cloudflare's own limit, which starts again at 00:00 UTC.</p></section>
 <section class="s"><h2>Needs you</h2><div>${alerts.length ? alerts.map((item) => html`<div class="row"><div><b>${item.title}</b><div>${item.text}</div></div><a class="b" href="${item.link}">${item.action ?? "Open"}</a></div>`) : "Nothing right now."}</div></section>
 <section class="s"><div><h2>The gate today</h2><p class="m">Every call passes these checks in this order. The first one that fails gives the answer.</p></div><div class="wide"><table>
 <thead><tr><th scope="col" style="width:46%">Check</th><th scope="col">The app gets</th><th scope="col">Calls</th></tr></thead><tbody>
