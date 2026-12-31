@@ -8,7 +8,11 @@
  *   npm run keys -- require-key           (apps without a key stop working)
  */
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { createKey } from "../src/keys.js";
+
+// Started through Node itself: on Windows `npx` cannot be started this way.
+const WRANGLER = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
 
 const args = process.argv.slice(2).filter((item) => item !== "--local");
 const where = process.argv.includes("--local") ? "--local" : "--remote";
@@ -17,7 +21,7 @@ const [command, name, number] = args;
 const quote = (text) => `'${String(text).replaceAll("'", "''")}'`;
 
 function run(sql) {
-	const output = execFileSync("npx", ["wrangler", "d1", "execute", "rone-arena", where, "--json", "--command", sql], { encoding: "utf8" });
+	const output = execFileSync(process.execPath, [WRANGLER, "d1", "execute", "rone-arena", where, "--json", "--command", sql], { encoding: "utf8" });
 	return JSON.parse(output)[0].results;
 }
 
