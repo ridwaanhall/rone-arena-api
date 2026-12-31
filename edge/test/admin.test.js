@@ -17,9 +17,9 @@ beforeEach(() => {
 });
 
 const sql = (text, ...values) => env.DB.sqlite.prepare(text).all(...values);
-const get = async (path) => { const response = await handle(new Request(SITE + path), env, ctx, NOW); return { status: response.status, text: await response.text(), headers: response.headers }; };
-const post = async (path, form = {}, headers = { origin: SITE }) => {
-	const response = await handle(new Request(SITE + path, { method: "POST", body: new URLSearchParams(form), headers }), env, ctx, NOW);
+const get = async (path, now = NOW) => { const response = await handle(new Request(SITE + path), env, ctx, now); return { status: response.status, text: await response.text(), headers: response.headers }; };
+const post = async (path, form = {}, headers = { origin: SITE }, now = NOW) => {
+	const response = await handle(new Request(SITE + path, { method: "POST", body: new URLSearchParams(form), headers }), env, ctx, now);
 	return { status: response.status, text: await response.text(), to: response.headers.get("location") };
 };
 const add = async (name = "Stats Bot", more = {}) => {
@@ -53,7 +53,7 @@ test("a new app gets a key that is shown once and stored only as a hash", async 
 	assert.ok(text.includes("Shown once"));
 	assert.equal(sql("SELECT * FROM app_keys")[0].key_hash, await hashKey(key));
 	assert.ok(!JSON.stringify([sql("SELECT * FROM app_keys"), sql("SELECT * FROM changes"), sql("SELECT * FROM apps")]).includes(key));
-	assert.ok(!(await get(`/apps/${app.id}`)).text.includes(key));
+	assert.ok(!(await get(`/apps/${app.uid}`)).text.includes(key));
 	assert.equal((await get("/apps/999")).status, 404);
 });
 
@@ -70,56 +70,56 @@ test("a wrong form is refused and keeps what was typed", async () => {
 
 test("a new key leaves the old one 7 days; two at most; ending one keeps the other for good", async () => {
 	const { app } = await add();
-	assert.equal((await post(`/apps/${app.id}/key`)).status, 200);
+	assert.equal((await post(`/apps/${app.uid}/key`)).status, 200);
 	const [old, fresh] = sql("SELECT * FROM app_keys ORDER BY ends_at IS NULL");
 	assert.equal(old.ends_at, Date.UTC(2027, 0, 12));
 	assert.equal(fresh.ends_at, null);
-	assert.equal((await post(`/apps/${app.id}/key`)).status, 422);
-	await post(`/apps/${app.id}/end-key`, { tail: fresh.tail });
+	assert.equal((await post(`/apps/${app.uid}/key`)).status, 422);
+	await post(`/apps/${app.uid}/end-key`, { tail: fresh.tail });
 	assert.deepEqual(sql("SELECT tail, ends_at FROM app_keys").map((item) => Object.values(item)), [[old.tail, null]]);
 });
 
-test("an allowance for today, from tomorrow and from now on", async () => {
+test("an allowance for today, from a later day and from now on", async () => {
 	const { app } = await add();
-	const save = (limit, start, more) => post(`/apps/${app.id}/allowance`, { limit, start, ...more });
-	assert.equal((await save("5,000", "today")).to, `/apps/${app.id}?done=allowance`);
+	const save = (limit, start, more) => post(`/apps/${app.uid}/allowance`, { limit, start, day: TODAY, from: dayAfter(TODAY), ...more });
+	assert.equal((await save("5,000", "today")).to, `/apps/${app.uid}?done=allowance`);
 	assert.deepEqual([row(app.id).daily_limit, row(app.id).today_limit, row(app.id).today_day], [1000, 5000, TODAY]);
-	await save("3000", "tomorrow");
+	await save("3000", "later");
 	assert.deepEqual([row(app.id).today_limit, row(app.id).next_limit, row(app.id).next_day], [5000, 3000, dayAfter(TODAY)]);
 	await save("2000", "now");
 	assert.deepEqual([row(app.id).daily_limit, row(app.id).today_day, row(app.id).next_day], [2000, null, null]);
 	for (const bad of ["0", "-5", "x", "1e3", ""]) assert.equal((await save(bad, "now")).status, 422);
 	assert.equal((await save("20000", "now")).status, 303);
-	assert.equal((await save("20001", "tomorrow")).status, 422);
+	assert.equal((await save("20001", "later")).status, 422);
 });
 
 test("an allowance at or below today's use asks first", async () => {
 	const { app } = await add();
 	used(app.id, 800);
-	const asked = await post(`/apps/${app.id}/allowance`, { limit: "500", start: "now" });
+	const asked = await post(`/apps/${app.uid}/allowance`, { limit: "500", start: "now", day: TODAY });
 	assert.ok(asked.text.includes('data-ask="lower"') && asked.text.includes("Stop Stats Bot for today?"));
 	assert.equal(row(app.id).daily_limit, 1000);
-	assert.equal((await post(`/apps/${app.id}/allowance`, { limit: "500", start: "tomorrow" })).status, 303);
-	await post(`/apps/${app.id}/allowance`, { limit: "500", start: "now", sure: "1" });
+	assert.equal((await post(`/apps/${app.uid}/allowance`, { limit: "500", start: "later", from: dayAfter(TODAY) })).status, 303);
+	await post(`/apps/${app.uid}/allowance`, { limit: "500", start: "now", day: TODAY, sure: "1" });
 	assert.equal(row(app.id).daily_limit, 500);
 });
 
 test("pause with a reason, and resume", async () => {
 	const { app } = await add();
-	await post(`/apps/${app.id}/pause`, { reason: "Please <cache>" });
+	await post(`/apps/${app.uid}/pause`, { reason: "Please <cache>" });
 	assert.equal(row(app.id).pause_reason, "Please <cache>");
-	assert.ok((await get(`/apps/${app.id}`)).text.includes("Please &lt;cache&gt;"));
-	await post(`/apps/${app.id}/resume`);
+	assert.ok((await get(`/apps/${app.uid}`)).text.includes("Please &lt;cache&gt;"));
+	await post(`/apps/${app.uid}/resume`);
 	assert.equal(row(app.id).paused_at, null);
 });
 
 test("removing an app needs its exact name and leaves one line in the changes", async () => {
 	const { app } = await add();
 	used(app.id, 10);
-	const wrong = await post(`/apps/${app.id}/remove`, { typed: "stats" });
+	const wrong = await post(`/apps/${app.uid}/remove`, { typed: "stats" });
 	assert.ok(wrong.status === 422 && wrong.text.includes('data-ask="remove"'));
 	assert.ok(row(app.id));
-	assert.equal((await post(`/apps/${app.id}/remove`, { typed: "Stats Bot" })).to, "/apps?done=removed");
+	assert.equal((await post(`/apps/${app.uid}/remove`, { typed: "Stats Bot" })).to, "/apps?done=removed");
 	for (const table of ["app_keys", "usage"]) assert.equal(sql(`SELECT * FROM ${table}`).length, 0);
 	assert.match((await get("/changes")).text, /Stats Bot was removed/);
 });
@@ -135,17 +135,18 @@ test("our own shares of the day are not apps and cannot be changed", async () =>
 
 test("details can be changed, and every page opens with real numbers", async () => {
 	const { app } = await add();
-	await post(`/apps/${app.id}/edit`, { contact: "new@app.example", about: "Bot", ends: "2027-01-06" });
+	await post(`/apps/${app.uid}/edit`, { contact: "new@app.example", about: "Bot", ends: "2027-01-06" });
 	assert.equal(row(app.id).contact, "new@app.example");
 	used(app.id, 900);
 	sql("INSERT INTO calls (day, app_id, hour, what, n, same) VALUES (?, ?, 3, '/api/esports/id/standings', 900, 100), (?, ?, 4, '!DAILY_LIMIT_REACHED', 45, 0)", TODAY, app.id, TODAY, app.id);
 	sql("INSERT INTO jobs (path, source, priority, every, stored_at) VALUES ('/a', 'id', 0, 1, ?)", NOW);
 	sql("INSERT INTO sources (name, paused_until, pause) VALUES ('id', ?, 1)", NOW + 1000);
 	const today = (await get("/")).text;
-	for (const text of ["99,100 requests left until 07:00", "Stats Bot runs out near", "45 stopped", "Indonesia refused us", "19,000"]) assert.ok(today.includes(text), text);
-	const one = (await get(`/apps/${app.id}`)).text;
-	for (const text of ["/api/esports/id/standings", "Red: used everything, 1 day", "6 Jan 2027"]) assert.ok(one.includes(text), text);
-	for (const path of ["/apps", "/apps/new", "/data", "/switches", "/changes"]) {
+	for (const text of ["99,100 requests left until 00:00 UTC", "Stats Bot runs out near", "45 stopped", "Indonesia refused us", "19,000"]) assert.ok(today.includes(text), text);
+	const one = (await get(`/apps/${app.uid}`)).text;
+	assert.ok(one.includes("DAILY_LIMIT_REACHED"));
+	for (const text of ["/api/esports/id/standings", "6 Jan 2027"]) assert.ok(one.includes(text), text);
+	for (const path of ["/apps", "/apps/new", "/data", "/switches", "/changes", "/limits", "/analytics"]) {
 		const { status, text, headers } = await get(path);
 		assert.equal(status, 200);
 		assert.ok(!/undefined|NaN|\[object|null<|>false/.test(text), path);
@@ -173,13 +174,129 @@ test("callers without a key can be stopped early, and allowed again until the an
 	assert.equal(row(2).ends_on, "2027-01-31");
 });
 
-test("maintenance can carry the time it is expected to be over, in WIB", async () => {
+test("maintenance can carry the time it ends, in UTC", async () => {
 	const save = (until) => post("/switches", { name: "maintenance", active: "1", until });
-	for (const bad of ["2027-01-05T18:59", "tomorrow", "2027-13-01T00:00"]) assert.equal((await save(bad)).status, 422);
-	await save("2027-01-06T14:00");
+	for (const bad of ["2027-01-05T11:59", "tomorrow", "2027-13-01T00:00"]) assert.equal((await save(bad)).status, 422);
+	await save("2027-01-06T07:00");
 	assert.equal(sql("SELECT until FROM switches")[0].until, Date.UTC(2027, 0, 6, 7));
-	assert.match((await get("/switches")).text, /Expected back: 6 Jan 14:00 WIB/);
-	assert.match((await get("/changes")).text, /switched on, expected back on 6 Jan 14:00 WIB/);
+	assert.match((await get("/switches")).text, /opens again by itself on 6 Jan 07:00 UTC/);
+	assert.match((await get("/changes")).text, /switched on, until 6 Jan 07:00 UTC/);
+	assert.match((await get("/switches", Date.UTC(2027, 0, 6, 7))).text, /Everything is open/);
 	await save("");
 	assert.equal(sql("SELECT until FROM switches")[0].until, null);
+});
+
+test("a share too thin for its name is drawn without one, so names never overlap", async () => {
+	await add();
+	assert.doesNotMatch((await get("/")).text, /<b>Apps<\/b>/);
+	assert.match((await get("/")).text, /<b>Spare<\/b>/);
+	sql("UPDATE apps SET daily_limit = 6000 WHERE own = 0");
+	assert.match((await get("/")).text, /<b>Apps<\/b>/);
+});
+
+test("the allowance form starts at the usual choice, and the plan is shown by date", async () => {
+	const { app } = await add();
+	assert.match((await get(`/apps/${app.uid}`)).text, /value="now" checked/);
+	await post(`/apps/${app.uid}/allowance`, { limit: "1000", start: "later", from: dayAfter(TODAY) });
+	assert.match((await get(`/apps/${app.uid}`)).text, /From tomorrow, Wed 6 Jan 2027/);
+	await post(`/apps/${app.uid}/allowance`, { limit: "2000", start: "later", from: dayAfter(TODAY) });
+	assert.match((await get(`/apps/${app.uid}`)).text, /2,000 a day/);
+});
+
+test("an app's address is a random UUID, never its row number", async () => {
+	const { app } = await add();
+	assert.match(app.uid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+	assert.equal((await get(`/apps/${app.uid}`)).status, 200);
+	for (const old of [app.id, 1, 2]) assert.equal((await get(`/apps/${old}`)).status, 404);
+	assert.equal((await post(`/apps/${app.id}/pause`)).status, 404);
+	for (const own of sql("SELECT uid FROM apps WHERE own = 1")) {
+		assert.match(own.uid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+		assert.equal((await get(`/apps/${own.uid}`)).status, 404);
+	}
+	for (const page of ["/", "/apps", "/changes"]) assert.doesNotMatch((await get(page)).text, /\/apps\/\d+["/]/);
+});
+
+test("a day in the plan is named by its date, so it reads right on the next day too", async () => {
+	const { app } = await add();
+	const next = NOW + 86_400_000;
+	const page = `/apps/${app.uid}`;
+	const plan = async (now) => /id="limit">([\s\S]*?)<form method="post"[^>]*class="top"/.exec((await get(page, now)).text)[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+	assert.match(await plan(NOW), /Every day, today \(Tue 5 Jan 2027\) included 1,000 a day/);
+
+	await post(`${page}/allowance`, { limit: "5000", start: "today", day: TODAY });
+	assert.match(await plan(NOW), /Today, Tue 5 Jan 2027 Today only\. Ends at 00:00 UTC, in 12 h.* 5,000 a day From tomorrow, Wed 6 Jan 2027 Back to the usual number 1,000 a day/);
+	// The next day: yesterday's extra is gone by itself, and nothing else says "today" about it.
+	assert.match(await plan(next), /Every day, today \(Wed 6 Jan 2027\) included 1,000 a day/);
+
+	await post(`${page}/allowance`, { limit: "3000", start: "later", from: "2027-01-08" });
+	assert.match(await plan(NOW), /From tomorrow, Wed 6 Jan|Tomorrow, Wed 6 Jan 2027 to Thu 7 Jan 2027/);
+	assert.match(await plan(next), /Today to Thu 7 Jan 2027 1,000 a day From Fri 8 Jan 2027 The later change 3,000 a day/);
+	assert.match(await plan(next + 86_400_000), /Today, Thu 7 Jan 2027 1,000 a day From tomorrow, Fri 8 Jan 2027/);
+	assert.match(await plan(next + 2 * 86_400_000), /Every day, today \(Fri 8 Jan 2027\) included 3,000 a day/);
+
+	assert.equal((await post(`${page}/allowance`, { start: "cancel" })).to, `${page}?done=cancelled`);
+	assert.equal(row(app.id).next_day, null);
+	assert.equal((await post(`${page}/allowance`, { start: "cancel" })).status, 422);
+});
+
+test("a form left open past midnight does not change the wrong day", async () => {
+	const { app } = await add();
+	const next = NOW + 86_400_000;
+	for (const start of ["today", "now"]) {
+		const late = await post(`/apps/${app.uid}/allowance`, { limit: "5000", start, day: TODAY }, { origin: SITE }, next);
+		assert.ok(late.status === 422 && late.text.includes("A new day has started"));
+	}
+	assert.deepEqual([row(app.id).daily_limit, row(app.id).today_day], [1000, null]);
+});
+
+test("a later change needs a real day after today, within the app's life", async () => {
+	const { app } = await add("Short app", { ends: "2027-01-20" });
+	const save = async (from) => (await post(`/apps/${app.uid}/allowance`, { limit: "2000", start: "later", from })).status;
+	for (const bad of ["", "2027-01-04", TODAY, "2027-02-30", "2027-01-21", "soon"]) assert.equal(await save(bad), 422, bad);
+	assert.equal(await save("2027-01-20"), 303);
+});
+
+test("our own parts of the day can be set together, never past 100,000 or below what must stay", async () => {
+	const now = { "share-1": "20000", "share-2": "10000", "share-3": "20000", "share-4": "30000" };
+	const save = (more) => post("/limits", { ...now, ...more });
+	await add();
+	assert.equal((await save({ "share-2": "15000", "share-1": "18,000" })).to, "/limits?done=allowance");
+	assert.deepEqual([row(1).daily_limit, row(2).daily_limit], [18000, 15000]);
+	assert.match((await get("/changes")).text, /Callers without a key went from 10,000 to 15,000 a day/);
+	for (const [bad, error] of [[{ "share-4": "19999" }, "at least 20,000"], [{ "share-2": "x" }, "type a number"], [{ "share-3": "90000" }, "more than the day has"]]) {
+		const answer = await save({ "share-1": "18000", "share-2": "15000", ...bad });
+		assert.ok(answer.status === 422 && answer.text.includes(error), error);
+	}
+	used(2, 500);
+	assert.match((await save({ "share-1": "18000", "share-2": "400" })).text, /500 are already used today/);
+	assert.equal(row(2).daily_limit, 15000);
+});
+
+test("analytics by minute, hour, day, week and month add up in UTC", async () => {
+	const { app } = await add();
+	const call = (day, hour, what, n, minutes) => sql("INSERT INTO calls (day, app_id, hour, what, n, minutes) VALUES (?, ?, ?, ?, ?, ?)", day, app.id, hour, what, n, JSON.stringify(minutes));
+	call(TODAY, 11, "/api/esports/id/standings", 12, { 5: 5, 59: 7 });
+	call(TODAY, 12, "!DAILY_LIMIT_REACHED", 3, { 0: 3 });
+	call("2027-01-04", 23, "/api/esports/ph/teams", 4, { 30: 4 });
+	for (const [day, n] of [[TODAY, 12], ["2027-01-04", 4], ["2027-01-03", 100], ["2026-12-31", 50]]) sql("INSERT INTO usage (day, app_id, requests, refused, last_at) VALUES (?, ?, ?, 0, 0)", day, app.id, n);
+	const facts = async (query, path = `/apps/${app.uid}`) => {
+		const { status, text } = await get(`${path}?${query}`);
+		assert.equal(status, 200);
+		assert.ok(!/undefined|NaN|\[object|Invalid/.test(text), query);
+		return [/<b>([\d,]+)<\/b>Answered/, /<b>([\d,]+)<\/b>Refused<\/div><div>/].map((find) => find.exec(text)[1]);
+	};
+	assert.deepEqual(await facts("by=minute"), ["12", "3"]);
+	assert.deepEqual(await facts("by=minute&to=2027-01-05T12:00"), ["12", "0"]);
+	assert.deepEqual(await facts("by=hour"), ["16", "3"]);
+	assert.deepEqual(await facts("by=hour&to=2027-01-05T00:00"), ["4", "0"]);
+	assert.deepEqual(await facts("by=day"), ["166", "0"]);
+	assert.deepEqual(await facts("by=day&to=2027-01-04T00:00"), ["150", "0"]);
+	// Monday 4 January starts a new week; the Sunday before belongs to the last one.
+	assert.match((await get(`/apps/${app.uid}?by=week`)).text, /week from 4 Jan 2027: 16 answered/);
+	assert.match((await get(`/apps/${app.uid}?by=week`)).text, /week from 28 Dec 2026: 150 answered/);
+	assert.match((await get(`/apps/${app.uid}?by=month`)).text, /Dec 2026: 50 answered/);
+	assert.match((await get(`/apps/${app.uid}?by=month`)).text, /Jan 2027: 116 answered/);
+	for (const odd of ["by=constructor", "by=hour&to=x", "by=hour&to=2099-01-01T00:00", "by=minute&to=1970-01-01T00:00"]) await facts(odd);
+	assert.deepEqual(await facts("by=hour", "/analytics"), ["16", "3"]);
+	assert.match((await get("/analytics")).text, /Stats Bot[\s\S]*Open/);
 });

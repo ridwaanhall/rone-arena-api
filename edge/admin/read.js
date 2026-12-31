@@ -1,5 +1,6 @@
 /** Everything the admin pages read from the database. */
-import { DAY, dayOf, reserved, DAY_TOTAL } from "../src/apps.js";
+import { dayOf, reserved, DAY_TOTAL } from "../src/apps.js";
+import { stillOn } from "../src/switches.js";
 
 const rows = async (statement) => (await statement.all()).results;
 
@@ -16,9 +17,9 @@ export async function everything(db, now) {
 	};
 }
 
-export async function today(db, day) {
+export async function today(db, day, now) {
 	const refusals = await rows(db.prepare("SELECT what, SUM(n) AS n FROM calls WHERE day = ? AND what LIKE '!%' GROUP BY what").bind(day));
-	return { stops: Object.fromEntries(refusals.map((row) => [row.what.slice(1), row.n])), sources: await sources(db), on: await switches(db) };
+	return { stops: Object.fromEntries(refusals.map((row) => [row.what.slice(1), row.n])), sources: await sources(db), on: await switches(db, now) };
 }
 
 export const sources = (db) => rows(db.prepare(
@@ -31,17 +32,4 @@ export const keysOf = (db, app, now) => rows(db.prepare(
 	"SELECT tail, created_at, ends_at, used_at FROM app_keys WHERE app_id = ? AND (ends_at IS NULL OR ends_at > ?) ORDER BY ends_at IS NOT NULL, created_at DESC",
 ).bind(app.id, now));
 
-export async function one(db, app, now) {
-	const day = dayOf(now);
-	const since = dayOf(now - 13 * DAY);
-	const [keys, hours, paths, days, full] = await Promise.all([
-		keysOf(db, app, now),
-		rows(db.prepare("SELECT hour, SUM(n) AS n FROM calls WHERE day = ? AND app_id = ? AND what NOT LIKE '!%' GROUP BY hour").bind(day, app.id)),
-		rows(db.prepare("SELECT what, SUM(n) AS n, SUM(same) AS same FROM calls WHERE day = ? AND app_id = ? AND what NOT LIKE '!%' GROUP BY what ORDER BY n DESC").bind(day, app.id)),
-		rows(db.prepare("SELECT day, requests FROM usage WHERE app_id = ? AND day >= ?").bind(app.id, since)),
-		rows(db.prepare("SELECT DISTINCT day FROM calls WHERE app_id = ? AND day >= ? AND what = '!DAILY_LIMIT_REACHED'").bind(app.id, since)),
-	]);
-	return { keys, hours, paths, days, full: new Set(full.map((row) => row.day)) };
-}
-
-export const switches = async (db) => new Map((await rows(db.prepare("SELECT name, until FROM switches WHERE active = 1"))).map((row) => [row.name, row.until]));
+export const switches = async (db, now) => stillOn(await rows(db.prepare("SELECT name, until FROM switches WHERE active = 1")), now);

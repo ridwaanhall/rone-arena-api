@@ -26,11 +26,10 @@ export function preflight(request) {
 	});
 }
 
-/** When maintenance is expected to be over. Without a time, or once it has passed, only "soon". */
+/** When maintenance ends by itself. Without a time, only "soon". */
 export function backAt(until, now) {
 	if (!until || until <= now) return { text: "It will be back soon.", at: null, wait: "600" };
-	const show = (hours) => new Date(until + hours * 3_600_000).toUTCString().slice(5, 22);
-	return { text: `Expected back: ${show(7)} WIB (${show(0)} UTC).`, at: new Date(until).toISOString().replace(".000", ""), wait: String(Math.ceil((until - now) / 1000)) };
+	return { text: `It opens again on ${new Date(until).toUTCString().slice(5, 22)} UTC.`, at: new Date(until).toISOString().replace(".000", ""), wait: String(Math.ceil((until - now) / 1000)) };
 }
 
 export const maintenancePage = (until, now) => new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Under maintenance · Rone Arena</title>

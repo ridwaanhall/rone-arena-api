@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { createKey, dayOf } from "../src/apps.js";
-import { handle } from "../src/index.js";
+import worker, { handle } from "../src/index.js";
 import { forgetKeys } from "../src/keys.js";
 import { forgetSwitches } from "../src/switches.js";
 import { storeAnswer } from "../src/answers.js";
@@ -309,9 +309,9 @@ test("every call is counted where it belongs: apps, pages and refusals", async (
 	set("paused_at = 1");
 	await withKey("/api/esports/id/matches/12");
 	await ctx.done();
-	assert.deepEqual([total("requests", 7), total("refused", 7), total("requests", 3), total("refused", 4)], [10, 5, 5, 10]);
+	assert.deepEqual([total("requests", 7), total("refused", 7), total("requests", 3), total("refused", 4)], [2, 1, 1, 2]);
 	const rows = env.DB.sqlite.prepare("SELECT what, n, same FROM calls ORDER BY what").all().map((row) => Object.values(row));
-	assert.deepEqual(rows, [["!APP_PAUSED", 5, 0], ["!DATA_NOT_COLLECTED", 5, 0], ["!INVALID_API_KEY", 5, 0], ["/api/esports/id/matches/{id}", 10, 5], ["page", 5, 0]]);
+	assert.deepEqual(rows, [["!APP_PAUSED", 1, 0], ["!DATA_NOT_COLLECTED", 1, 0], ["!INVALID_API_KEY", 1, 0], ["/api/esports/id/matches/{id}", 2, 1], ["page", 1, 0]]);
 	assert.ok(env.DB.sqlite.prepare("SELECT used_at FROM app_keys").get().used_at);
 });
 
@@ -351,17 +351,47 @@ test("player calls reach the app only with the game's server on, through the gat
 	assert.equal((await send()).status, 401);
 });
 
-test("maintenance says when it is expected to be over, until that time passes", async () => {
+test("maintenance with a time opens by itself at that second, and the switch goes off", async () => {
+	await store("/api/esports/ph/teams", { teams: [1] });
 	const at = Date.UTC(2030, 0, 1, 7);
 	flip("maintenance", 1, at);
-	const ask = (path, now) => { forgetSwitches(); return handle(new Request(SITE + path), env, ctx, now); };
+	const ask = (path, now) => handle(new Request(SITE + path, { headers: { "X-API-Key": key } }), env, ctx, now);
 	const response = await ask("/api/esports/ph/teams", at - 3_600_000);
 	assert.equal(response.headers.get("retry-after"), "3600");
 	const body = await response.json();
 	assert.equal(body.details.available_at, "2030-01-01T07:00:00Z");
-	assert.match(body.message, /01 Jan 2030 14:00 WIB \(01 Jan 2030 07:00 UTC\)/);
-	assert.match(await (await ask("/", at - 1000)).text(), /14:00 WIB/);
-	const late = await ask("/", at + 1000);
-	assert.equal(late.status, 503);
-	assert.match(await late.text(), /back soon/);
+	assert.match(body.message, /opens again on 01 Jan 2030 07:00 UTC/);
+	assert.match(await (await ask("/", at - 1000)).text(), /07:00 UTC/);
+	// Without reading the switches again: what this copy knows is enough.
+	assert.equal((await ask("/", at)).status, 200);
+	assert.equal((await ask("/api/esports/ph/teams", at)).status, 200);
+
+	const rows = (text) => env.DB.sqlite.prepare(text).all();
+	env.DB.sqlite.exec("UPDATE jobs SET next_at = 9e15");
+	await worker.scheduled({ scheduledTime: at - 60_000 }, env);
+	assert.equal(rows("SELECT active FROM switches")[0].active, 1);
+	for (const minute of [0, 1]) await worker.scheduled({ scheduledTime: at + minute * 60_000 }, env);
+	assert.equal(rows("SELECT active FROM switches")[0].active, 0);
+	assert.deepEqual(rows("SELECT at, text FROM changes").map((row) => [row.at, /ended by itself/.test(row.text)]), [[at, true]]);
+});
+
+test("maintenance without a time stays on", async () => {
+	flip("maintenance");
+	await worker.scheduled({ scheduledTime: Date.UTC(2040, 0, 1) }, env);
+	forgetSwitches();
+	assert.equal((await call("/")).status, 503);
+});
+
+test("calls are counted by minute, one by one on a quiet day and one in five on a busy one", async () => {
+	Math.random = () => 0;
+	await store("/api/esports/ph/teams", { teams: [1] });
+	const at = Date.UTC(2030, 0, 1, 7, 5);
+	const ask = (now) => handle(new Request(`${SITE}/api/esports/ph/teams`, { headers: { "X-API-Key": key } }), env, ctx, now);
+	for (const now of [at, at + 1000, at + 60_000]) { await ask(now); await ctx.done(); }
+	const calls = () => env.DB.sqlite.prepare("SELECT n, minutes FROM calls WHERE app_id = 7").all().map((row) => [row.n, JSON.parse(row.minutes)]);
+	assert.deepEqual(calls(), [[3, { 5: 2, 6: 1 }]]);
+	env.DB.sqlite.exec("INSERT INTO usage VALUES ('2030-01-01', 3, 20000, 0, 0)");
+	await ask(at + 120_000);
+	await ctx.done();
+	assert.deepEqual(calls(), [[8, { 5: 2, 6: 1, 7: 5 }]]);
 });

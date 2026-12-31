@@ -1,4 +1,4 @@
-/** The admin's page frame, and the small helpers its pages are written with. Times are shown in WIB (UTC+7). */
+/** The admin's page frame, and the small helpers its pages are written with. Times are shown in UTC, as the day is counted. */
 import { DAY, dayOf, startOf } from "../src/apps.js";
 
 class Html {
@@ -18,12 +18,15 @@ const show = (value) => {
 export const html = (parts, ...values) => new Html(parts.reduce((text, part, i) => text + show(values[i - 1]) + part));
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const wib = (time) => new Date(time + 7 * 3_600_000);
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const utc = (time) => new Date(time);
 
 export const number = (value) => String(Math.round(value)).replace(/\B(?=(\d{3})+$)/g, ",");
-export const clock = (time) => wib(time).toISOString().slice(11, 16);
-export const date = (time) => `${wib(time).getUTCDate()} ${MONTHS[wib(time).getUTCMonth()]} ${wib(time).getUTCFullYear()}`;
-export const when = (time) => `${wib(time).getUTCDate()} ${MONTHS[wib(time).getUTCMonth()]} ${clock(time)} WIB`;
+export const clock = (time) => `${utc(time).toISOString().slice(11, 16)} UTC`;
+export const date = (time) => `${utc(time).getUTCDate()} ${MONTHS[utc(time).getUTCMonth()]} ${utc(time).getUTCFullYear()}`;
+export const when = (time) => `${utc(time).getUTCDate()} ${MONTHS[utc(time).getUTCMonth()]} ${clock(time)}`;
+/** With the weekday, for a day that something starts or ends. */
+export const dayName = (time) => `${DAYS[utc(time).getUTCDay()]} ${date(time)}`;
 export const plural = (count, word) => `${number(count)} ${word}${count === 1 ? "" : "s"}`;
 export function length(ms) {
 	const minutes = Math.max(1, Math.round(ms / 60_000));
@@ -61,6 +64,8 @@ th:last-child,td:last-child{padding-right:0}
 label{display:block;font-weight:600}label+input{margin-top:6px}
 input:not([type=radio]){width:100%;min-height:44px;padding:8px 10px;border:1.5px solid #66676c;border-radius:3px;background:#f7f7f4;color:#121212;font-size:16px}
 .pick{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0}.pick label{position:relative}.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.when{border:0;margin:0;padding:0}.when legend{font-weight:600;padding:0}.when label{display:flex;gap:10px;font-weight:400;padding:8px 0;cursor:pointer}.when input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#121212}.when .from{padding:0 0 10px 30px;max-width:230px}.when .from input{width:100%;height:44px;margin-top:6px}.when .from label{display:block;font-weight:600;padding:0}h3{margin:0;font-size:17px}
+.when small{display:block;font-size:14px;color:#5c5d62}
 .pick .b{pointer-events:none}.pick input:checked+.b{background:#d4f53c}.pick input:focus-visible+.b{outline:2px solid #0b57d0;outline-offset:2px}
 .sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}.sizes .b{display:block;padding:12px 14px;height:100%}.sizes big{display:block;font-size:20px}.sizes small{display:block;font-weight:400;font-size:14px}
 .s{border-top:1.5px solid #121212;padding-top:16px;display:flex;flex-wrap:wrap;gap:14px 32px}.s>:first-child{flex:1 1 200px}.s>:last-child{flex:999 1 620px;min-width:0}
@@ -71,6 +76,7 @@ input:not([type=radio]){width:100%;min-height:44px;padding:8px 10px;border:1.5px
 .note{border-left:6px solid #17773a;background:#efefea;padding:12px 14px}.note.bad{border-color:#b8261a}
 .pools{display:flex;gap:2px;align-items:end}.pools>div{min-width:0}.pools b{display:block;font-size:13px;line-height:1.2;margin-bottom:4px}.pools>:last-child b{text-align:right}.pools i{display:block;height:72px;background:#c6c7bd}.pools>:last-child i{background:#e4e4dd}.pools i i{background:#121212!important}
 .use{height:8px;background:#e4e4dd;margin:5px 0}.use i{display:block;height:8px;background:#121212}.use .warn{background:#8a5a00}.use .bad{background:#b8261a}
+.chart{border-top:1px solid #d6d6ce;min-height:160px}.chart a{color:inherit;text-decoration:none}.chart a:hover .on{background:#0b57d0}.bars .no,.dot.no{background:#b8261a}.dot{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-left:8px}.dot.on{background:#121212;margin-left:0}.by{gap:6px}.by .b[aria-current]{background:#d4f53c}
 .bars{display:grid;gap:3px;align-items:end;font-size:13px;color:#3f4044;font-variant-numeric:tabular-nums}.bars i{display:block;background:#a9aaa0}.bars .on{background:#121212}.bars .full{background:#b8261a}.bars span{display:block;height:20px;white-space:nowrap}
 .key{display:block;background:#d4f53c;padding:14px;border-radius:3px;font-size:16px}pre{margin:8px 0 0;background:#efefea;padding:14px;white-space:pre-wrap}
 .buttons{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}dialog .buttons{justify-content:flex-end}
@@ -89,19 +95,21 @@ for (const button of document.querySelectorAll('[data-copy]')) button.addEventLi
   catch { button.textContent = 'Not copied: select it yourself'; }
 });
 for (const form of document.forms) form.addEventListener('submit', (event) => { if (form.dataset.sent) event.preventDefault(); form.dataset.sent = 1; });
+// Choosing a first day means "from a later day".
+document.getElementById('from')?.addEventListener('input', () => { document.querySelector('input[name=start][value=later]').checked = true; });
 const start = document.body.dataset;
 if (start.ask) open(start.ask);
 if (start.path) history.replaceState(null, '', start.path);
 `;
 
-const TABS = [["/", "Today"], ["/apps", "Apps"], ["/data", "Data"], ["/switches", "Switches"], ["/changes", "Changes"]];
+const TABS = [["/", "Today"], ["/apps", "Apps"], ["/analytics", "Analytics"], ["/limits", "Limits"], ["/data", "Data"], ["/switches", "Switches"], ["/changes", "Changes"]];
 
 /** `ask`: the box to open at once. `path`: the address to show, when a form's answer is not at its own. */
 export function page({ title, tab, now, body }) {
 	const next = now && startOf(dayOf(now)) + DAY;
 	const header = now && html`<header><div class="bar"><div class="brand"><span class="logo" aria-hidden="true">R</span>Rone Arena admin</div>
 <nav aria-label="Admin">${TABS.map(([path, name]) => html`<a class="b clear" href="${path}"${path === tab ? html` aria-current="page"` : ""}>${name}</a>`)}</nav>
-<div class="day"><b>New day in ${length(next - now)}</b><br><span>${when(next)} (00:00 UTC)</span></div>
+<div class="day"><b>Now ${when(now)}</b><br><span>New day in ${length(next - now)}, at 00:00 UTC</span></div>
 <a class="b clear" href="/cdn-cgi/access/logout">Sign out</a></div></header>`;
 	const { ask = "", path = "" } = body.start ?? {};
 	return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Rone Arena admin</title>

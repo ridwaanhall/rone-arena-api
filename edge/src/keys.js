@@ -2,9 +2,9 @@
  * The gate: who is calling, and may they still today? The checks, in order (the firewall's speed limit comes before them):
  * room left today, a real key, an app that is on, allowance left. The admin page shows the same list.
  *
- * An app's row is kept in memory for a minute. Use is counted exactly inside one copy of the Worker and written to the
- * database one time in five, five at once: D1's free plan allows 100,000 written rows a day and one count writes two. So
- * a limit is met within a few percent, not to the request.
+ * An app's row is kept in memory for a minute. Use is counted exactly inside one copy of the Worker. Every call is written
+ * to the database while the day is known to be quiet; past EXACT_UNTIL only one in five, five at once: D1's free plan allows 100,000 written
+ * rows a day and one count writes two. So on a busy day a limit is met within a few percent, not to the request.
  */
 import { APPS_STOP_AT, DAY, NO_KEY, NO_KEY_STOPS_AT, REFUSED, WEBSITE, dayOf, hasEnded, hashKey, limitOn, startOf } from "./apps.js";
 import { problem } from "./replies.js";
@@ -12,6 +12,7 @@ import { problem } from "./replies.js";
 const KEEP_MS = 60_000;
 const MAX_KEPT = 1000;
 const COUNT_EVERY = 5;
+const EXACT_UNTIL = 10_000;
 const KEY_SEEN_MS = 3_600_000;
 const KEY = /^rone_[0-9a-f]{40}$/;
 
@@ -39,6 +40,7 @@ async function lookUp(env, ctx, who, day, now) {
 	// Use counted here may not be written yet, so the higher number wins.
 	today.used.set(app.id, Math.max(today.used.get(app.id) ?? 0, app.used));
 	today.total = Math.max(today.total, app.total);
+	today.known = true;
 	if (typeof who === "string" && now - (app.used_at ?? 0) > KEY_SEEN_MS) {
 		ctx.waitUntil(write(env, [env.DB.prepare("UPDATE app_keys SET used_at = ? WHERE key_hash = ?").bind(now, who)]));
 	}
@@ -57,15 +59,18 @@ async function write(env, statements) {
 export function tally(env, ctx, now, app, what, same = false) {
 	const refused = what.startsWith("!");
 	today.total += 1;
-	if (Math.random() * COUNT_EVERY >= 1) return;
+	const weight = today.known && today.total <= EXACT_UNTIL ? 1 : COUNT_EVERY;
+	if (Math.random() * weight >= 1) return;
 	const day = dayOf(now);
+	const at = new Date(now);
 	ctx.waitUntil(write(env, [
 		env.DB.prepare(
 			"INSERT INTO usage (day, app_id, requests, refused, last_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (day, app_id) DO UPDATE SET requests = requests + ?3, refused = refused + ?4, last_at = ?5",
-		).bind(day, app, refused ? 0 : COUNT_EVERY, refused ? COUNT_EVERY : 0, now),
+		).bind(day, app, refused ? 0 : weight, refused ? weight : 0, now),
 		env.DB.prepare(
-			"INSERT INTO calls (day, app_id, hour, what, n, same) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (day, app_id, hour, what) DO UPDATE SET n = n + ?5, same = same + ?6",
-		).bind(day, app, new Date(now).getUTCHours(), what, COUNT_EVERY, same ? COUNT_EVERY : 0),
+			`INSERT INTO calls (day, app_id, hour, what, n, same, minutes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, json_object(?7, ?5))
+			ON CONFLICT (day, app_id, hour, what) DO UPDATE SET n = n + ?5, same = same + ?6, minutes = json_set(minutes, '$."' || ?7 || '"', COALESCE(json_extract(minutes, '$."' || ?7 || '"'), 0) + ?5)`,
+		).bind(day, app, at.getUTCHours(), what, weight, same ? weight : 0, String(at.getUTCMinutes())),
 	]));
 }
 
