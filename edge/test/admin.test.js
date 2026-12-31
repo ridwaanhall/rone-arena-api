@@ -53,7 +53,7 @@ test("a new app gets a key that is shown once and stored only as a hash", async 
 	assert.ok(text.includes("Shown once"));
 	assert.equal(sql("SELECT * FROM app_keys")[0].key_hash, await hashKey(key));
 	assert.ok(!JSON.stringify([sql("SELECT * FROM app_keys"), sql("SELECT * FROM changes"), sql("SELECT * FROM apps")]).includes(key));
-	assert.ok(!(await get(`/apps/${app.id}`)).text.includes(key));
+	assert.ok(!(await get(`/apps/${app.uid}`)).text.includes(key));
 	assert.equal((await get("/apps/999")).status, 404);
 });
 
@@ -70,19 +70,19 @@ test("a wrong form is refused and keeps what was typed", async () => {
 
 test("a new key leaves the old one 7 days; two at most; ending one keeps the other for good", async () => {
 	const { app } = await add();
-	assert.equal((await post(`/apps/${app.id}/key`)).status, 200);
+	assert.equal((await post(`/apps/${app.uid}/key`)).status, 200);
 	const [old, fresh] = sql("SELECT * FROM app_keys ORDER BY ends_at IS NULL");
 	assert.equal(old.ends_at, Date.UTC(2027, 0, 12));
 	assert.equal(fresh.ends_at, null);
-	assert.equal((await post(`/apps/${app.id}/key`)).status, 422);
-	await post(`/apps/${app.id}/end-key`, { tail: fresh.tail });
+	assert.equal((await post(`/apps/${app.uid}/key`)).status, 422);
+	await post(`/apps/${app.uid}/end-key`, { tail: fresh.tail });
 	assert.deepEqual(sql("SELECT tail, ends_at FROM app_keys").map((item) => Object.values(item)), [[old.tail, null]]);
 });
 
 test("an allowance for today, from tomorrow and from now on", async () => {
 	const { app } = await add();
-	const save = (limit, start, more) => post(`/apps/${app.id}/allowance`, { limit, start, ...more });
-	assert.equal((await save("5,000", "today")).to, `/apps/${app.id}?done=allowance`);
+	const save = (limit, start, more) => post(`/apps/${app.uid}/allowance`, { limit, start, ...more });
+	assert.equal((await save("5,000", "today")).to, `/apps/${app.uid}?done=allowance`);
 	assert.deepEqual([row(app.id).daily_limit, row(app.id).today_limit, row(app.id).today_day], [1000, 5000, TODAY]);
 	await save("3000", "tomorrow");
 	assert.deepEqual([row(app.id).today_limit, row(app.id).next_limit, row(app.id).next_day], [5000, 3000, dayAfter(TODAY)]);
@@ -96,30 +96,30 @@ test("an allowance for today, from tomorrow and from now on", async () => {
 test("an allowance at or below today's use asks first", async () => {
 	const { app } = await add();
 	used(app.id, 800);
-	const asked = await post(`/apps/${app.id}/allowance`, { limit: "500", start: "now" });
+	const asked = await post(`/apps/${app.uid}/allowance`, { limit: "500", start: "now" });
 	assert.ok(asked.text.includes('data-ask="lower"') && asked.text.includes("Stop Stats Bot for today?"));
 	assert.equal(row(app.id).daily_limit, 1000);
-	assert.equal((await post(`/apps/${app.id}/allowance`, { limit: "500", start: "tomorrow" })).status, 303);
-	await post(`/apps/${app.id}/allowance`, { limit: "500", start: "now", sure: "1" });
+	assert.equal((await post(`/apps/${app.uid}/allowance`, { limit: "500", start: "tomorrow" })).status, 303);
+	await post(`/apps/${app.uid}/allowance`, { limit: "500", start: "now", sure: "1" });
 	assert.equal(row(app.id).daily_limit, 500);
 });
 
 test("pause with a reason, and resume", async () => {
 	const { app } = await add();
-	await post(`/apps/${app.id}/pause`, { reason: "Please <cache>" });
+	await post(`/apps/${app.uid}/pause`, { reason: "Please <cache>" });
 	assert.equal(row(app.id).pause_reason, "Please <cache>");
-	assert.ok((await get(`/apps/${app.id}`)).text.includes("Please &lt;cache&gt;"));
-	await post(`/apps/${app.id}/resume`);
+	assert.ok((await get(`/apps/${app.uid}`)).text.includes("Please &lt;cache&gt;"));
+	await post(`/apps/${app.uid}/resume`);
 	assert.equal(row(app.id).paused_at, null);
 });
 
 test("removing an app needs its exact name and leaves one line in the changes", async () => {
 	const { app } = await add();
 	used(app.id, 10);
-	const wrong = await post(`/apps/${app.id}/remove`, { typed: "stats" });
+	const wrong = await post(`/apps/${app.uid}/remove`, { typed: "stats" });
 	assert.ok(wrong.status === 422 && wrong.text.includes('data-ask="remove"'));
 	assert.ok(row(app.id));
-	assert.equal((await post(`/apps/${app.id}/remove`, { typed: "Stats Bot" })).to, "/apps?done=removed");
+	assert.equal((await post(`/apps/${app.uid}/remove`, { typed: "Stats Bot" })).to, "/apps?done=removed");
 	for (const table of ["app_keys", "usage"]) assert.equal(sql(`SELECT * FROM ${table}`).length, 0);
 	assert.match((await get("/changes")).text, /Stats Bot was removed/);
 });
@@ -135,7 +135,7 @@ test("our own shares of the day are not apps and cannot be changed", async () =>
 
 test("details can be changed, and every page opens with real numbers", async () => {
 	const { app } = await add();
-	await post(`/apps/${app.id}/edit`, { contact: "new@app.example", about: "Bot", ends: "2027-01-06" });
+	await post(`/apps/${app.uid}/edit`, { contact: "new@app.example", about: "Bot", ends: "2027-01-06" });
 	assert.equal(row(app.id).contact, "new@app.example");
 	used(app.id, 900);
 	sql("INSERT INTO calls (day, app_id, hour, what, n, same) VALUES (?, ?, 3, '/api/esports/id/standings', 900, 100), (?, ?, 4, '!DAILY_LIMIT_REACHED', 45, 0)", TODAY, app.id, TODAY, app.id);
@@ -143,7 +143,7 @@ test("details can be changed, and every page opens with real numbers", async () 
 	sql("INSERT INTO sources (name, paused_until, pause) VALUES ('id', ?, 1)", NOW + 1000);
 	const today = (await get("/")).text;
 	for (const text of ["99,100 requests left until 07:00", "Stats Bot runs out near", "45 stopped", "Indonesia refused us", "19,000"]) assert.ok(today.includes(text), text);
-	const one = (await get(`/apps/${app.id}`)).text;
+	const one = (await get(`/apps/${app.uid}`)).text;
 	for (const text of ["/api/esports/id/standings", "Red: used everything, 1 day", "6 Jan 2027"]) assert.ok(one.includes(text), text);
 	for (const path of ["/apps", "/apps/new", "/data", "/switches", "/changes"]) {
 		const { status, text, headers } = await get(path);
@@ -194,9 +194,22 @@ test("a share too thin for its name is drawn without one, so names never overlap
 
 test("the allowance form starts at the usual choice and says nothing about a plan that changes nothing", async () => {
 	const { app } = await add();
-	assert.match((await get(`/apps/${app.id}`)).text, /value="now" checked/);
-	await post(`/apps/${app.id}/allowance`, { limit: "1000", start: "tomorrow" });
-	assert.match((await get(`/apps/${app.id}`)).text, /Now <b>1,000<\/b> every day/);
-	await post(`/apps/${app.id}/allowance`, { limit: "2000", start: "tomorrow" });
-	assert.match((await get(`/apps/${app.id}`)).text, /2,000 a day from/);
+	assert.match((await get(`/apps/${app.uid}`)).text, /value="now" checked/);
+	await post(`/apps/${app.uid}/allowance`, { limit: "1000", start: "tomorrow" });
+	assert.match((await get(`/apps/${app.uid}`)).text, /Now <b>1,000<\/b> every day/);
+	await post(`/apps/${app.uid}/allowance`, { limit: "2000", start: "tomorrow" });
+	assert.match((await get(`/apps/${app.uid}`)).text, /2,000 a day from/);
+});
+
+test("an app's address is a random UUID, never its row number", async () => {
+	const { app } = await add();
+	assert.match(app.uid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+	assert.equal((await get(`/apps/${app.uid}`)).status, 200);
+	for (const old of [app.id, 1, 2]) assert.equal((await get(`/apps/${old}`)).status, 404);
+	assert.equal((await post(`/apps/${app.id}/pause`)).status, 404);
+	for (const own of sql("SELECT uid FROM apps WHERE own = 1")) {
+		assert.match(own.uid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+		assert.equal((await get(`/apps/${own.uid}`)).status, 404);
+	}
+	for (const page of ["/", "/apps", "/changes"]) assert.doesNotMatch((await get(page)).text, /\/apps\/\d+["/]/);
 });

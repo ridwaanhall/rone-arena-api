@@ -68,7 +68,7 @@ export function today({ own, apps, free, stops, sources, on, now, day }) {
 		on.has("maintenance") && { title: "Maintenance is on", text: on.get("maintenance") && on.get("maintenance") <= now ? "The time you gave has passed. Switch it off or give a new time." : "Every API call is refused, and the home page says so.", link: "/switches" },
 		on.has("high-traffic") && { title: "High traffic is on", text: "Callers without a key are refused.", link: "/switches" },
 		...looks.flatMap(([app, state]) => {
-			const link = `/apps/${app.id}`;
+			const link = `/apps/${app.uid}`;
 			if (state.kind === "warn") return [{ title: `${app.name} ${state.text[0].toLowerCase()}${state.text.slice(1)}`, text: `It used ${number(app.used)} of ${number(limitOn(app, day))}.`, link, action: "Give more today" }];
 			if (app.paused_at && app.refused) return [{ title: `${app.name} is paused but keeps calling`, text: `${plural(app.refused, "refused call")} today, and each one uses the spare part.`, link }];
 			if (state.word === "Used up today") return [{ title: `${app.name} used up its ${number(limitOn(app, day))}`, text: `${plural(app.refused, "call")} refused today.`, link, action: "Give more today" }];
@@ -113,7 +113,7 @@ ${list.length ? html`<table><thead><tr><th scope="col" style="width:38%">App</th
 	const limit = limitOn(app, day);
 	return html`<tr><th scope="row"><b>${app.name}</b><div class="${state.kind}">${state.word}</div><div class="m">Last call ${ago(app.last_at, now)}</div></th>
 <td><b>${number(app.used)}</b> of ${number(limit)}<div class="use"><i class="${state.kind}" style="width:${Math.min(100, (app.used / limit) * 100)}%"></i></div><div class="m">${state.text}${app.refused ? `, ${number(app.refused)} refused` : ""}</div></td>
-<td style="text-align:right"><a class="b" href="/apps/${app.id}" aria-label="Open ${app.name}">Open</a></td></tr>`;
+<td style="text-align:right"><a class="b" href="/apps/${app.uid}" aria-label="Open ${app.name}">Open</a></td></tr>`;
 })}</tbody></table>` : html`<p>No app has a key yet. Add the first one.</p>`}</div>`;
 }
 
@@ -139,7 +139,7 @@ export function app({ app: item, keys, hours, paths, days, full, free, now, day,
 	const state = look(item, now, day);
 	const limit = limitOn(item, day);
 	const left = Math.max(0, limit - item.used);
-	const here = `/apps/${item.id}`;
+	const here = `/apps/${item.uid}`;
 	const next = startOf(day) + DAY;
 	const byHour = new Map(hours.map((row) => [row.hour, row.n]));
 	const byDay = new Map(days.map((row) => [row.day, row.requests]));

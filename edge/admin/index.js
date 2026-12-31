@@ -45,8 +45,7 @@ async function show(env, path, now, extra = {}) {
 	if (path === "/data") return page({ title: "Stored data", tab: "/data", now, body: pages.data({ ...view, sources: await read.sources(env.DB) }) });
 	if (path === "/changes") return page({ title: "Changes", tab: "/changes", now, body: pages.changes({ ...view, changes: await read.changes(env.DB) }) });
 	if (path === "/switches") return page({ title: "Switches", tab: "/switches", now, body: pages.switches({ ...view, on: await read.switches(env.DB) }) });
-	const id = Number(/^\/apps\/(\d+)$/.exec(path)?.[1]);
-	const app = view.apps.find((item) => item.id === id);
+	const app = view.apps.find((item) => path === `/apps/${item.uid}`);
 	return app && page({ title: app.name, tab: "/apps", now, body: pages.app({ ...view, app, ...(await read.one(env.DB, app, now)) }) });
 }
 
@@ -63,12 +62,12 @@ export async function handle(request, env, ctx, now = Date.now()) {
 	// A form on another site must not be able to change anything here.
 	if (request.headers.get("origin") !== url.origin) return message("Not saved", "The form did not come from this admin.", 403);
 
-	const [, id, action] = /^\/apps(?:\/(\d+)\/([a-z-]+))?$/.exec(path) ?? [];
+	const [, id, action] = /^\/apps(?:\/([0-9a-f-]{36})\/([a-z-]+))?$/.exec(path) ?? [];
 	const act = path === "/apps" ? actions.create : path === "/switches" ? actions.flip : Object.hasOwn(actions.onApp, action ?? "") && actions.onApp[action];
 	if (!act) return message("Page not found", "There is nothing at this address.", 404);
 	const form = Object.fromEntries(await request.formData());
 	const { apps, own, free } = await read.everything(env.DB, now);
-	const app = id && apps.find((item) => item.id === Number(id));
+	const app = id && apps.find((item) => item.uid === id);
 	if (id && !app) return message("App not found", "It may have been removed.", 404);
 
 	const result = await act({ db: env.DB, app, apps, own, free, form, now, day: dayOf(now) });

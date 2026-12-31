@@ -10,7 +10,7 @@ const amountOf = (text) => {
 	return /^[1-9]\d{0,5}$/.test(digits) ? Number(digits) : 0;
 };
 const log = (db, now, text) => db.prepare("INSERT INTO changes (at, text) VALUES (?, ?)").bind(now, text);
-const here = (app) => `/apps/${app.id}`;
+const here = (app) => `/apps/${app.uid}`;
 const addKey = (db, id, made, now) => db.prepare("INSERT INTO app_keys (key_hash, app_id, tail, created_at) VALUES (?, ?, ?, ?)").bind(made.hash, id, made.tail, now);
 
 /** Contact, purpose and last day, from either form. */
@@ -35,10 +35,11 @@ export async function create({ db, apps, free, form, now, day }) {
 	if (!limit) return { show, error: "Choose an allowance." };
 	if (limit > free) return { show, error: `Only ${number(free)} a day are free to give.` };
 
-	const { id } = await db.prepare("INSERT INTO apps (name, contact, about, daily_limit, ends_on, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id").bind(name, contact, about, limit, ends, now).first();
+	const uid = crypto.randomUUID();
+	const { id } = await db.prepare("INSERT INTO apps (uid, name, contact, about, daily_limit, ends_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id").bind(uid, name, contact, about, limit, ends, now).first();
 	const made = await createKey();
 	await db.batch([addKey(db, id, made, now), log(db, now, `${name} was added with ${number(limit)} a day${ends ? ` until ${date(startOf(ends))}` : ""}.`)]);
-	return { show: `/apps/${id}`, fresh: made.key };
+	return { show: `/apps/${uid}`, fresh: made.key };
 }
 
 async function newKey({ db, app, now, day }) {
