@@ -44,6 +44,17 @@ def old_api_support(request: Request) -> RedirectResponse:
     return RedirectResponse(url=f"/api/buckme?{query}" if query else "/api/buckme", status_code=308)
 
 
+# There were two public hosts until January 2027.
+@router.get("/guides/choose-a-host")
+def old_host_guide(request: Request) -> RedirectResponse:
+    return _moved(request, "/guides/first-request")
+
+
+@router.get("/guides/choose-a-host.md")
+def old_host_guide_markdown(request: Request) -> RedirectResponse:
+    return _moved(request, "/guides/first-request.md")
+
+
 @router.get("/web")
 def old_playground(request: Request) -> RedirectResponse:
     return _moved(request, "/docs")

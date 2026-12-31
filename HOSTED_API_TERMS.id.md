@@ -1,7 +1,6 @@
 # Ketentuan Layanan API yang Di-hosting
 
-Ini adalah ketentuan layanan untuk memanggil API yang di-hosting di `arena.rone.dev` dan
-host keduanya, `arena.fastapicloud.dev`, yang menjalankan kode yang sama. Ketentuan ini
+Ini adalah ketentuan layanan untuk memanggil API yang di-hosting di `arena.rone.dev`. Ketentuan ini
 terpisah dari lisensi kode sumber di [LICENSE](LICENSE), yang mengatur kodenya, bukan
 layanannya.
 
@@ -40,8 +39,8 @@ Ini endpoint publik yang gratis. Tidak ada komitmen waktu aktif.
 - Endpoint bisa dibatasi lajunya, dipindahkan, atau ditarik.
 - Layanan ini mengenal dua keadaan terbatas dengan arti berbeda. **Pemeliharaan** berarti
   pekerjaannya ada di sini dan tidak ada tempat lain untuk dituju. **Lalu lintas tinggi**
-  berarti host ini sedang mengurangi beban dan menyebut host cadangan di isi respons. Jika
-  Anda mencoba ulang setelah 503, baca `alternative_endpoint`, jangan menebak host.
+  berarti layanan sedang mengurangi beban untuk sementara. Jika Anda mencoba ulang setelah
+  503, tunggu selama yang disebut header `Retry-After`.
 - Tangani 503 dengan benar dan simpan cache sebisanya. Jika produk Anda tidak bisa menerima
   endpoint ini tidak tersedia, bicarakan dengan kami sebelum bergantung padanya.
 
@@ -51,9 +50,19 @@ Ini endpoint publik yang gratis. Tidak ada komitmen waktu aktif.
 API-nya (`/api/...`). Halaman web tidak dihitung. Permintaan di atas batas dijawab dengan
 HTTP 429 sebelum sampai ke API, dan alamat itu diblokir selama 10 detik: tunggu, lalu kirim
 permintaan satu per satu. Batas
-ini bisa berubah; bagian ini akan menyebutkannya. Pakai kecepatan yang sama di
-`arena.fastapicloud.dev`, dan jangan membagi permintaan ke beberapa alamat untuk menghindari
+ini bisa berubah; bagian ini akan menyebutkannya. Jangan membagi permintaan ke beberapa alamat untuk menghindari
 batas ini.
+
+**Setiap aplikasi juga punya batas harian** di `arena.rone.dev`. Aplikasi dengan kunci API
+sendiri boleh mengirim 1.000 permintaan per hari, dan lebih banyak kalau sudah kami sepakati
+dengan Anda. Aplikasi tanpa kunci berbagi 10.000 permintaan per hari untuk semuanya. Hitungan
+dimulai lagi pukul 00.00 UTC; di atas batas itu, API menjawab 429 dengan kode
+`DAILY_LIMIT_REACHED`.
+
+**Kunci API gratis.** Tulis ke <hello@rone.dev> dengan nama aplikasi Anda, kegunaannya, dan
+perkiraan jumlah permintaan per hari. Kirim kunci di header `X-API-Key`, pakai satu kunci untuk
+satu aplikasi, dan jangan menaruhnya di kode publik. Kunci yang melanggar ketentuan ini bisa
+kami matikan.
 
 **Ini batas sementara yang lebih rendah.** Batas normalnya 50. Kami menurunkannya pada
 31 Desember 2026, setelah server gim memblokir kami pada 30 Desember. Batas ini kembali ke 50
@@ -64,8 +73,8 @@ menyebutkan angka yang berlaku.
 HTTP 429 dengan kode `UPSTREAM_RATE_LIMITED` di isi JSON berbeda: layanan gim itu sendiri
 yang sedang membatasi, dan jawabannya adalah menunggu beberapa menit.
 
-Jawaban boleh disimpan dalam cache: sebagian besar data publik membawa `Cache-Control:
-public, max-age=300`. Cache di sisi Anda adalah cara paling mudah untuk tetap di bawah
+Jawaban boleh disimpan dalam cache: sebagian besar data publik membawa header
+`Cache-Control` dengan `max-age=300`. Cache di sisi Anda adalah cara paling mudah untuk tetap di bawah
 batas.
 
 ## Penghentian endpoint
@@ -232,8 +241,9 @@ tetap berjalan untuk semua orang (lihat "Batas permintaan").
 
 **Baru mulai 1 Februari 2027.** Sampai tanggal itu, ketentuan sebelumnya tetap berlaku.
 
-- `arena.fastapicloud.dev` memakai batas kecepatan yang sama dengan `arena.rone.dev`, dan batas
-  itu tidak boleh dihindari dengan memakai beberapa alamat.
+- Setiap aplikasi mengirim kunci API-nya sendiri (lihat "Batas permintaan"). Permintaan tanpa kunci
+  ditolak.
+- Batas itu tidak boleh dihindari dengan memakai beberapa alamat.
 - Tidak boleh ada proxy atau mirror publik dari API ini.
 - Aturan data pemain untuk aplikasi tempat pemain masuk.
 - Halaman atau aplikasi publik milik perusahaan atau toko perlu izin, meskipun tidak menjual apa

@@ -6,7 +6,7 @@
 
 A free, unofficial REST API for **Mobile Legends: Bang Bang** game data: heroes, win rates, builds, counters,
 academy guides, player records, and pro league results and rosters (MPL Indonesia, Philippines, Malaysia and
-Cambodia). JSON answers, no API key, and a web page with a request form for every endpoint.
+Cambodia). JSON answers, a free API key per app, and a web page with a request form for every endpoint.
 
 > Unofficial and community-maintained. Not affiliated with or endorsed by Moonton; the game is named only to
 > describe the data.
@@ -15,7 +15,7 @@ Cambodia). JSON answers, no API key, and a web page with a request form for ever
 
 | | |
 | --- | --- |
-| Base URL | `https://arena.fastapicloud.dev/api` (primary) or `https://arena.rone.dev/api` (mirror, same code and data) |
+| Base URL | `https://arena.rone.dev/api` |
 | Docs | [arena.rone.dev/docs](https://arena.rone.dev/docs): every endpoint with a form, answer and code snippets |
 | OpenAPI | [Swagger UI](https://arena.rone.dev/api/docs) · [ReDoc](https://arena.rone.dev/api/redoc) · [openapi.json](https://arena.rone.dev/api/openapi.json) |
 | Guides | [arena.rone.dev/guides](https://arena.rone.dev/guides) |
@@ -24,7 +24,7 @@ Cambodia). JSON answers, no API key, and a web page with a request form for ever
 | Releases | [What's new](https://arena.rone.dev/whats-new) |
 
 ```bash
-curl https://arena.fastapicloud.dev/api/heroes/miya
+curl https://arena.rone.dev/api/heroes/miya
 ```
 
 - Heroes are addressed by ID or name (`1` or `miya`).
@@ -81,15 +81,17 @@ uv run fastapi run
 
 #### Deploy
 
-Pushing to `main` deploys both hosts: Cloudflare Workers (`arena.rone.dev`) through Workers Builds,
-which runs `uv run pywrangler deploy` (other branches get preview versions), and FastAPI Cloud
-(`arena.fastapicloud.dev`), which is connected to the GitHub repository.
+The API has two parts (being rebuilt: [docs/rebuild-plan.md](docs/rebuild-plan.md)):
+
+- **The reader** (`src/app/reader.py`, a private Python Worker) reads the league pages. It has no public address.
+- **The public Worker** in [`edge/`](edge) (`arena.rone.dev`) checks API keys, sends stored answers, and serves the website, which
+  `scripts/build_site.py` draws into files first.
 
 ```bash
-# run the Worker locally (Linux/macOS; needs Node.js)
-uv run pywrangler dev
-# deploy to FastAPI Cloud by hand (pushes to main already do this)
-fastapi deploy
+cd edge && npm install
+npm test
+npx wrangler d1 migrations apply rone-arena --local && npm run dev   # try it locally
+npm run deploy
 ```
 
 ### Test
@@ -100,8 +102,7 @@ pytest
 
 ### Environment Variables
 
-- `SECRET_KEY` (required)
-- `RONE_DEV_ACCESS_KEY` and `RONE_DEV_ACCESS_KEY_V2` (optional: without them the hero, academy and user endpoints answer 503 `NOT_CONFIGURED`)
+- `ADDRESS_KEY` (required: it opens the encrypted addresses in `core/security.py`; with another value the app starts, but the data endpoints answer 503 `NOT_CONFIGURED`)
 
 See `.env.example` for full configuration.
 

@@ -1645,13 +1645,12 @@ wheels = [
 
 [[package]]
 name = "rone-arena-api"
-version = "1.16.6"
+version = "2.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
     { name = "fastapi" },
     { name = "fastapi", extra = ["standard"], marker = "sys_platform != 'emscripten'" },
-    { name = "fastapi-cloud-cli", marker = "sys_platform != 'emscripten'" },
     { name = "httpx" },
     { name = "jinja2" },
 ]
@@ -1669,7 +1668,6 @@ requires-dist = [
     { name = "cryptography", specifier = ">=45" },
     { name = "fastapi", specifier = ">=0.162.0" },
     { name = "fastapi", extras = ["standard"], marker = "sys_platform != 'emscripten'", specifier = ">=0.162.0" },
-    { name = "fastapi-cloud-cli", marker = "sys_platform != 'emscripten'", specifier = ">=0.26.0" },
     { name = "httpx", specifier = "==0.28.1" },
     { name = "jinja2", specifier = ">=3.1.4" },
 ]

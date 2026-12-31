@@ -13,7 +13,6 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import escape
 
 from app.core.config import (
-    ALTERNATIVE_ENDPOINT_URL,
     ANALYTICS_HOST,
     API_STATUS_MESSAGES,
     DEBUG,
@@ -30,7 +29,6 @@ from app.core.config import (
     PROJECT_VERSION,
     BASE_URL,
     API_URL,
-    PUBLIC_API_HOSTS,
     TWITTER_HANDLE,
 )
 from app.core.enums import LanguageEnum, LeagueEnum
@@ -199,16 +197,12 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "is_maintenance": IS_MAINTENANCE,
         "is_high_traffic": IS_HIGH_TRAFFIC,
         "date_available": DATE_AVAILABLE,
-        "alternative_endpoint": ALTERNATIVE_ENDPOINT_URL,
         "maintenance_message": API_STATUS_MESSAGES[SERVICE_STATUS_KEY]["message"],
         "seo_description": "Interactive web interface for the Rone Arena API with endpoint forms, readable response tables, and cURL output.",
         "seo_keywords": "rone arena api, mobile legends data api, web ui, fastapi, openapi, response table",
         "base_url": BASE_URL,
         "is_debug": DEBUG,
         "api_url": API_URL.rstrip("/"),
-        "public_api_hosts": PUBLIC_API_HOSTS,
-        # Hosts the site's scripts may call (api.js); none under DEBUG, so local runs stay local.
-        "api_hosts": [] if DEBUG else PUBLIC_API_HOSTS,
         "is_analytics_host": bool(ANALYTICS_HOST) and (request.url.hostname or "").lower() == ANALYTICS_HOST.lower(),
         "site_name": SITE_NAME,
         "canonical_url": absolute_url(request.url.path),
@@ -257,7 +251,7 @@ def _normalize_path(value: str) -> str:
 @router.get(path="/favicon.ico", include_in_schema=False)
 def favicon() -> FileResponse:
     """Browsers ask for /favicon.ico on their own. Cloudflare serves it from Static Assets;
-    this route covers the hosts that run the app alone (FastAPI Cloud, local)."""
+    this route covers the hosts that run the app alone (a local run)."""
     if PUBLIC_DIR is None:
         raise HTTPException(status_code=404)
     return FileResponse(PUBLIC_DIR / "favicon.ico", media_type="image/x-icon", headers={"Cache-Control": "public, max-age=604800"})

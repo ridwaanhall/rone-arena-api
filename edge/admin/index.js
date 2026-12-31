@@ -1,0 +1,79 @@
+/**
+ * The admin: apps, keys and allowances. Its own Worker with its own address, so nothing public can reach its code.
+ *
+ * Two locks: Cloudflare Access in front asks for a code sent by email, and this checks the address again against the
+ * secret ADMIN_EMAILS. Pages are plain HTML and forms; a change is a POST that answers with a redirect.
+ */
+import { dayOf } from "../src/apps.js";
+import * as actions from "./actions.js";
+import { html, page } from "./html.js";
+import * as pages from "./pages.js";
+import * as read from "./read.js";
+
+async function mayEnter(env, ctx) {
+	const identity = ctx.access ? await ctx.access.getIdentity() : null;
+	const email = identity?.email?.trim().toLowerCase();
+	const allowed = (env.ADMIN_EMAILS ?? "").toLowerCase().split(",").map((item) => item.trim()).filter(Boolean);
+	return Boolean(email) && allowed.includes(email);
+}
+
+function send(body, status = 200) {
+	const nonce = crypto.randomUUID();
+	return new Response(String(body).replaceAll("NONCE", nonce), {
+		status,
+		headers: {
+			"content-type": "text/html; charset=utf-8",
+			"cache-control": "private, no-store",
+			"content-security-policy": `default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'nonce-${nonce}'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+			"referrer-policy": "same-origin",
+			"x-content-type-options": "nosniff",
+			"x-robots-tag": "noindex, nofollow",
+		},
+	});
+}
+
+const go = (path) => new Response(null, { status: 303, headers: { location: path, "cache-control": "no-store" } });
+const message = (title, text, status) => send(page({ title, body: html`<div class="alone"><h1>${title}</h1><p>${text}</p><p><a href="/">Go to Today</a></p></div>` }), status);
+
+/** What a visitor sees at `path`, with `extra` such as an error or a question that must be answered first. */
+async function show(env, path, now, extra = {}) {
+	const state = await read.everything(env.DB, now);
+	const view = { ...state, now, day: dayOf(now), ...extra };
+	if (path === "/") return page({ title: "Today", tab: "/", now, body: pages.today({ ...view, ...(await read.today(env.DB, view.day)) }) });
+	if (path === "/apps") return page({ title: "Apps", tab: "/apps", now, body: pages.apps(view) });
+	if (path === "/apps/new") return page({ title: "Add an app", tab: "/apps", now, body: pages.newApp(view) });
+	if (path === "/data") return page({ title: "Stored data", tab: "/data", now, body: pages.data({ ...view, sources: await read.sources(env.DB) }) });
+	if (path === "/changes") return page({ title: "Changes", tab: "/changes", now, body: pages.changes({ ...view, changes: await read.changes(env.DB) }) });
+	if (path === "/switches") return page({ title: "Switches", tab: "/switches", now, body: pages.switches({ ...view, on: await read.switches(env.DB) }) });
+	const id = Number(/^\/apps\/(\d+)$/.exec(path)?.[1]);
+	const app = view.apps.find((item) => item.id === id);
+	return app && page({ title: app.name, tab: "/apps", now, body: pages.app({ ...view, app, ...(await read.one(env.DB, app, now)) }) });
+}
+
+export async function handle(request, env, ctx, now = Date.now()) {
+	if (!(await mayEnter(env, ctx))) return message("You cannot open this page", "Sign in with an allowed email address.", 403);
+	const url = new URL(request.url);
+	const path = url.pathname.replace(/(.)\/+$/, "$1");
+
+	if (request.method === "GET" || request.method === "HEAD") {
+		const body = await show(env, path, now, { done: url.searchParams.get("done") });
+		return body ? send(body) : message("Page not found", "There is nothing at this address.", 404);
+	}
+	if (request.method !== "POST") return message("Not possible", "This page only opens or saves.", 405);
+	// A form on another site must not be able to change anything here.
+	if (request.headers.get("origin") !== url.origin) return message("Not saved", "The form did not come from this admin.", 403);
+
+	const [, id, action] = /^\/apps(?:\/(\d+)\/([a-z-]+))?$/.exec(path) ?? [];
+	const act = path === "/apps" ? actions.create : path === "/switches" ? actions.flip : Object.hasOwn(actions.onApp, action ?? "") && actions.onApp[action];
+	if (!act) return message("Page not found", "There is nothing at this address.", 404);
+	const form = Object.fromEntries(await request.formData());
+	const { apps, own, free } = await read.everything(env.DB, now);
+	const app = id && apps.find((item) => item.id === Number(id));
+	if (id && !app) return message("App not found", "It may have been removed.", 404);
+
+	const result = await act({ db: env.DB, app, apps, own, free, form, now, day: dayOf(now) });
+	if (result.go) return go(result.go);
+	return send(await show(env, result.show, now, { form, ...result }), result.error ? 422 : 200);
+}
+
+export default { fetch: (request, env, ctx) => handle(request, env, ctx) };

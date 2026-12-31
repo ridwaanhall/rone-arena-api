@@ -432,14 +432,6 @@
 
 	// --------------------------------------------------------- service status
 
-	// The footer says what /api says; if the scripts had to switch hosts, it says that.
-	window.addEventListener("arena:api-fallback", () => {
-		document.querySelectorAll("[data-service-status]").forEach((node) => {
-			node.dataset.state = "limited";
-			node.textContent = "Answering from the other host";
-		});
-	});
-
 	// ---------------------------------------------------------------- session
 
 	function clearStoredSession() {
@@ -544,7 +536,7 @@
 	}
 
 	async function apiFetch(url, init) {
-		// Retries on the backup host when this one fails; plain fetch if api.js did not load.
+		// Plain fetch if api.js did not load.
 		if (!window.ArenaApi) return fetch(url, init);
 		return (await window.ArenaApi.request(url, init)).response;
 	}
@@ -901,38 +893,6 @@
 			else hideTip();
 		}, { passive: true });
 		window.addEventListener("resize", hideTip);
-	}
-
-	// ------------------------------------------------------------ base URL switch
-
-	// Every switch on the page, the URLs it shows and its copy buttons follow one choice. api.js
-	// sends the calls there; under DEBUG (no hosts in api.js) the switch only changes the text.
-	const hostRadios = [...document.querySelectorAll("[data-api-host-switch] input[type=radio]")];
-
-	function showHost(key) {
-		const radio = hostRadios.find((input) => input.dataset.hostKey === key) || hostRadios[0];
-		if (!radio) return;
-		hostRadios.forEach((input) => {
-			input.checked = input.dataset.hostKey === radio.dataset.hostKey;
-		});
-		document.querySelectorAll("[data-base-url-text]").forEach((node) => {
-			node.textContent = radio.value;
-		});
-		document.querySelectorAll("[data-base-url-copy]").forEach((button) => {
-			button.setAttribute("data-copy-command", radio.value);
-		});
-	}
-
-	if (hostRadios.length) {
-		showHost(window.ArenaApi?.hostKey || storage.get("arena_api_host"));
-		hostRadios.forEach((input) => {
-			input.addEventListener("change", () => {
-				if (!input.checked) return;
-				if (window.ArenaApi?.hosts.length) window.ArenaApi.setHost(input.dataset.hostKey);
-				else storage.set("arena_api_host", input.dataset.hostKey);
-				showHost(input.dataset.hostKey);
-			});
-		});
 	}
 
 	renderNavbarState();

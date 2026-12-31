@@ -5,7 +5,7 @@ from xml.etree import ElementTree
 
 from fastapi.testclient import TestClient
 
-from app.core.config import BASE_URL, PROJECT_VERSION
+from app.core.config import API_URL, BASE_URL, PROJECT_VERSION
 from app.main import app
 from app.web.openapi_catalog import WEB_GROUPS, get_group_operations
 from app.web.patch_notes import PATCH_NOTES
@@ -117,10 +117,8 @@ def test_page_cache_keeps_the_markdown_content_type(monkeypatch) -> None:
     assert cached.headers["link"] == '<x>; rel="canonical"'
 
 
-def test_llms_txt_names_both_hosts_with_the_primary_first() -> None:
-    text = client.get("/llms.txt").text
-    assert "Base URL: `https://arena.fastapicloud.dev/api` (primary, the default)" in text
-    assert "also served at `https://arena.rone.dev/api` (mirror)" in text
+def test_llms_txt_names_the_base_url() -> None:
+    assert f"Base URL: `{API_URL.rstrip('/')}`" in client.get("/llms.txt").text
 
 
 def test_llms_txt_lists_every_endpoint_and_guide() -> None:

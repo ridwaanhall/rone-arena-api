@@ -13,7 +13,7 @@ This skill is the routine for proving a change against them.
 ## 1. Start the app
 
 ```bash
-SECRET_KEY=dev DEBUG=false uv run uvicorn app.main:app --app-dir src --port 8000
+ADDRESS_KEY=dev DEBUG=false uv run uvicorn app.main:app --app-dir src --port 8000
 ```
 
 Run it in the background and wait until `curl -s -o /dev/null http://127.0.0.1:8000/favicon.ico` answers.

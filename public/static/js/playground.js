@@ -41,7 +41,7 @@
 	// Retries on the backup host when this one fails (see api.js); plain fetch if it did not load.
 	async function request(url, init) {
 		if (window.ArenaApi) return window.ArenaApi.request(url, init);
-		return { response: await fetch(url, init), host: "", fellBack: false };
+		return { response: await fetch(url, init) };
 	}
 
 	async function hydrateUserInfoIfMissing() {
@@ -548,7 +548,7 @@
 
 		try {
 			const snippets = buildLanguageSnippets(method, url.toString(), headers, requestBody);
-			const { response, host, fellBack } = await request(url.toString(), {
+			const { response } = await request(url.toString(), {
 				method,
 				headers,
 				body: method === "GET" ? undefined : requestBody,
@@ -573,7 +573,7 @@
 
 			setResponse(
 				form,
-				`HTTP ${response.status}, ${elapsed} ms${fellBack ? `, answered by the backup host ${host}` : ""}`,
+				`HTTP ${response.status}, ${elapsed} ms`,
 				parsed ? JSON.stringify(parsed, null, 2) : rawText || "(empty response)",
 				snippets,
 				parsed

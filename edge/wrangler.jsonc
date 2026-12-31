@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rone-arena-edge",
+  "account_id": "340d242720cb1c4dd22d5d43d67685db",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // The website, drawn into site/ before each deploy. Its files are sent without running the Worker, so they do not count toward the
+  // daily requests. Only the home page (maintenance) and /api/ run it.
+  "build": { "command": "uv run --project .. python ../scripts/build_site.py" },
+  "assets": { "directory": "./site", "binding": "SITE", "run_worker_first": ["/", "/api", "/api/*"] },
+  "vars": { "PUBLIC_URL": "https://arena.rone.dev" },
+  // Reads the league pages for the collector and works out the calculators (src/app/reader.py). It has no public address.
+  "services": [{ "binding": "READER", "service": "rone-arena-reader" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "rone-arena", "database_id": "75f531fa-fd18-40d4-ac8b-e87e829b0246", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "ANSWERS", "bucket_name": "rone-arena-answers" }],
+  "triggers": { "crons": ["* * * * *"] },
+  // One public address: the firewall and the rate limit stand in front of arena.rone.dev only.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "arena.rone.dev", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

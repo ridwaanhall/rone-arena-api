@@ -59,5 +59,5 @@
 			});
 			body.replaceChildren(...rows);
 		})
-		.catch(() => showMessage("Could not reach the API just now. The request below still works in the docs."));
+		.catch(() => showMessage("Hero data is not available right now. League data works: see Esports."));
 })();

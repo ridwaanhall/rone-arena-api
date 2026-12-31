@@ -1021,7 +1021,6 @@ details.example .code { margin-top: 8px; max-height: 320px; }
 .facts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 22px; font-size: 0.875rem; color: var(--ink-2); }
 .facts li { list-style: none; }
 .facts li::before { content: "+"; margin-right: 6px; font-family: var(--font-mono); color: var(--ink-3); }
-.base-url-help { margin-top: 10px; }
 .base-url--flush { margin-top: 0; padding-top: 0; border-top: 0; }
 .samples { min-width: 0; }
 .samples .tabs { border-bottom: 1px solid var(--rule); margin-bottom: 12px; }

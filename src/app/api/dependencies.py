@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from typing import Annotated, cast
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.core import config
 from app.core.config import (
-    ALTERNATIVE_ENDPOINT_URL,
     API_STATUS_MESSAGES,
     IS_AVAILABLE,
     SERVICE_STATUS_KEY,
@@ -24,11 +24,6 @@ def service_unavailable_error() -> AppError:
     details: dict[str, object] = {
         "available_endpoints": status_info["available_endpoints"],
     }
-    # Only high traffic has somewhere else to send callers; during maintenance
-    # the alternative host is down for the same reason. Keyed off the effective
-    # status so that maintenance still wins when both flags are set.
-    if SERVICE_STATUS_KEY == "limited":
-        details["alternative_endpoint"] = ALTERNATIVE_ENDPOINT_URL
 
     return AppError(
         status_code=503,
@@ -41,6 +36,21 @@ def service_unavailable_error() -> AppError:
 def require_api_available() -> None:
     if not IS_AVAILABLE:
         raise service_unavailable_error()
+
+
+def require_game_server(request: Request) -> None:
+    """Stop a player endpoint before it calls the game's server, unless ``USE_GAME_SERVER`` or the admin's switch is on.
+
+    The public Worker reads the switch and says so in a header, which counts only on the private reader.
+    """
+    switched_on = config.IS_READER and request.headers.get("x-rone-game-server") == "on"
+    if not config.USE_GAME_SERVER and not switched_on:
+        raise AppError(
+            status_code=503,
+            code="USER_ENDPOINT_NOT_AVAILABLE",
+            message="Player endpoints are not available right now.",
+            details="Sign-in, profile, matches and friends are turned off. Other endpoints are not affected.",
+        )
 
 
 def require_user_jwt(

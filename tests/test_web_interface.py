@@ -10,7 +10,7 @@ from urllib.parse import quote
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.config import PROJECT_VERSION
+from app.core.config import API_URL, PROJECT_VERSION
 from app.main import app
 from app.web.openapi_catalog import get_group_operations
 
@@ -535,40 +535,11 @@ def test_inner_pages_have_breadcrumbs_and_home_describes_the_api() -> None:
     assert any(item["@type"] == "BreadcrumbList" for item in graph("/whats-new"))
 
 
-def test_pages_load_the_api_client_with_both_hosts(monkeypatch) -> None:
-    import html
-    import json
-    import re
-
-    from app.web.routers import root
-
-    monkeypatch.setattr(root, "DEBUG", False)
+def test_pages_load_the_api_client_first_and_send_calls_to_the_one_address() -> None:
     text = client.get("/showcase").text
 
-    hosts = json.loads(html.unescape(re.search(r"data-api-hosts='([^']*)'", text).group(1)))
-    assert hosts == [
-        ["primary", "Primary", "https://arena.fastapicloud.dev/api"],
-        ["mirror", "Mirror", "https://arena.rone.dev/api"],
-    ]
-    # The client loads before any script that makes API calls.
+    assert f'data-api-base="{API_URL.rstrip("/")}"' in text
     assert text.index("/static/js/api.js") < text.index("/static/js/arena.js")
-
-
-def test_api_client_stays_local_in_debug(monkeypatch) -> None:
-    from app.web.routers import root
-
-    monkeypatch.setattr(root, "DEBUG", True)
-    assert "data-api-hosts='[]'" in client.get("/showcase").text
-
-
-def test_playground_offers_the_host_switch(monkeypatch) -> None:
-    from app.web.routers import root
-
-    monkeypatch.setattr(root, "DEBUG", False)
-    page = client.get("/docs/heroes").text
-
-    assert '<code id="api-base-active" data-base-url-text>https://arena.fastapicloud.dev/api</code>' in page
-    assert 'id="bench-api-host-primary" value="https://arena.fastapicloud.dev/api" data-host-key="primary" checked' in page
 
 
 def test_favicon_and_app_icons_are_served() -> None:
@@ -584,13 +555,12 @@ def test_favicon_and_app_icons_are_served() -> None:
     assert client.get("/images/icons/apple-touch-icon.png").status_code == 200
 
 
-def test_home_base_url_switch_defaults_to_the_primary() -> None:
+def test_home_shows_the_one_base_url() -> None:
+    base = API_URL.rstrip("/")
     home = client.get("/").text
 
-    assert 'id="api-host-primary" value="https://arena.fastapicloud.dev/api" data-host-key="primary" checked' in home
-    assert 'id="api-host-mirror" value="https://arena.rone.dev/api" data-host-key="mirror" />' in home
-    assert '<code data-base-url-text>https://arena.fastapicloud.dev/api</code>' in home
-    assert 'data-copy-command="https://arena.fastapicloud.dev/api" data-base-url-copy' in home
+    assert f"<code>{base}</code>" in home and f'data-copy-command="{base}"' in home
+    assert f'<code id="api-base-active">{base}</code>' in client.get("/docs/heroes").text
 
 
 def test_share_images_are_never_proxied() -> None:
@@ -637,7 +607,7 @@ def test_markdown_preference_parsing() -> None:
 def test_public_pages_never_name_the_hosting_providers() -> None:
     import re
 
-    paths = ["/", "/docs/heroes", "/whats-new", "/guides/choose-a-host", "/llms.txt", "/llms-full.txt", "/index.md", "/static/js/api.js"]
+    paths = ["/", "/docs/heroes", "/whats-new", "/guides/first-request", "/llms.txt", "/llms-full.txt", "/index.md", "/static/js/api.js"]
     for path in paths:
         # Host names in URLs are unavoidable; provider names as words are not.
         text = re.sub(r"https?://\S+", "", client.get(path).text)
@@ -1056,7 +1026,6 @@ def test_rate_limit_and_commercial_terms_agree_everywhere() -> None:
     assert client.get("/api").json()["links"]["terms"].endswith("HOSTED_API_TERMS.md")
     assert client.get("/api/openapi.json").json()["info"]["termsOfService"].endswith("HOSTED_API_TERMS.md")
     assert f"{n} requests every {s} seconds per IP" in client.get("/llms.txt").text
-    assert f"more than {n} requests in {s} seconds" in client.get("/guides/choose-a-host").text
 
 
 def test_permission_register_is_public_but_never_private() -> None:

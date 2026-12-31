@@ -72,7 +72,7 @@ DEBUG: bool = env_bool("DEBUG", default=False)
 # Release version, shown in the OpenAPI schema, /api metadata, and the web UI.
 # Hardcoded on purpose: a release is a code change, so the version lives with
 # the code instead of drifting per deployment. Keep pyproject.toml in sync.
-PROJECT_VERSION: str = "1.16.6"
+PROJECT_VERSION: str = "2.0.0"
 
 # Two independent reasons the service may be restricted.
 #   IS_MAINTENANCE  - the service is being worked on; no alternative host to
@@ -91,14 +91,15 @@ SERVICE_STATUS_KEY: str = (
     "maintenance" if IS_MAINTENANCE else "limited" if IS_HIGH_TRAFFIC else "available"
 )
 
-DATE_AVAILABLE: str = env_str("DATE_AVAILABLE", default="Sep 15, 2026")
-# The FastAPI Cloud deployment of this same app, the site's default base URL. Named in 503 bodies
-# as the alternative host; the website's scripts reach it through `PUBLIC_API_HOSTS` below.
-ALTERNATIVE_ENDPOINT_URL: str = env_str(
-    "ALTERNATIVE_ENDPOINT_URL",
-    default="https://arena.fastapicloud.dev",
-)
+# May a request call the game's server for a player's own account? Off by default: the player endpoints
+# (/api/user) then stay in place and answer 503 USER_ENDPOINT_NOT_AVAILABLE without calling anything.
+USE_GAME_SERVER: bool = env_bool("USE_GAME_SERVER", default=False)
 
+# True on the Worker `rone-arena-reader` only (wrangler.jsonc). It has no public address, so what its caller says about the
+# admin's switches can be trusted; anywhere else a visitor could send the same header.
+IS_READER: bool = env_bool("IS_READER", default=False)
+
+DATE_AVAILABLE: str = env_str("DATE_AVAILABLE", default="Sep 15, 2026")
 # Cloudflare's rate limiting rule on arena.rone.dev (set in the dashboard, not in code): this many requests
 # per window per IP on /api/ paths, answered with a plain 429 above it. Named by the guide, llms.txt and
 # HOSTED_API_TERMS.md; change them together when the rule changes.
@@ -149,9 +150,8 @@ API_STATUS_MESSAGES: dict[str, dict[str, str | list[str]]] = {
     },
     "limited": {
         "status": "limited",
-        "message": "Service is temporarily unavailable due to high traffic. Please use the alternative endpoint.",
+        "message": "Service is temporarily unavailable due to high traffic. Try again in a few minutes.",
         "available_endpoints": ["/"],
-        "alternative_endpoint": ALTERNATIVE_ENDPOINT_URL,
     },
     "available": {
         "status": "available",
@@ -194,14 +194,6 @@ DOCS_BASE_URL: str = env_str("DOCS_BASE_URL", default=f"{BASE_URL}docs")
 LOCAL_BASE_URL: str = "http://127.0.0.1:8000"
 API_URL: str = f"{LOCAL_BASE_URL if DEBUG else BASE_URL.rstrip('/')}/api/"
 
-# The two public deployments of this same app, offered as the base URL switch (the first is
-# selected by default): (key, label, API base). Labels and keys are shown to visitors, so they
-# name a role, never the hosting provider.
-PUBLIC_API_HOSTS: tuple[tuple[str, str, str], ...] = (
-    ("primary", "Primary", f"{ALTERNATIVE_ENDPOINT_URL.rstrip('/')}/api"),
-    ("mirror", "Mirror", f"{BASE_URL.rstrip('/')}/api"),
-)
-
 # Analytics only fires on the canonical host, so preview deployments never
 # pollute the stats. Empty in DEBUG so local runs never emit analytics hits.
 ANALYTICS_HOST: str = env_str(
@@ -225,21 +217,5 @@ USE_WSRV: bool = env_bool("USE_WSRV", default=True)
 # =========================
 # Security & Access Keys
 # =========================
-SECRET_KEY: str = env_str("SECRET_KEY")
-# Upstream addresses for the hero, academy and user data. Optional so a deployment without
-# them (a pull request preview) still starts; the endpoints that need one answer 503 NOT_CONFIGURED.
-RONE_DEV_ACCESS_KEY: str = env_str("RONE_DEV_ACCESS_KEY", default="")
-RONE_DEV_ACCESS_KEY_V2: str = env_str("RONE_DEV_ACCESS_KEY_V2", default="")
-
-
-def require_access_key(value: str, name: str) -> str:
-    """``value`` if the access key is configured, otherwise a 503 that says which one is missing."""
-    if not value:
-        from app.core.exceptions import AppError
-
-        raise AppError(
-            status_code=503,
-            code="NOT_CONFIGURED",
-            message=f"This deployment has no {name} set, so this endpoint is not available here.",
-        )
-    return value
+# Opens the addresses and numbers stored encrypted in `core/security.py`. Replace it with `scripts/new_address_key.py`.
+ADDRESS_KEY: str = env_str("ADDRESS_KEY")

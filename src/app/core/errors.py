@@ -3,7 +3,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.config import LIVECHAT_LINK, CONTACT_FORM_LINK
@@ -70,3 +71,20 @@ async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
     payload = safe_error_payload("An internal server error occurred.", 500)
     payload["details"] = {"type": type(exc).__name__}
     return JSONResponse(status_code=500, content=payload)
+
+
+async def http_exception_handler(_: Request, exc: HTTPException) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content=safe_error_payload(str(exc.detail), exc.status_code))
+
+
+async def validation_exception_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    payload = safe_error_payload("Validation failed.", 422, exc.errors())
+    payload["code"] = "VALIDATION_ERROR"
+    return JSONResponse(status_code=422, content=payload)
+
+
+def add_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(AppError, app_error_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(Exception, unhandled_error_handler)
+    app.add_exception_handler(HTTPException, http_exception_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]

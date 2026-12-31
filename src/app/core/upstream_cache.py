@@ -15,7 +15,7 @@ So `services/source.post_source` and the academy ratings go through `upstream_ca
 Behind the memory sits `core/answer_store.py` (R2, on the Worker only): the last resort when the game's server refuses
 and this copy has no answer of its own.
 
-State lives in the process: one FastAPI Cloud process shares it between all callers, each Worker copy has its own
+State lives in the process: a local run shares it between all callers, each Worker copy has its own
 (the Worker also keeps finished answers in Cloudflare's edge cache, `core/fallback.py`). Cached answers are shared
 objects: callers must treat them as read-only.
 """

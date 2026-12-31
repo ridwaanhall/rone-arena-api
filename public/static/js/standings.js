@@ -3,7 +3,7 @@
  *
  * All ranking maths happens on the server (POST /api/esports/{league}/standings/simulate and
  * /api/esports/standings/calculate); this script sends the edits, then draws the answer. Calls go
- * through ArenaApi so they retry on the backup host when the main one fails.
+ * through ArenaApi, which knows the address of the API.
  */
 (() => {
 	const root = document.getElementById("standings-tool");
@@ -139,7 +139,7 @@
 		try {
 			const init = { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify(body) };
 			const url = `${API_BASE}${path}`;
-			const result = window.ArenaApi ? await window.ArenaApi.request(url, init) : { response: await fetch(url, init), fellBack: false, host: "" };
+			const result = window.ArenaApi ? await window.ArenaApi.request(url, init) : { response: await fetch(url, init) };
 			const parsed = await result.response.json().catch(() => null);
 			if (ticket !== inflight) return;
 			if (!result.response.ok || !parsed?.standings) {
@@ -148,7 +148,7 @@
 			}
 			state.data = parsed;
 			render();
-			setStatus(result.fellBack ? `Answered by the backup host ${result.host}.` : "", result.fellBack ? "warn" : null);
+			setStatus("", null);
 		} catch (error) {
 			if (ticket !== inflight) return;
 			setStatus("The server could not be reached. Check your connection and try again.", "error");
