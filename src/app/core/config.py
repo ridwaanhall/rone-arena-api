@@ -122,7 +122,7 @@ DONATION_MIN: int = env_int("DONATION_MIN", default=5)
 DONATION_NOW: int = env_int("DONATION_NOW", default=0)
 DONATION_TARGET: int = DONATION_STAGES[-1][0]
 DONATION_PERIOD: str = env_str("DONATION_PERIOD", default="month")
-DONATION_SINCE: str = env_str("DONATION_SINCE", default="2026-12-01")
+DONATION_SINCE: str = env_str("DONATION_SINCE", default="2027-01-01")
 
 SUPPORT_DETAILS: dict[str, str] = {
     "support_message": (
