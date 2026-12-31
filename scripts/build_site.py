@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -90,11 +91,41 @@ def pin(text: str) -> str:
     return text
 
 
+class _Scripts(HTMLParser):
+    """Collects the text of the scripts written in a page. Read as HTML, since a pattern misses what a browser still runs."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.found: list[str] = []
+        self.inside = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        about = dict(attrs)
+        self.inside = tag == "script" and "src" not in about and "json" not in (about.get("type") or "")
+        if self.inside:
+            self.found.append("")
+
+    def handle_endtag(self, tag: str) -> None:
+        self.inside = False
+
+    def handle_data(self, data: str) -> None:
+        if self.inside:
+            self.found[-1] += data
+
+
+def inline_scripts(text: str) -> list[str]:
+    """The scripts that run from the page itself: not a file's, and not data for search engines."""
+    reader = _Scripts()
+    reader.feed(text)
+    reader.close()
+    return [script for script in reader.found if script]
+
+
 def policy(target: Path) -> str:
     """The security headers of every page: only our own scripts run, and no other site can show a page in a frame."""
 
     def csp(files: list[Path], scripts: str, styles: str = "", more: str = "") -> str:
-        inline = {script for file in files for script in re.findall(r"<script>(.*?)</script>", file.read_text(), re.S)}
+        inline = {script for file in files for script in inline_scripts(file.read_text())}
         hashes = sorted(f"'sha256-{base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()}'" for script in inline)
         return (
             f"  Content-Security-Policy: default-src 'none'; script-src 'self' {' '.join(hashes)} {scripts}; "

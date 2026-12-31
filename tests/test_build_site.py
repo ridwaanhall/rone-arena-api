@@ -95,7 +95,7 @@ def test_a_page_runs_only_our_own_scripts_and_no_site_can_frame_it(built) -> Non
     import base64
     import hashlib
 
-    _, target = built
+    module, target = built
     policies = _policies(target)
     assert set(policies) == {"/*", "/api/docs", "/api/redoc"}
     for policy in policies.values():
@@ -107,9 +107,16 @@ def test_a_page_runs_only_our_own_scripts_and_no_site_can_frame_it(built) -> Non
         name = f"/{page.relative_to(target).with_suffix('')}"
         policy = policies.get(name, policies["/*"])
         text = page.read_text()
-        for script in re.findall(r"<script>(.*?)</script>", text, re.S):
+        for script in module.inline_scripts(text):
             assert base64.b64encode(hashlib.sha256(script.encode()).digest()).decode() in policy, name
         assert not re.search(r"<[^>]+\son[a-z]+=", text), name
+
+
+def test_scripts_are_found_the_way_a_browser_finds_them(built) -> None:
+    module, _ = built
+    page = """<script>a < b && c()</script><SCRIPT type="module">two()</SCRIPT ><script>three()</script\t\n bar>
+    <script src="/x.js"></script><script type="application/ld+json">{"no": 1}</script><p>four()</p><script></script>"""
+    assert module.inline_scripts(page) == ["a < b && c()", "two()", "three()"]
 
 
 def test_scripts_from_other_sites_are_one_exact_file(built) -> None:
