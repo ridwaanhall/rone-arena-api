@@ -13,7 +13,6 @@ from app.core.config import (
 )
 from app.core.exceptions import AppError
 from app.core.http import UpstreamHeaderBuilder
-from app.core.origin_lock import from_worker
 
 
 user_bearer = HTTPBearer(auto_error=False)
@@ -42,9 +41,9 @@ def require_api_available() -> None:
 def require_game_server(request: Request) -> None:
     """Stop a player endpoint before it calls the game's server, unless ``USE_GAME_SERVER`` or the admin's switch is on.
 
-    The public Worker reads the switch and says so in a header, which counts only next to the Worker's own key.
+    The public Worker reads the switch and says so in a header, which counts only on the private reader.
     """
-    switched_on = request.headers.get("x-rone-game-server") == "on" and from_worker(request.scope)
+    switched_on = config.IS_READER and request.headers.get("x-rone-game-server") == "on"
     if not config.USE_GAME_SERVER and not switched_on:
         raise AppError(
             status_code=503,

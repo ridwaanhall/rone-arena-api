@@ -64,7 +64,7 @@ const fakeSite = () => ({
 });
 
 export function fakeEnv() {
-	return { SITE: fakeSite(), DB: fakeDb(), ANSWERS: fakeBucket(), ORIGIN: "https://origin.test", PUBLIC_URL: "https://arena.rone.dev", ORIGIN_KEY: "" };
+	return { SITE: fakeSite(), DB: fakeDb(), ANSWERS: fakeBucket(), PUBLIC_URL: "https://arena.rone.dev", READER: { fetch: (...args) => globalThis.fetch(...args) } };
 }
 
 export function fakeCtx() {

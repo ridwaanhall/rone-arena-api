@@ -61,4 +61,4 @@ def test_deployments_keep_the_setting_off() -> None:
     from pathlib import Path
 
     wrangler = (Path(__file__).resolve().parent.parent / "wrangler.jsonc").read_text(encoding="utf-8")
-    assert wrangler.count('"USE_GAME_SERVER": "false"') == 2
+    assert wrangler.count('"USE_GAME_SERVER": "false"') == 1

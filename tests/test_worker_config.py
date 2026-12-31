@@ -16,12 +16,13 @@ def _wrangler() -> dict:
     return json.loads((_ROOT / "wrangler.jsonc").read_text(encoding="utf-8"))
 
 
-def test_worker_entry_point_and_assets_exist() -> None:
+def test_the_reader_has_no_public_address() -> None:
     config = _wrangler()
     assert (_ROOT / config["main"]).is_file()
-    assets = _ROOT / config["assets"]["directory"]
-    assert (assets / "static" / "css" / "arena.css").is_file()
-    assert (assets / "images" / "guides").is_dir()
+    assert config["workers_dev"] is False and config["preview_urls"] is False
+    assert not {"route", "routes", "assets"} & set(config)
+    assert config["vars"]["IS_READER"] == "true"
+    assert f'"service": "{config["name"]}"' in (_ROOT / "edge" / "wrangler.jsonc").read_text(encoding="utf-8")
 
 
 def test_worker_requires_the_secrets_the_app_reads() -> None:
@@ -34,8 +35,8 @@ def test_worker_requires_the_secrets_the_app_reads() -> None:
 
 def test_worker_vars_keep_the_service_fully_available() -> None:
     variables = _wrangler()["vars"]
-    assert variables["IS_MAINTENANCE"] == "false"
-    assert variables["IS_HIGH_TRAFFIC"] == "false"
+    # The admin's switches decide on the public Worker (edge/); here either would stop the collector.
+    assert not {"IS_MAINTENANCE", "IS_HIGH_TRAFFIC"} & set(variables)
     assert variables["DEBUG"] == "false"
 
 
@@ -71,9 +72,3 @@ def test_worker_lockfile_offers_the_workers_build_of_httpx() -> None:
     httpx = _worker_lock()["httpx"]
     assert httpx["version"] == "0.28.1"
     assert any("/pyodide/" in wheel["url"] for wheel in httpx["wheels"])
-
-
-def test_the_worker_has_the_bucket_the_answer_store_reads() -> None:
-    from app.core.answer_store import BINDING
-
-    assert [bucket["binding"] for bucket in _wrangler()["r2_buckets"]] == [BINDING]

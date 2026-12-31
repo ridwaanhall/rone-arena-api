@@ -8,12 +8,9 @@
   // daily requests. Only the home page (maintenance) and /api/ run it.
   "build": { "command": "uv run --project .. python ../scripts/build_site.py" },
   "assets": { "directory": "./site", "binding": "SITE", "run_worker_first": ["/", "/api", "/api/*"] },
-  "vars": {
-    // The app that parses the league pages for the collector and works out the calculators.
-    "ORIGIN": "https://arena-1743b1e0.fastapicloud.dev",
-    "PUBLIC_URL": "https://arena.rone.dev"
-  },
-  // ORIGIN_KEY is an optional secret: the same value as on the app, once the app only answers this Worker.
+  "vars": { "PUBLIC_URL": "https://arena.rone.dev" },
+  // Reads the league pages for the collector and works out the calculators (src/app/reader.py). It has no public address.
+  "services": [{ "binding": "READER", "service": "rone-arena-reader" }],
   "d1_databases": [{ "binding": "DB", "database_name": "rone-arena", "database_id": "75f531fa-fd18-40d4-ac8b-e87e829b0246", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "ANSWERS", "bucket_name": "rone-arena-answers" }],
   "triggers": { "crons": ["* * * * *"] },

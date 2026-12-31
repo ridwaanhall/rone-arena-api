@@ -28,7 +28,7 @@ schedule -> collector -> store (R2) -> API -> visitors
 **Public Worker** (`edge/`, JavaScript, `arena.rone.dev`). Checks the caller's key, sends stored answers from R2, and runs
 the collector. It parses no pages, so it stays inside the free plan's 10 ms of CPU.
 
-**Collector** (inside that Worker, every minute). Picks at most 3 paths that are due and asks the app for them, one after
+**Collector** (inside that Worker, every minute). Picks at most 3 paths that are due and asks the reader for them, one after
 another. Schedules and standings are due every 10 minutes, statistics every 2 hours, teams every day, a finished match every 2 weeks.
 - When a source refuses, it leaves that source alone: 1 hour, then twice as long each time, up to a day.
 - It never changes address, uses a proxy or hides who is calling. If a source keeps refusing, that data stays old.
@@ -37,26 +37,29 @@ another. Schedules and standings are due every 10 minutes, statistics every 2 ho
 **Store** (R2). One object per answer, exactly the bytes visitors get, with the time it was fetched (`X-Rone-Fetched-At`).
 Data that was never collected answers 503 `DATA_NOT_COLLECTED`, never an empty list.
 
-**App** (this Python project, FastAPI Cloud). Reads and cleans the league pages for the collector, and draws the website and
-docs, which the Worker passes on.
+**Reader** (`rone-arena-reader`, Python, no public address). Reads and cleans the league pages for the collector, and works out the
+calculators. Only the public Worker can call it.
+
+**Website**. Every page is drawn once before a deploy (`scripts/build_site.py`) and sent as a file. Files are free and do not count in the 100,000 a day.
 
 **Keys** (D1). Each app sends its own key in `X-API-Key`. Only a hash of it is stored. An app has its own daily
 allowance and up to two keys, and can be paused without touching other apps.
 
 **Admin** (`edge/admin/`, its own Worker behind Cloudflare Access). Apps, keys, allowances, the day's use and the switches.
 
-One exception to the rule: the standings simulator is worked out by the app, which reads the league's schedule at most
+One exception to the rule: the standings simulator is worked out by the reader, which reads the league's schedule at most
 once every 5 minutes, however many people use it.
 
 ## What stays, changes and goes
 
 | Part | Plan |
 |---|---|
-| Esports parsers and the standings engine | Stay in the app. The collector calls them instead of a visitor |
+| Esports parsers and the standings engine | Stay, in the reader. The collector calls it instead of a visitor |
 | Esports answer shapes, tests and fixtures | Stay |
 | Hero, academy, news, media, lore and patch code | Queries stay. The live call moves to the collector |
 | Text clean-up, public fields, image proxy | Stay, applied before storing |
-| The Python Worker (`src/worker.py`, root `wrangler.jsonc`, `pylock.toml`), R2 fallback, redirect to the backup host | Go, in a clean-up after the switch |
+| The old Python Worker | Became the private reader, without pages |
+| FastAPI Cloud, the second address and the redirect to it | Gone (31 December) |
 | Permissions, terms, sponsors, support page | Stay |
 | Player data (`/api/user`) | The endpoints stay, turned off by `USE_GAME_SERVER=false`: they answer 503 `USER_ENDPOINT_NOT_AVAILABLE` and call nothing |
 
@@ -97,9 +100,11 @@ written a day in D1. So:
    support data. The old address got about 2.4 million calls a day, nearly all for `/api/heroes`. Change the rule when hero data is back.
    Calls from our own Workers (Arena Academy) are not stopped by it: they reach this Worker and get its 503.
 5. Done on 31 December, 15:59 UTC: `arena.rone.dev` points to `rone-arena-edge`.
-6. Merge, so the terms and the docs name the keys.
-7. From 1 February 2027 a key is required by itself (the last day of `no-key` in `apps`); the admin's Switches page can move it. The terms ask for 30 days' notice before a key is required.
-8. When apps have moved: set `ORIGIN_KEY` on both sides, so the app no longer answers visitors directly.
+6. Create `rone-arena-reader`, set its secret `ADDRESS_KEY`, and connect both Workers to the repository (Workers Builds): the reader
+   from the root (`uv run pywrangler deploy`), then `edge/` (`npx wrangler deploy`). The reader goes first: `edge/` is bound to it.
+7. Compare every answer again, measure the reader's CPU, then delete the FastAPI Cloud app.
+8. Merge, so the terms and the docs name the keys. From then on a push to `main` deploys both.
+9. From 1 February 2027 a key is required by itself (the last day of `no-key` in `apps`); the admin's Switches page can move it. The terms ask for 30 days' notice before a key is required.
 
 ## Decided on 31 December
 

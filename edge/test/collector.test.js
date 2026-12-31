@@ -11,7 +11,7 @@ beforeEach(() => {
 	asked = [];
 	answers = () => ({ teams: [{ team_id: "onic" }] });
 	globalThis.fetch = async (url) => {
-		const path = String(url).replace("https://origin.test", "");
+		const path = String(url).replace("https://arena.rone.dev", "");
 		asked.push(path);
 		const result = answers(path);
 		return result instanceof Response ? result : Response.json(result);

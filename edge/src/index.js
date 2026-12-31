@@ -2,7 +2,8 @@
  * The public front of Rone Arena API: checks the caller, sends stored answers, and runs the collector on a schedule.
  *
  * No visitor's request reaches the game's server or makes a league's site work: league data comes from R2 only, and the
- * website is files (`pages.js`). Only the calculators are passed on to the app (`ORIGIN`).
+ * website is files (`pages.js`). Only the calculators and player calls
+ * are passed on, to the private Worker `rone-arena-reader` (`READER`).
  */
 import { isImagePath, isLeaguePath, sendAnswer, sendImage } from "./answers.js";
 import { collect } from "./collector.js";
@@ -14,29 +15,26 @@ import { switches } from "./switches.js";
 
 // Game data the collector does not fetch yet (docs/rebuild-plan.md). Asking for it must call nobody.
 const NOT_COLLECTED = /^\/api\/(heroes|academy|news|media|lore|patches|search|feeds)(\/|$)/;
-// Worked out by the app. The simulator reads the league's schedule there, at most once every 5 minutes for a league.
+// Worked out by the reader. The simulator reads the league's schedule there, at most once every 5 minutes for a league.
 const TOOLS = /^\/api\/(addon\/win-rate-calculator|esports\/(standings\/calculate|(id|ph|my|kh)\/standings\/simulate))$/;
 
 async function passOn(request, env, url, extra = {}, tell = {}) {
 	const headers = new Headers(request.headers);
 	headers.delete("x-api-key");
-	headers.delete("x-rone-origin-key");
 	headers.delete("x-rone-game-server");
-	headers.set("x-forwarded-host", url.host);
 	for (const [name, value] of Object.entries(tell)) headers.set(name, value);
-	if (env.ORIGIN_KEY) headers.set("x-rone-origin-key", env.ORIGIN_KEY);
 	const hasBody = request.method !== "GET" && request.method !== "HEAD";
 	let response;
 	try {
-		response = await fetch(env.ORIGIN + url.pathname + url.search, {
+		response = await env.READER.fetch(url.href, {
 			method: request.method,
 			headers,
 			body: hasBody ? await request.arrayBuffer() : undefined,
 			redirect: "manual",
 		});
 	} catch (error) {
-		console.error(`the app cannot be reached: ${error.message}`);
-		return problem(502, "ORIGIN_UNREACHABLE", "This is not available right now. Try again in a few minutes.");
+		console.error(`the reader cannot be reached: ${error.message}`);
+		return problem(502, "NOT_AVAILABLE", "This is not available right now. Try again in a few minutes.");
 	}
 	const answer = new Response(response.body, response);
 	// The body is already unpacked here; Cloudflare compresses it again for visitors who accept that.

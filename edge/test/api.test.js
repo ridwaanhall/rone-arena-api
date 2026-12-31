@@ -193,9 +193,8 @@ test("league images need no key, because an image tag cannot send one", async ()
 });
 
 test("the calculators go to the app; the key stays here", async () => {
-	env.ORIGIN_KEY = "shared";
 	await call("/api/esports/standings/calculate", { method: "POST", body: "{}", headers: { "X-API-Key": key } });
-	assert.deepEqual([origin[0].method, origin[0].headers.get("x-rone-origin-key"), origin[0].headers.get("x-api-key")], ["POST", "shared", null]);
+	assert.deepEqual([origin[0].method, origin[0].headers.get("x-api-key")], ["POST", null]);
 	await withKey("/api/addon/win-rate-calculator?match-now=1");
 	assert.equal(origin.length, 2);
 	requireKey();

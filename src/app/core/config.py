@@ -95,9 +95,9 @@ SERVICE_STATUS_KEY: str = (
 # (/api/user) then stay in place and answer 503 USER_ENDPOINT_NOT_AVAILABLE without calling anything.
 USE_GAME_SERVER: bool = env_bool("USE_GAME_SERVER", default=False)
 
-# Shared with the public Worker (`edge/`). Empty: this host answers everyone. Set: data calls without it are sent to the
-# public address, so nobody can go round the API keys (`core/origin_lock.py`).
-ORIGIN_KEY: str = env_str("ORIGIN_KEY", default="")
+# True on the Worker `rone-arena-reader` only (wrangler.jsonc). It has no public address, so what its caller says about the
+# admin's switches can be trusted; anywhere else a visitor could send the same header.
+IS_READER: bool = env_bool("IS_READER", default=False)
 
 DATE_AVAILABLE: str = env_str("DATE_AVAILABLE", default="Sep 15, 2026")
 # Cloudflare's rate limiting rule on arena.rone.dev (set in the dashboard, not in code): this many requests

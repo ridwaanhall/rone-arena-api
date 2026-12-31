@@ -1,7 +1,7 @@
 /**
  * Fetch what is due, a little at a time, and store it. The only code that causes a call to a league's site.
  *
- * The parsing happens in the app (`ORIGIN`): it answers the same paths live, so this only asks for a path and keeps the
+ * The parsing happens in the private reader (`READER`, src/app/reader.py): it answers the same paths live, so this only asks for a path and keeps the
  * answer. One request at a time. A source that refuses is left alone for an hour, then twice as long each time, up to a
  * day. It never tries another way in.
  */
@@ -89,12 +89,11 @@ async function addJobs(env, jobs) {
 
 const isImage = (path) => path.includes("/images/");
 
-async function askOrigin(env, path) {
+async function askReader(env, path) {
 	const headers = { "user-agent": "RoneArenaCollector/1.0", accept: isImage(path) ? "image/*" : "application/json" };
-	if (env.ORIGIN_KEY) headers["x-rone-origin-key"] = env.ORIGIN_KEY;
 	const [name, query] = path.split("?");
-	const url = env.ORIGIN + name.split("/").map(encodeURIComponent).join("/") + (query ? `?${query}` : "");
-	return fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
+	const url = env.PUBLIC_URL + name.split("/").map(encodeURIComponent).join("/") + (query ? `?${query}` : "");
+	return env.READER.fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
 }
 
 /** What came back: `stored`, `refused`, `missing` or `failed`, with the links of a stored answer. */
@@ -102,8 +101,8 @@ async function read(env, item, response, now) {
 	if (REFUSED.has(response.status)) return { outcome: "refused", why: response.status };
 	const type = response.headers.get("content-type") ?? "";
 	if (response.status === 404) {
-		// The app says why in JSON. An empty 404 is its host saying that no app lives at this address.
-		if (!type.startsWith("application/json")) throw new Error("no app at ORIGIN");
+		// The reader says why in JSON. Anything else means that something else answered, not that the page is gone.
+		if (!type.startsWith("application/json")) throw new Error("the reader did not answer");
 		return { outcome: "missing" };
 	}
 	if (response.status !== 200) return { outcome: "failed", why: response.status };
@@ -153,7 +152,7 @@ export async function collect(env, now = Date.now()) {
 		let result;
 		let unreachable = false;
 		try {
-			result = await read(env, item, await askOrigin(env, item.path), now);
+			result = await read(env, item, await askReader(env, item.path), now);
 		} catch (error) {
 			unreachable = true;
 			result = { outcome: "failed", why: error.message };

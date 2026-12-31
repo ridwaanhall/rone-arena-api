@@ -2,16 +2,14 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.exceptions import RequestValidationError
+from fastapi import FastAPI, Request
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.cache_headers import PublicCacheHeaders
-from app.core.origin_lock import OriginLock
 from app.core.config import DEBUG, IS_AVAILABLE, PROJECT_VERSION
 from app.core.images import wsrv_json
 from app.core.public_fields import public_examples
@@ -35,7 +33,7 @@ from app.web.routers.root import router as web_router
 from app.web.negotiation import MarkdownNegotiation
 from app.web.routers.redirects import router as redirects_router
 
-from app.core.errors import AppError, app_error_handler, safe_error_payload, unhandled_error_handler
+from app.core.errors import add_error_handlers, app_error_handler
 
 app = FastAPI(
     debug=DEBUG,
@@ -109,8 +107,6 @@ app = FastAPI(
     ]
 )
 
-# Inside CORS, so a browser can read why its call was refused.
-app.add_middleware(OriginLock)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # Allows all domains, including http://localhost:3000
@@ -351,18 +347,4 @@ if PUBLIC_DIR is not None:
 
 
 # exception handlers
-app.add_exception_handler(AppError, app_error_handler)  # type: ignore[arg-type]
-app.add_exception_handler(Exception, unhandled_error_handler)  # type: ignore[arg-type]
-
-
-@app.exception_handler(HTTPException)
-async def http_exception_handler(_, exc: HTTPException) -> JSONResponse:
-    payload = safe_error_payload(str(exc.detail), exc.status_code)
-    return JSONResponse(status_code=exc.status_code, content=payload)
-
-
-@app.exception_handler(RequestValidationError)
-async def validation_exception_handler(_, exc: RequestValidationError) -> JSONResponse:
-    payload = safe_error_payload("Validation failed.", 422, exc.errors())
-    payload["code"] = "VALIDATION_ERROR"
-    return JSONResponse(status_code=422, content=payload)
+add_error_handlers(app)

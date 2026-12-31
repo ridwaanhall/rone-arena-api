@@ -3,7 +3,7 @@
     uv run python scripts/new_address_key.py
 
 It reads the current key from `.env`, writes the new one there and never prints either. Afterwards put the new key from
-`.env` into FastAPI Cloud, then commit and deploy `security.py`: the app needs both to change together.
+`.env` into the secret of the Worker `rone-arena-reader`, then commit and deploy `security.py`: the app needs both to change together.
 """
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def main() -> None:
     env_file.write_text(env, encoding="utf-8")
     code_file.write_text(code, encoding="utf-8", newline="\n")
     print(f"Done: {count} addresses are locked with a new key, and .env holds it.")
-    print("Next: copy ADDRESS_KEY from .env to FastAPI Cloud, then commit src/app/core/security.py.")
+    print("Next: copy ADDRESS_KEY from .env to the secret of the Worker rone-arena-reader, then commit src/app/core/security.py.")
 
 
 if __name__ == "__main__":

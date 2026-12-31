@@ -83,8 +83,9 @@ uv run fastapi run
 
 The API has two parts (being rebuilt: [docs/rebuild-plan.md](docs/rebuild-plan.md)):
 
-- **This app** runs on FastAPI Cloud, which is connected to the GitHub repository: every push to `main` deploys it.
-- **The public Worker** in [`edge/`](edge) (`arena.rone.dev`) checks API keys and sends stored answers. It is deployed by hand:
+- **The reader** (`src/app/reader.py`, a private Python Worker) reads the league pages. It has no public address.
+- **The public Worker** in [`edge/`](edge) (`arena.rone.dev`) checks API keys, sends stored answers, and serves the website, which
+  `scripts/build_site.py` draws into files first.
 
 ```bash
 cd edge && npm install

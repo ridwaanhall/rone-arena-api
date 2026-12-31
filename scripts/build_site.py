@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "edge" / "site"
 # What a page says must not depend on the computer that builds it (a local .env sets DEBUG).
-os.environ |= {"DEBUG": "false", "IS_MAINTENANCE": "false", "IS_HIGH_TRAFFIC": "false", "BASE_URL": "https://arena.rone.dev/", "ORIGIN_KEY": ""}
+os.environ |= {"DEBUG": "false", "IS_MAINTENANCE": "false", "IS_HIGH_TRAFFIC": "false", "BASE_URL": "https://arena.rone.dev/"}
 sys.path.insert(0, str(ROOT / "src"))
 
 from fastapi.testclient import TestClient  # noqa: E402

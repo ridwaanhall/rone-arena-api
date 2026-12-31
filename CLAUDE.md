@@ -13,14 +13,19 @@ are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current 
 
 ## Rebuild in progress (since 31 Dec 2026): read this first
 
-The owner deleted the Python Worker, its domain, secrets and R2 bucket to start again; that is not an outage. Everything
-below about "the Worker", Workers Builds, Workers Cache, the snapshot and `src/worker.py`/`wrangler.jsonc`/`pylock.toml` at the
-root describes that old Worker: its files are still here, unused, until they are cleaned up. Do not deploy them.
+The owner deleted the old Python Worker, its domain, secrets and R2 bucket to start again; that is not an outage. FastAPI Cloud is
+no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only address**, on three Workers. What is written below about
+"the Worker", the snapshot, Workers Cache, `ANSWERS` in Python and FastAPI Cloud describes the old setup, except where it is about the reader's CPU.
 
+- **`rone-arena-reader`** (root `wrangler.jsonc`, `src/worker.py`, `src/app/reader.py`): the private Python Worker with the league
+  parsers, the calculators and the player calls. No public address: only `edge/` reaches it, by the service binding `READER`. Its one secret
+  is `ADDRESS_KEY`. Keep it small: no pages, no OpenAPI, nothing imported that a parser does not need (`tests/test_reader.py`).
+- **The website is files**: `scripts/build_site.py` draws every page of `src/app/web` into `edge/site/` (not committed) before a
+  deploy of `edge/`. Cloudflare sends them without running a Worker, free and outside the 100,000 a day. A page cannot depend on the visitor or the moment.
 - **`edge/`** is the new public Worker (plain JavaScript, own `wrangler.jsonc`, `npm test`): `apps.js` (the rules for apps, keys and the day), `keys.js` (the gate, D1), `switches.js`, `answers.js`
-  (stored answers, R2), `collector.js` (every minute, 3 paths at most), `index.js` (routing). A visitor's request never makes
-  it fetch league or game data; pages, docs, the calculators and the simulator are passed on to this app (`ORIGIN`, FastAPI Cloud).
-- **The collector asks this app** for the same `/api/esports/...` paths and keeps the bytes, so parsers stay here in Python. A new
+  (stored answers, R2), `pages.js` (the home page and the open `/api` paths), `collector.js` (every minute, 3 paths at most), `index.js` (routing).
+  A visitor's request never makes it fetch league or game data; only the calculators, the simulator and player calls go on to the reader.
+- **The collector asks the reader** for the same `/api/esports/...` paths and keeps the bytes, so parsers stay here in Python. A new
   league endpoint must be added to `fixedJobs` or `linksIn` in `collector.js`, or it answers 503 `DATA_NOT_COLLECTED`.
   5 paths a run measured 8 to 17 ms of CPU; the free plan allows 10, so measure again before raising `JOBS_A_RUN`.
 - **Admin** (`edge/admin/`, its own Worker `rone-arena-admin` on the same D1; `npm run admin` to try it): apps, their keys (two at most,
@@ -32,10 +37,8 @@ root describes that old Worker: its files are still here, unused, until they are
   is required from 1 February). Use is written one call in five, so counts are a few percent off. Every other site
   on the account uses the same 100,000 unseen by this database: `refused` holds 20,000 for them.
 - **Switches** (`switches` table, read once a minute): `maintenance` (with an optional time it is expected back), `high-traffic` (only callers without
-  a key are refused) and `game-server` (player endpoints; also needs `ORIGIN_KEY`, since the app trusts the Worker's header only next to it).
+  a key are refused) and `game-server` (player endpoints: the Worker says so to the reader in a header, trusted only there, by `IS_READER`).
   On the public address these replace `IS_MAINTENANCE`, `IS_HIGH_TRAFFIC` and `USE_GAME_SERVER`, which still work for this app alone.
-- **`ORIGIN_KEY`** (this app and the Worker): once set, this app refuses data calls that do not come from the Worker
-  (`core/origin_lock.py`) and the site's scripts call `arena.rone.dev`. Set it only after apps have moved.
 - `docs/rebuild-plan.md` has the order of work, the switch-over steps and what still waits for the game's server.
 
 ## Working with the owner
@@ -102,7 +105,7 @@ root describes that old Worker: its files are still here, unused, until they are
   tiers and the current sponsors; Arena Academy's `/buckme` page and its `.md` twin read it and keep no copy.
 
 - **Rate limit and commercial use**: Cloudflare's dashboard rule on `arena.rone.dev` allows 25 requests per 10 s per IP
-  on `/api/*` (a plain 429 above it; `arena.fastapicloud.dev` has no such rule). `EDGE_RATE_LIMIT_*` in `core/config.py`
+  on `/api/*` (a plain 429 above it). `EDGE_RATE_LIMIT_*` in `core/config.py`
   holds the numbers for the guide and llms.txt; `HOSTED_API_TERMS.md` states them too (a test keeps all three equal).
   Lowered from 50 (`EDGE_RATE_LIMIT_NORMAL`) on 31 Dec 2026 after the game's server blocked us; the owner sets it back to 50 once 3 months
   have passed without a block (rule and config together). The Free plan allows one such rule, counted per 10 s. Arena Academy's Worker calls
@@ -146,7 +149,7 @@ root describes that old Worker: its files are still here, unused, until they are
   allows. After changing `[project].dependencies`, run `uv run pywrangler sync --force` and commit the new lock. To
   upgrade, run `uv run pywrangler sync --force --upgrade`, check `python_modules/httpx/_transports/jsfetch.py` exists,
   call `/api/heroes` on `uv run pywrangler dev`, then commit. The tests fail when a dependency is missing from the lock
-  or outside its range. `.fastapicloudignore` keeps the lock off FastAPI Cloud. `httpx` is also pinned to 0.28.1, the only one with a Workers build (`_transports/jsfetch.py`): 1.8.0
+  or outside its range. `httpx` is also pinned to 0.28.1, the only one with a Workers build (`_transports/jsfetch.py`): 1.8.0
   shipped the then-new 0.29.0 from PyPI and every upstream call died with error 1102 importing `httpcore`. Check a pin
   change with `uv run pywrangler sync` and look for that file under `python_modules/httpx/`.
 - Non-secret vars live in `wrangler.jsonc` (`vars`); the secret `ADDRESS_KEY` is listed under `secrets.required`, so a deploy fails
@@ -170,12 +173,6 @@ root describes that old Worker: its files are still here, unused, until they are
   every copy. So the Worker never loads them (Dec 2026): requests go through its own `fetch` (`_worker_fetch` in
   `core/http.py`), route tokens are read with WebCrypto (`_worker_decrypt` in `core/security.py`), and no dependency uses `yield`
   (`tests/test_worker_cpu.py`). Both libraries still run everywhere else. Send upstream calls through `core/http.py` only.
-- FastAPI Cloud hosts `arena.fastapicloud.dev` (`ALTERNATIVE_ENDPOINT_URL`, the site's "Primary" host). It is
-  connected to the GitHub repo, so every push to `main` deploys it too, alongside the Worker; `fastapi deploy` is
-  only for a manual deploy. `.fastapicloudignore` keeps Worker build files out of it.
-- **Backup host on the server**: `src/worker.py` answers 307 to the same path and query on `ALTERNATIVE_ENDPOINT_URL`
-  when the app raises or returns 500/502/504 (`app/core/fallback.py`; 503 is left alone). It cannot help when the
-  Worker dies before Python runs (Cloudflare 1102 CPU/memory limits).
 - **Shared edge cache** (1.9.13): Workers Cache (`"cache": { "enabled": true }` in `wrangler.jsonc`, Wrangler 4.69+)
   sits in front of the Worker. It is tiered across data centers, joins identical requests that arrive together, follows
   `Cache-Control`, and a hit never runs Python, though it still counts as a Worker request. Its key includes the Worker
@@ -209,12 +206,8 @@ root describes that old Worker: its files are still here, unused, until they are
   own `Cache-Control` gets `Cache-Control: private`: `/api/user`, `/api/addon` (the IP lookup is per visitor), requests
   with an `Authorization` or `Cookie` header, errors, `POST`s and web pages. A route that sets its own `Cache-Control` keeps
   it, and a new route that answers per visitor must not say `public`.
-- **Host choice and backup in the browser**: `public/static/js/api.js` (`window.ArenaApi.request`) wraps every API
-  call the site's scripts make and sends it to the host picked on the base URL switch (`PUBLIC_API_HOSTS`, passed as
-  `data-api-hosts`; "Primary" (FastAPI Cloud) by default, remembered in localStorage), whatever host the URL was built for. On a
-  network error, 5xx, 429 or non-JSON body it retries on the other host and keeps using it for 5 minutes. It has to be
-  client-side: Cloudflare error 1102 or an outage leaves no server code to forward. Under `DEBUG` there are no hosts and
-  calls stay on the local server.
+- **API calls in the browser**: `public/static/js/api.js` (`window.ArenaApi.request`) sends every call of the site's scripts to
+  `data-api-base`: the public address, or the local server under `DEBUG`.
 
 ## Testing
 

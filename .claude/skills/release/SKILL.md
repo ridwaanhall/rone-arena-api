@@ -34,7 +34,7 @@ Before merging, check the PR's newest commit is the bump; a PR without one is no
 
 ## 3. After merge (automatic)
 
-- Workers Builds deploys `main` to `arena.rone.dev` (`uv run pywrangler deploy`).
+- Workers Builds deploys `main`: `rone-arena-reader` (the private parser) and `rone-arena-edge` (`arena.rone.dev`, website included).
 - `.github/workflows/release-tag.yml` runs on pushes to `main` that change `pyproject.toml`.
   `.github/scripts/release_tag.py` tags the merge commit `X.Y.Z` (no `v`) only when the version went **up**
   compared with the commit before the push and no tag of that name exists, then publishes a GitHub Release
@@ -42,8 +42,6 @@ Before merging, check the PR's newest commit is the bump; a PR without one is no
   release), marked latest. `/whats-new` reads these releases.
 - Same or lower version, an existing tag, or any other branch: nothing happens. The old `4.x` tags predate
   the rename and are never compared.
-- FastAPI Cloud (`arena.fastapicloud.dev`, the "Primary" host) is connected to the GitHub repo and deploys `main`
-  on the same push; nothing to run by hand. Check `/api/openapi.json` there reports the new version.
 
 ## 4. Watch the first 30 minutes (not automatic)
 
@@ -51,15 +49,14 @@ A preview never proves a deploy: the 1102 limits, the memory snapshot and httpx'
 production. Both incidents of Nov 2026 were our own releases (1.8.0 broke upstream calls for 3 hours, 28 Nov;
 1.8.6 left `/api/heroes/rank` and `/positions` failing for 1.5 days), found only later in analytics.
 
-1. Note the deploy time (`GET /accounts/{account}/workers/scripts/rone-arena-api/deployments`).
+1. Note the deploy time (`GET /accounts/{account}/workers/scripts/rone-arena-edge/deployments`).
 2. For 30 minutes after it, compare the Worker's error share with the hour before: GraphQL
-   `workersInvocationsAdaptive` (`scriptName: "rone-arena-api"`, by `status`), or the Workers observability
+   `workersInvocationsAdaptive` (`scriptName`: `rone-arena-edge` and `rone-arena-reader`, by `status`), or the Workers observability
    events (`$workers.outcome != "ok"`, grouped by `$workers.event.path` and `scriptVersion`).
-3. Call `/api/heroes?size=5`, `/api/heroes/rank?size=200&days=7`, `/api/heroes/positions?size=200` and one esports
-   endpoint on `arena.rone.dev`: each must answer 200 with data.
+3. Call the standings of each league, `/docs` and the win rate calculator on `arena.rone.dev`: each must answer 200 with data.
 4. Roll back when the error share is clearly above the hour before (as a rule, over 2% of requests, or one
-   endpoint failing most of its calls): in the dashboard, Workers > rone-arena-api > Deployments, deploy the
-   previous version. Then fix on a branch and release again. FastAPI Cloud keeps serving meanwhile.
+   endpoint failing most of its calls): in the dashboard, Workers > the Worker > Deployments, deploy the
+   previous version. Then fix on a branch and release again.
 5. Tell the owner the result in one line: "1.x.y: errors 0.3% before, 0.4% after, OK" or what was rolled back.
 
 ## Backfill a missing release

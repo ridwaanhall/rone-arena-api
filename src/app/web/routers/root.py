@@ -29,7 +29,6 @@ from app.core.config import (
     PROJECT_VERSION,
     BASE_URL,
     API_URL,
-    ORIGIN_KEY,
     TWITTER_HANDLE,
 )
 from app.core.enums import LanguageEnum, LeagueEnum
