@@ -61,6 +61,7 @@ th:last-child,td:last-child{padding-right:0}
 label{display:block;font-weight:600}label+input{margin-top:6px}
 input:not([type=radio]){width:100%;min-height:44px;padding:8px 10px;border:1.5px solid #66676c;border-radius:3px;background:#f7f7f4;color:#121212;font-size:16px}
 .pick{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0}.pick label{position:relative}.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.when{border:0;margin:0;padding:0}.when legend{font-weight:600;padding:0}.when label{display:flex;gap:10px;font-weight:400;padding:8px 0;cursor:pointer}.when input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#121212}.when small{display:block;font-size:14px;color:#5c5d62}
 .pick .b{pointer-events:none}.pick input:checked+.b{background:#d4f53c}.pick input:focus-visible+.b{outline:2px solid #0b57d0;outline-offset:2px}
 .sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}.sizes .b{display:block;padding:12px 14px;height:100%}.sizes big{display:block;font-size:20px}.sizes small{display:block;font-weight:400;font-size:14px}
 .s{border-top:1.5px solid #121212;padding-top:16px;display:flex;flex-wrap:wrap;gap:14px 32px}.s>:first-child{flex:1 1 200px}.s>:last-child{flex:999 1 620px;min-width:0}

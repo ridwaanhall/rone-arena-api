@@ -191,3 +191,12 @@ test("a share too thin for its name is drawn without one, so names never overlap
 	sql("UPDATE apps SET daily_limit = 6000 WHERE own = 0");
 	assert.match((await get("/")).text, /<b>Apps<\/b>/);
 });
+
+test("the allowance form starts at the usual choice and says nothing about a plan that changes nothing", async () => {
+	const { app } = await add();
+	assert.match((await get(`/apps/${app.id}`)).text, /value="now" checked/);
+	await post(`/apps/${app.id}/allowance`, { limit: "1000", start: "tomorrow" });
+	assert.match((await get(`/apps/${app.id}`)).text, /Now <b>1,000<\/b> every day/);
+	await post(`/apps/${app.id}/allowance`, { limit: "2000", start: "tomorrow" });
+	assert.match((await get(`/apps/${app.id}`)).text, /2,000 a day from/);
+});
