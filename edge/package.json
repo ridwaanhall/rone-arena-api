@@ -1,0 +1,14 @@
+{
+  "name": "rone-arena-edge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --disable-warning=ExperimentalWarning",
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler deploy",
+    "keys": "node scripts/keys.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

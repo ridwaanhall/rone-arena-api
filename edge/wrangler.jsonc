@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rone-arena-edge",
+  "account_id": "340d242720cb1c4dd22d5d43d67685db",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // Files in public/ are sent without running the Worker, so they do not count toward the daily requests.
+  "assets": { "directory": "../public" },
+  "vars": {
+    // The app that parses the league pages and draws the website.
+    "ORIGIN": "https://arena.fastapicloud.dev",
+    "PUBLIC_URL": "https://arena.rone.dev"
+  },
+  // Optional secret ORIGIN_KEY: the same value as on the app, once the app only answers this Worker.
+  "d1_databases": [{ "binding": "DB", "database_name": "rone-arena", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "ANSWERS", "bucket_name": "rone-arena-answers" }],
+  "triggers": { "crons": ["* * * * *"] },
+  "workers_dev": true,
+  "observability": { "enabled": true }
+  // The address arena.rone.dev is added here when the store is full: see docs/rebuild-plan.md, "Switching over".
+}

@@ -6,7 +6,7 @@
 
 A free, unofficial REST API for **Mobile Legends: Bang Bang** game data: heroes, win rates, builds, counters,
 academy guides, player records, and pro league results and rosters (MPL Indonesia, Philippines, Malaysia and
-Cambodia). JSON answers, no API key, and a web page with a request form for every endpoint.
+Cambodia). JSON answers, a free API key per app, and a web page with a request form for every endpoint.
 
 > Unofficial and community-maintained. Not affiliated with or endorsed by Moonton; the game is named only to
 > describe the data.
@@ -81,15 +81,16 @@ uv run fastapi run
 
 #### Deploy
 
-Pushing to `main` deploys both hosts: Cloudflare Workers (`arena.rone.dev`) through Workers Builds,
-which runs `uv run pywrangler deploy` (other branches get preview versions), and FastAPI Cloud
-(`arena.fastapicloud.dev`), which is connected to the GitHub repository.
+The API has two parts (being rebuilt: [docs/rebuild-plan.md](docs/rebuild-plan.md)):
+
+- **This app** runs on FastAPI Cloud, which is connected to the GitHub repository: every push to `main` deploys it.
+- **The public Worker** in [`edge/`](edge) (`arena.rone.dev`) checks API keys and sends stored answers. It is deployed by hand:
 
 ```bash
-# run the Worker locally (Linux/macOS; needs Node.js)
-uv run pywrangler dev
-# deploy to FastAPI Cloud by hand (pushes to main already do this)
-fastapi deploy
+cd edge && npm install
+npm test
+npx wrangler d1 migrations apply rone-arena --local && npm run dev   # try it locally
+npm run deploy
 ```
 
 ### Test

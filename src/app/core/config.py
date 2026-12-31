@@ -95,6 +95,10 @@ SERVICE_STATUS_KEY: str = (
 # (/api/user) then stay in place and answer 503 USER_ENDPOINT_NOT_AVAILABLE without calling anything.
 USE_GAME_SERVER: bool = env_bool("USE_GAME_SERVER", default=False)
 
+# Shared with the public Worker (`edge/`). Empty: this host answers everyone. Set: data calls without it are sent to the
+# public address, so nobody can go round the API keys (`core/origin_lock.py`).
+ORIGIN_KEY: str = env_str("ORIGIN_KEY", default="")
+
 DATE_AVAILABLE: str = env_str("DATE_AVAILABLE", default="Sep 15, 2026")
 # The FastAPI Cloud deployment of this same app, the site's default base URL. Named in 503 bodies
 # as the alternative host; the website's scripts reach it through `PUBLIC_API_HOSTS` below.

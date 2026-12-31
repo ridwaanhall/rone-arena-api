@@ -11,6 +11,24 @@ skills in `.claude/skills/`: `release` (end to end), `bump-version`, `patch-note
 For AI agents, `/llms.txt`, `/llms-full.txt` and a `.md` twin of every web page (`/index.md`, `/docs/heroes.md`, ...)
 are generated in `src/app/web/llms.py`; the `llms-txt` skill keeps them current when pages or product facts change.
 
+## Rebuild in progress (since 31 Dec 2026): read this first
+
+The owner deleted the Python Worker, its domain, secrets and R2 bucket to start again; that is not an outage. Everything
+below about "the Worker", Workers Builds, Workers Cache, the snapshot and `src/worker.py`/`wrangler.jsonc`/`pylock.toml` at the
+root describes that old Worker: its files are still here, unused, until they are cleaned up. Do not deploy them.
+
+- **`edge/`** is the new public Worker (plain JavaScript, own `wrangler.jsonc`, `npm test`): `keys.js` (API keys, D1), `answers.js`
+  (stored answers, R2), `collector.js` (every minute, 5 paths at most), `index.js` (routing). A visitor's request never makes
+  it fetch league or game data; pages, docs, the calculators and the simulator are passed on to this app (`ORIGIN`, FastAPI Cloud).
+- **The collector asks this app** for the same `/api/esports/...` paths and keeps the bytes, so parsers stay here in Python. A new
+  league endpoint must be added to `fixedJobs` or `linksIn` in `collector.js`, or it answers 503 `DATA_NOT_COLLECTED`.
+  It measured 1 to 5 ms of CPU a run; the free plan allows 10, so measure again before raising `JOBS_A_RUN`.
+- **Keys**: `npm run keys -- create "App" 1000` in `edge/` (also `limit`, `off`, `on`, `list`, `require-key`). Only the hash is stored. The
+  rows `website` and `no-key` are the callers without a key; `require-key` switches `no-key` off (terms: 1 February 2027).
+- **`ORIGIN_KEY`** (this app and the Worker): once set, this app refuses data calls that do not come from the Worker
+  (`core/origin_lock.py`) and the site's scripts call `arena.rone.dev`. Set it only after apps have moved.
+- `docs/rebuild-plan.md` has the order of work, the switch-over steps and what still waits for the game's server.
+
 ## Working with the owner
 
 - **Commit and push work without a version**: every finished change is committed and pushed to the working branch

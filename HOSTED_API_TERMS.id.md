@@ -55,6 +55,17 @@ ini bisa berubah; bagian ini akan menyebutkannya. Pakai kecepatan yang sama di
 `arena.fastapicloud.dev`, dan jangan membagi permintaan ke beberapa alamat untuk menghindari
 batas ini.
 
+**Setiap aplikasi juga punya batas harian** di `arena.rone.dev`. Aplikasi dengan kunci API
+sendiri boleh mengirim 1.000 permintaan per hari, dan lebih banyak kalau sudah kami sepakati
+dengan Anda. Aplikasi tanpa kunci berbagi 10.000 permintaan per hari untuk semuanya. Hitungan
+dimulai lagi pukul 00.00 UTC; di atas batas itu, API menjawab 429 dengan kode
+`DAILY_LIMIT_REACHED`.
+
+**Kunci API gratis.** Tulis ke <hello@rone.dev> dengan nama aplikasi Anda, kegunaannya, dan
+perkiraan jumlah permintaan per hari. Kirim kunci di header `X-API-Key`, pakai satu kunci untuk
+satu aplikasi, dan jangan menaruhnya di kode publik. Kunci yang melanggar ketentuan ini bisa
+kami matikan.
+
 **Ini batas sementara yang lebih rendah.** Batas normalnya 50. Kami menurunkannya pada
 31 Desember 2026, setelah server gim memblokir kami pada 30 Desember. Batas ini kembali ke 50
 setelah 3 bulan berlalu tanpa pemblokiran dari server gim; pemblokiran baru membuat hitungan
@@ -64,8 +75,8 @@ menyebutkan angka yang berlaku.
 HTTP 429 dengan kode `UPSTREAM_RATE_LIMITED` di isi JSON berbeda: layanan gim itu sendiri
 yang sedang membatasi, dan jawabannya adalah menunggu beberapa menit.
 
-Jawaban boleh disimpan dalam cache: sebagian besar data publik membawa `Cache-Control:
-public, max-age=300`. Cache di sisi Anda adalah cara paling mudah untuk tetap di bawah
+Jawaban boleh disimpan dalam cache: sebagian besar data publik membawa header
+`Cache-Control` dengan `max-age=300`. Cache di sisi Anda adalah cara paling mudah untuk tetap di bawah
 batas.
 
 ## Penghentian endpoint
@@ -232,6 +243,8 @@ tetap berjalan untuk semua orang (lihat "Batas permintaan").
 
 **Baru mulai 1 Februari 2027.** Sampai tanggal itu, ketentuan sebelumnya tetap berlaku.
 
+- Setiap aplikasi mengirim kunci API-nya sendiri (lihat "Batas permintaan"). Permintaan tanpa kunci
+  ditolak.
 - `arena.fastapicloud.dev` memakai batas kecepatan yang sama dengan `arena.rone.dev`, dan batas
   itu tidak boleh dihindari dengan memakai beberapa alamat.
 - Tidak boleh ada proxy atau mirror publik dari API ini.

@@ -46,7 +46,7 @@ KEY_FACTS: list[str] = [
         "Base URL: `{api}` (primary, the default). The same app is also served at `{mirror}` (mirror). "
         "Every endpoint is a GET or POST under `/api/` and answers JSON."
     ),
-    "No API key. Public endpoints need no sign-in; `user` endpoints need `Authorization: Bearer <jwt>`, "
+    "Each app sends its own free API key in the `X-API-Key` header on `arena.rone.dev`; from 1 February 2027 requests without one are refused (HOSTED_API_TERMS.md says how to get one). Public endpoints need no sign-in; `user` endpoints need `Authorization: Bearer <jwt>`, "
     "obtained by `POST /api/user/auth/send-vc` (a code sent to the player's in-game mail) then `POST /api/user/auth/login`."
     + ("" if USE_GAME_SERVER else " They are turned off right now and answer 503 `USER_ENDPOINT_NOT_AVAILABLE`."),
     "Heroes are addressed by numeric ID or by name (`hero_identifier`, for example `1` or `miya`).",

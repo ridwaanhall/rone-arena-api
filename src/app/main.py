@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.cache_headers import PublicCacheHeaders
+from app.core.origin_lock import OriginLock
 from app.core.config import DEBUG, IS_AVAILABLE, PROJECT_VERSION
 from app.core.images import wsrv_json
 from app.core.public_fields import public_examples
@@ -108,6 +109,8 @@ app = FastAPI(
     ]
 )
 
+# Inside CORS, so a browser can read why its call was refused.
+app.add_middleware(OriginLock)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # Allows all domains, including http://localhost:3000

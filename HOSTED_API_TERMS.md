@@ -57,6 +57,15 @@ answered with HTTP 429 before it reaches the API, and that address is blocked fo
 Keep to the same pace on `arena.fastapicloud.dev`, and do not spread requests over several
 addresses to get around the limit.
 
+**Each app also has a daily limit** on `arena.rone.dev`. An app with its own API key may send
+1,000 requests a day, and more if we agree on it with you. Apps without a key share 10,000 requests a day
+between all of them. The count starts again at 00:00 UTC; over it, the API answers 429 with the code
+`DAILY_LIMIT_REACHED`.
+
+**An API key is free.** Write to <hello@rone.dev> with the name of your app, what it does and how
+many requests a day you expect. Send the key in the `X-API-Key` header, use one key per app, and
+keep it out of public code. We may switch off a key that breaks these terms.
+
 **This is a temporary, lower limit.** The normal limit is 50. We lowered it on 31 December 2026,
 after the game's own server blocked us on 30 December. It returns to 50 once 3 months have passed
 without the game's server blocking us; a new block starts the 3 months again. Until then the
@@ -65,8 +74,8 @@ number may move a little up or down, and this section always gives the current o
 A 429 with the code `UPSTREAM_RATE_LIMITED` in a JSON body is different: the
 game's own service is throttling, and waiting a few minutes is the answer.
 
-Answers can be cached: most public data carries `Cache-Control: public,
-max-age=300`. Caching on your side is the simplest way to stay under the limit.
+Answers can be cached: most public data carries a `Cache-Control` header with
+`max-age=300`. Caching on your side is the simplest way to stay under the limit.
 
 ## Deprecation
 
@@ -224,6 +233,7 @@ lowered at once, for a time, to keep the service working for everyone (see "Rate
 
 **New from 1 February 2027.** Until then the earlier terms apply.
 
+- Every app sends its own API key (see "Rate limit"). Requests without one are refused.
 - `arena.fastapicloud.dev` has the same pace as `arena.rone.dev`, and the limit may not be
   avoided with several addresses.
 - No public proxy or mirror of the API.

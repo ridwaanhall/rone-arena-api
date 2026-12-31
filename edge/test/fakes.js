@@ -1,0 +1,63 @@
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+
+/** D1's binding over a real SQLite database, with the real migration. */
+export function fakeDb() {
+	const sqlite = new DatabaseSync(":memory:");
+	sqlite.exec(readFileSync(new URL("../migrations/0001_start.sql", import.meta.url), "utf8"));
+	const db = {
+		sqlite,
+		queries: 0,
+		broken: false,
+		prepare(sql) {
+			const bound = (values) => {
+				const run = (method) => async () => {
+					if (db.broken) throw new Error("D1 is down");
+					db.queries += 1;
+					return sqlite.prepare(sql)[method](...values);
+				};
+				return {
+					bind: (...next) => bound(next),
+					first: async () => (await run("get")()) ?? null,
+					all: async () => ({ results: await run("all")() }),
+					run: run("run"),
+				};
+			};
+			return bound([]);
+		},
+		batch: async (statements) => {
+			for (const statement of statements) await statement.run();
+		},
+	};
+	return db;
+}
+
+/** R2's binding: put, get and head, in memory. */
+export function fakeBucket() {
+	const objects = new Map();
+	const view = (key) => {
+		const found = objects.get(key);
+		if (!found) return null;
+		const text = Buffer.from(found.body).toString();
+		return { ...found, body: found.body, httpEtag: `"${text.length}-${text.slice(0, 8).replace(/\W/g, "")}"`, text: async () => text, json: async () => JSON.parse(text) };
+	};
+	return {
+		objects,
+		puts: 0,
+		async put(key, body, options = {}) {
+			this.puts += 1;
+			objects.set(key, { body: typeof body === "string" ? Buffer.from(body) : Buffer.from(body), ...options });
+		},
+		get: async (key) => view(key),
+		head: async (key) => view(key),
+	};
+}
+
+export function fakeEnv() {
+	return { DB: fakeDb(), ANSWERS: fakeBucket(), ORIGIN: "https://origin.test", PUBLIC_URL: "https://arena.rone.dev", ORIGIN_KEY: "" };
+}
+
+export function fakeCtx() {
+	const waiting = [];
+	return { waitUntil: (promise) => waiting.push(promise), done: () => Promise.all(waiting) };
+}

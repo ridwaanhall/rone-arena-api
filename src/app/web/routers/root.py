@@ -30,6 +30,7 @@ from app.core.config import (
     PROJECT_VERSION,
     BASE_URL,
     API_URL,
+    ORIGIN_KEY,
     PUBLIC_API_HOSTS,
     TWITTER_HANDLE,
 )
@@ -208,7 +209,7 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "api_url": API_URL.rstrip("/"),
         "public_api_hosts": PUBLIC_API_HOSTS,
         # Hosts the site's scripts may call (api.js); none under DEBUG, so local runs stay local.
-        "api_hosts": [] if DEBUG else PUBLIC_API_HOSTS,
+        "api_hosts": [] if DEBUG or ORIGIN_KEY else PUBLIC_API_HOSTS,
         "is_analytics_host": bool(ANALYTICS_HOST) and (request.url.hostname or "").lower() == ANALYTICS_HOST.lower(),
         "site_name": SITE_NAME,
         "canonical_url": absolute_url(request.url.path),

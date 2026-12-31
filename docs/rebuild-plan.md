@@ -25,29 +25,36 @@ schedule -> collector -> store (R2) -> API -> visitors
 
 ## Parts
 
-**Collector.** Runs on a schedule and does a small, fixed number of calls each time, one after another.
-- When a source refuses, it stops at once and waits before the next try: 1 hour, then twice as long each time, up to a day.
-- It never changes address, uses a proxy or hides who is calling. If the game keeps refusing, that data stays old.
-- A new answer replaces a stored one only when it is complete. A bad answer never overwrites a good one.
+**Public Worker** (`edge/`, JavaScript, `arena.rone.dev`). Checks the caller's key, sends stored answers from R2, and runs
+the collector. It parses no pages, so it stays inside the free plan's 10 ms of CPU.
 
-**Store.** One JSON object per answer in R2, with the time it was fetched.
+**Collector** (inside that Worker, every minute). Picks at most 5 paths that are due and asks the app for them, one after
+another. Schedules and standings are due every 10 minutes, statistics every 2 hours, teams every day, a finished match every 2 weeks.
+- When a source refuses, it leaves that source alone: 1 hour, then twice as long each time, up to a day.
+- It never changes address, uses a proxy or hides who is calling. If a source keeps refusing, that data stays old.
+- A bad or suddenly empty answer never overwrites a good one.
 
-**API.** Keeps today's paths and answer shapes, so an app changes its key and nothing else.
-- Every answer from the store carries its fetch time.
-- Data that was never collected answers 503 with a clear message, never an empty list.
+**Store** (R2). One object per answer, exactly the bytes visitors get, with the time it was fetched (`X-Rone-Fetched-At`).
+Data that was never collected answers 503 `DATA_NOT_COLLECTED`, never an empty list.
 
-**Keys.** Each app sends its own key in a header. Only a hash of the key is stored. A key has its own limit and can be
-switched off without touching other apps.
+**App** (this Python project, FastAPI Cloud). Reads and cleans the league pages for the collector, and draws the website and
+docs, which the Worker passes on.
+
+**Keys** (D1). Each app sends its own key in `X-API-Key`. Only a hash of it is stored. A key has its own daily limit and can
+be switched off without touching other apps.
+
+One exception to the rule: the standings simulator is worked out by the app, which reads the league's schedule at most
+once every 5 minutes, however many people use it.
 
 ## What stays, changes and goes
 
 | Part | Plan |
 |---|---|
-| Esports parsers and the standings engine | Stay. They run in the collector instead of in a visitor's request |
+| Esports parsers and the standings engine | Stay in the app. The collector calls them instead of a visitor |
 | Esports answer shapes, tests and fixtures | Stay |
 | Hero, academy, news, media, lore and patch code | Queries stay. The live call moves to the collector |
 | Text clean-up, public fields, image proxy | Stay, applied before storing |
-| In-memory cache of live answers, R2 fallback, redirect to the backup host | Go. The store replaces them |
+| The Python Worker (`src/worker.py`, root `wrangler.jsonc`, `pylock.toml`), R2 fallback, redirect to the backup host | Go, in a clean-up after the switch |
 | Permissions, terms, sponsors, support page | Stay |
 | Player data (`/api/user`) | The endpoints stay, turned off by `USE_GAME_SERVER=false`: they answer 503 `USER_ENDPOINT_NOT_AVAILABLE` and call nothing |
 
@@ -69,26 +76,28 @@ Indonesian; the rest is added while the collector stays within its daily number 
 
 ## Limits to design for
 
-Cloudflare's Workers Free plan allows 100,000 requests a day for the whole account, cache hits included, 10 ms of CPU a
-run, 50 calls to other sites a run and 5 schedules. So:
+Cloudflare's Workers Free plan allows 100,000 requests a day for the whole account, 10 ms of CPU a run, and 100,000 rows
+written a day in D1. So:
 
-- Each key gets a daily limit, and the sum of them has to stay under the account's limit.
-- Reading a stored answer must do almost no work: send the stored bytes, do not parse them.
-- The collector handles one league or a few answers a run. The largest league pages are the main risk and are
-  measured first; if one does not fit, its parser is cut into smaller runs.
+- The daily limits of all keys together have to stay under the account's limit.
+- **A refused request still counts as a request.** One busy app that keeps calling without a key can use up the whole day for
+  every Worker on the account. A firewall rule on the zone has to stop such calls before the Worker (step 4 below).
 
 ## Switching over
 
-1. Everything is built and tested on a branch. The current host on FastAPI Cloud keeps running unchanged.
-2. The new Worker and its store are created only when the owner says so, and the owner sets the secrets.
-3. The collector fills the store before the address goes live.
-4. After the switch the Worker's errors are watched for 30 minutes.
-5. The old host still calls the sources live, so it is switched to the store or turned off right after.
+1. Create the database, the bucket and the Worker, only when the owner says so (`npx wrangler d1 create rone-arena`,
+   `npx wrangler r2 bucket create rone-arena-answers`, `npx wrangler d1 migrations apply rone-arena --remote`, `npm run deploy`).
+   It starts on its `workers.dev` address. No secret is needed.
+2. Wait about 3 hours while the collector fills the store, then compare it with the app.
+3. Make the first keys.
+4. Add a firewall rule for `arena.rone.dev` that blocks game-data paths, which have no data yet, and be ready to do
+   the same for all data calls without a key.
+5. Add `arena.rone.dev` to `edge/wrangler.jsonc` and deploy. Watch the errors for 30 minutes.
+6. Merge, so the terms and the docs name the keys.
+7. From 1 February 2027: `npm run keys -- require-key`. The terms ask for 30 days' notice before a key is required.
+8. When apps have moved: set `ORIGIN_KEY` on both sides, so the app no longer answers visitors directly.
 
-## Open questions for the owner
+## Decided on 31 December
 
-1. **Keys**: for every app, or only for apps with a lot of traffic? Recommended: every app. A limit per address cannot see
-   an app on many phones: each phone has its own address and asks for little, while together they are most of the traffic.
-   The website keeps working without a key.
-
-Decided on 31 December: the player endpoints stay but are turned off (see the table above).
+- Every app needs a key. Until 1 February 2027 apps without one share a daily limit.
+- The player endpoints stay but are turned off.
