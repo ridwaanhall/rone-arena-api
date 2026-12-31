@@ -39,6 +39,10 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
 - **Switches** (`switches` table, read once a minute): `maintenance` (with an optional time it is expected back), `high-traffic` (only callers without
   a key are refused) and `game-server` (player endpoints: the Worker says so to the reader in a header, trusted only there, by `IS_READER`).
   On the public address these replace `IS_MAINTENANCE`, `IS_HIGH_TRAFFIC` and `USE_GAME_SERVER`, which still work for this app alone.
+- **Deploys are automatic** (Workers Builds, one trigger per Worker, `main` only; watched files are set in Cloudflare, not here): the reader on `src/`
+  and its config, `edge/` on `edge/src`, `edge/migrations`, `public`, `src/app` and `scripts/build_site.py`, the admin on `edge/admin` and `edge/src`.
+  The `edge/` deploy runs new D1 migrations first. The three do not wait for each other, so a migration must also work with the code that is
+  live: add first, and drop or rename in a later release. A new file outside those folders that a Worker needs must be added to its trigger.
 - `docs/rebuild-plan.md` has the order of work, the switch-over steps and what still waits for the game's server.
 
 ## Working with the owner

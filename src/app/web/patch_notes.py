@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.0.1",
+        "date": "2026-12-31",
+        "summary": "Updates now reach the site by themselves.",
+        "improved": [
+            "New versions go online automatically, so fixes should reach you sooner.",
+        ],
+    },
+    {
         "version": "2.0.0",
         "date": "2026-12-31",
         "summary": "Rone Arena API is back online, rebuilt. League data works now; hero data comes back later.",
