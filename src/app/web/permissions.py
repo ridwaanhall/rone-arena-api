@@ -31,6 +31,8 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from typing import Any
 
+from app.core.config import EDGE_RATE_LIMIT_NORMAL, EDGE_RATE_LIMIT_REQUESTS, EDGE_RATE_LIMIT_SECONDS
+
 # The bullets of HOSTED_API_TERMS.md, word for word (a test compares them), so /permissions, its twin and llms.txt
 # state the same rule. Change the terms first, both languages, then these.
 NEEDS_PERMISSION: tuple[str, ...] = (
@@ -51,9 +53,11 @@ RULES_START = "New from 1 February 2027: the company or shop rule, and the not-a
 
 # The standard conditions, in the order the emails list them. A permission keeps the ones it was given with: C6 and C7
 # came on 22 December 2026, so earlier entries carry C1 to C5 unless their holder agreed to the new ones.
+# C2 always states the limit in force: the terms let it drop after a block by the game's server, and holders are told by email.
+_NORMAL_LIMIT = f" for now, normally {EDGE_RATE_LIMIT_NORMAL}" if EDGE_RATE_LIMIT_REQUESTS != EDGE_RATE_LIMIT_NORMAL else ""
 CONDITIONS: dict[str, tuple[str, str]] = {
     "C1": ("Credit", "Shows \"Data from Rone Arena API. Game data © Moonton.\" with a link to arena.rone.dev on every page that shows the data."),
-    "C2": ("Rate limit", "Stays under 50 requests every 10 seconds per IP on arena.rone.dev; going over blocks the address for 10 seconds."),
+    "C2": ("Rate limit", f"Stays under {EDGE_RATE_LIMIT_REQUESTS} requests every {EDGE_RATE_LIMIT_SECONDS} seconds per IP on arena.rone.dev{_NORMAL_LIMIT}. Going over blocks the address for 10 seconds."),
     "C3": ("Identifies itself", "Sends the User-Agent we assign, which contains the permission number."),
     "C4": ("Public data only", "Uses no player or account endpoints."),
     "C5": ("No reselling", "Does not resell the data or access to the API."),
@@ -221,6 +225,25 @@ PERMISSIONS: list[dict[str, Any]] = [
         "ends": ENDS_UNTIL_PLANS,
         "conditions": ["C1", "C2", "C3", "C4", "C5"],
         "extra": [],
+    },
+    {
+        "ref": "P-2026-004",
+        "status": "Pending",
+        "project": "VAYNEXO",
+        "url": "https://t.me/vaynexobot",
+        "holder": "VAYNEXO",
+        "contact": None,
+        "contact_consent": False,
+        "country": "Uzbekistan",
+        "scope": "The hero statistics screens of a Telegram Mini App: hero rankings and counters.",
+        "assigned_user_agent": "VaynexoBot/1.0 (+https://t.me/vaynexobot; P-2026-004)",
+        "user_agent": None,
+        "seen": None,
+        "switch_by": None,
+        "granted": "2026-12-12",
+        "ends": ENDS_UNTIL_PLANS,
+        "conditions": ["C1", "C2", "C3", "C4", "C5"],
+        "extra": ["Keeps the data out of its account marketplace."],
     },
     {
         "ref": "P-2026-005",
