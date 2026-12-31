@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from types import ModuleType, SimpleNamespace
 
@@ -265,3 +266,88 @@ def test_a_block_that_the_retry_gets_past_pauses_nothing(monkeypatch) -> None:
     for _ in range(2):
         assert upstream.request_json(method="GET", url="https://upstream.test/x", headers={}) == {"code": 0}
     assert len(calls) == 3
+
+
+# ---- what the firewall's block page says is logged, without anything private
+
+
+def _refusal(text: str, **headers: str) -> httpx.Response:
+    return httpx.Response(405, headers={"content-type": "text/html", **headers}, text=text)
+
+
+def _logged(monkeypatch, capsys, page: httpx.Response, *, url: str = "https://upstream.test/x", headers: dict | None = None) -> dict:
+    client, _ = _client_answering(page)
+    monkeypatch.setattr(upstream, "_get_client", lambda: client)
+    with pytest.raises(AppError):
+        upstream.request_json(method="GET", url=url, headers=headers or {})
+    (line,) = [line for line in capsys.readouterr().out.splitlines() if line.startswith("upstream block: ")]
+    return json.loads(line.removeprefix("upstream block: "))
+
+
+def test_a_block_page_is_logged_with_its_status_headers_and_text(monkeypatch, capsys) -> None:
+    page = _refusal("<html><style>p {}</style><p>Blocked</p>\n\n<!-- event_id: abc123 --></html>", **{"eagleeye-traceid": "t-1"})
+
+    entry = _logged(monkeypatch, capsys, page)
+
+    assert entry["status"] == 405
+    assert entry["headers"]["eagleeye-traceid"] == "t-1"
+    assert entry["page"] == "<html><p>Blocked</p> <!-- event_id: abc123 --></html>"
+    assert entry["time"].endswith("+00:00")
+    assert len(entry["host"]) == 12
+
+
+def test_a_logged_block_page_holds_nothing_private(monkeypatch, capsys) -> None:
+    page = _refusal(
+        "upstream.test /secret/path?role=42 from 203.0.113.9 with tok-en-1 by 198.51.100.7 https%3A%2F%2Fupstream.test%2Fsecret%2Fpath",
+        **{"set-cookie": "session=abc", "x-echo": "tok-en-1", "location": "https://upstream.test/secret/path"},
+    )
+    sent = {"X-Forwarded-For": "203.0.113.9", "x-token": "tok-en-1", "authorization": "tok-en-1"}
+
+    entry = _logged(monkeypatch, capsys, page, url="https://upstream.test/secret/path?role=42", headers=sent)
+
+    text = json.dumps(entry)
+    for private in ("upstream.test", "/secret/path", "secret%2Fpath", "role=42", "203.0.113.9", "tok-en-1", "session=abc"):
+        assert private not in text
+    assert "198.51.100.7" in text  # our own server's address, the one the firewall names
+
+
+def test_a_long_block_page_is_cut_but_keeps_both_ends(monkeypatch, capsys) -> None:
+    entry = _logged(monkeypatch, capsys, _refusal("start " + "x" * 50_000 + " trace-id-at-the-end"))
+    assert len(entry["page"]) < 3_100
+    assert entry["page"].startswith("start")
+    assert entry["page"].endswith("trace-id-at-the-end")
+
+
+def test_a_block_is_logged_once_an_hour_per_host(monkeypatch, capsys) -> None:
+    now = [1000.0]
+    monkeypatch.setattr(upstream, "monotonic", lambda: now[0])
+    client, _ = _client_answering(WAF_PAGE)
+    monkeypatch.setattr(upstream, "_get_client", lambda: client)
+
+    def refused() -> int:
+        with pytest.raises(AppError):
+            upstream.request_json(method="GET", url="https://upstream.test/x", headers={})
+        return capsys.readouterr().out.count("upstream block: ")
+
+    counts = []
+    for wait in (0, 61, 3600):
+        now[0] += wait
+        counts.append(refused())
+    assert counts == [1, 0, 1]
+
+
+def test_a_page_that_cannot_be_logged_changes_nothing_for_the_caller(monkeypatch) -> None:
+    client, _ = _client_answering(WAF_PAGE)
+    monkeypatch.setattr(upstream, "_get_client", lambda: client)
+    monkeypatch.setattr(upstream, "_block_report", lambda *_: 1 / 0)
+
+    with pytest.raises(AppError) as caught:
+        upstream.request_json(method="GET", url="https://upstream.test/x", headers={})
+    assert caught.value.code == "UPSTREAM_RATE_LIMITED"
+
+
+def test_the_worker_logs_a_block_page_too(monkeypatch, capsys) -> None:
+    _on_the_worker(monkeypatch, (405, "text/html", b"<p>Blocked</p>"))
+    with pytest.raises(AppError):
+        upstream.request_text(url="https://upstream.test/x", headers={})
+    assert '"page": "<p>Blocked</p>"' in capsys.readouterr().out
