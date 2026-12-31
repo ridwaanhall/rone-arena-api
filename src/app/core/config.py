@@ -72,7 +72,7 @@ DEBUG: bool = env_bool("DEBUG", default=False)
 # Release version, shown in the OpenAPI schema, /api metadata, and the web UI.
 # Hardcoded on purpose: a release is a code change, so the version lives with
 # the code instead of drifting per deployment. Keep pyproject.toml in sync.
-PROJECT_VERSION: str = "1.16.5"
+PROJECT_VERSION: str = "1.16.6"
 
 # Two independent reasons the service may be restricted.
 #   IS_MAINTENANCE  - the service is being worked on; no alternative host to
@@ -122,7 +122,7 @@ DONATION_MIN: int = env_int("DONATION_MIN", default=5)
 DONATION_NOW: int = env_int("DONATION_NOW", default=0)
 DONATION_TARGET: int = DONATION_STAGES[-1][0]
 DONATION_PERIOD: str = env_str("DONATION_PERIOD", default="month")
-DONATION_SINCE: str = env_str("DONATION_SINCE", default="2026-12-01")
+DONATION_SINCE: str = env_str("DONATION_SINCE", default="2027-01-01")
 
 SUPPORT_DETAILS: dict[str, str] = {
     "support_message": (
