@@ -20,6 +20,16 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.1.0",
+        "date": "2026-12-31",
+        "summary": "Maintenance now ends by itself, and every time is shown in UTC.",
+        "improved": [
+            "When maintenance has an end time, everything opens again at that moment.",
+            "The maintenance page shows its end time in UTC, the same clock the daily share follows.",
+            "We can now see busy moments minute by minute, so we can react sooner.",
+        ],
+    },
+    {
         "version": "2.0.1",
         "date": "2026-12-31",
         "summary": "Updates now reach the site by themselves.",
