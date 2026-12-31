@@ -66,3 +66,15 @@ def test_old_addresses_redirect_as_they_do_in_the_app(built) -> None:
     for route in redirects.routes:
         if "{" not in route.path and not route.path.startswith("/api/"):
             assert route.path in sources, route.path
+
+
+def test_the_site_is_drawn_without_the_secret_key(tmp_path) -> None:
+    """Cloudflare builds the website, and the key is not there."""
+    import os
+    import subprocess
+    import sys
+
+    env = {k: v for k, v in os.environ.items() if k != "ADDRESS_KEY"} | {"PYTHONPATH": str(ROOT / "src")}
+    code = f"import runpy; runpy.run_path({str(ROOT / 'scripts' / 'build_site.py')!r}); import app.core.config as c; print(c.ADDRESS_KEY)"
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, cwd=tmp_path, env=env)
+    assert result.stdout.strip() == "not-needed-to-draw-pages"

@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "edge" / "site"
 # What a page says must not depend on the computer that builds it (a local .env sets DEBUG).
 os.environ |= {"DEBUG": "false", "IS_MAINTENANCE": "false", "IS_HIGH_TRAFFIC": "false", "BASE_URL": "https://arena.rone.dev/"}
+# The settings ask for a key, but no page may need the real one: with this, a page that tried would fail the build.
+os.environ["ADDRESS_KEY"] = "not-needed-to-draw-pages"
 sys.path.insert(0, str(ROOT / "src"))
 
 from fastapi.testclient import TestClient  # noqa: E402
