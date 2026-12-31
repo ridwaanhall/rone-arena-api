@@ -34,7 +34,7 @@ Before merging, check the PR's newest commit is the bump; a PR without one is no
 
 ## 3. After merge (automatic)
 
-- Workers Builds deploys `main`: `rone-arena-reader` (the private parser) and `rone-arena-edge` (`arena.rone.dev`, website included).
+- Workers Builds deploys `main`: `rone-arena-reader` (the private parser), `rone-arena-edge` (`arena.rone.dev`, website included) and `rone-arena-admin`.
 - `.github/workflows/release-tag.yml` runs on pushes to `main` that change `pyproject.toml`.
   `.github/scripts/release_tag.py` tags the merge commit `X.Y.Z` (no `v`) only when the version went **up**
   compared with the commit before the push and no tag of that name exists, then publishes a GitHub Release

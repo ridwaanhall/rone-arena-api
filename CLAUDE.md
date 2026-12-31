@@ -28,7 +28,7 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
 - **The collector asks the reader** for the same `/api/esports/...` paths and keeps the bytes, so parsers stay here in Python. A new
   league endpoint must be added to `fixedJobs` or `linksIn` in `collector.js`, or it answers 503 `DATA_NOT_COLLECTED`.
   5 paths a run measured 8 to 17 ms of CPU; the free plan allows 10, so measure again before raising `JOBS_A_RUN`.
-- **Admin** (`edge/admin/`, its own Worker `rone-arena-admin` on the same D1; `npm run admin` to try it): apps, their keys (two at most,
+- **Admin** (`edge/admin/`, `admin.arena.rone.dev`, its own Worker `rone-arena-admin` on the same D1, deployed from `main` like the others; `npm run admin` to try it): apps, their keys (two at most,
   only the hash is stored), allowances, the day's use and the switches. Plain HTML forms, everything escaped by `html` in `html.js`;
   every removal or stop asks first. Two locks: Cloudflare Access, and the secret `ADMIN_EMAILS` checked against `ctx.access`. It must
   have no static assets (they hide `ctx.access`), and who may sign in is never written in this repository.
