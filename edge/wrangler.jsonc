@@ -8,7 +8,7 @@
   "assets": { "directory": "../public" },
   "vars": {
     // The app that parses the league pages and draws the website.
-    "ORIGIN": "https://arena.fastapicloud.dev",
+    "ORIGIN": "https://arena-1743b1e0.fastapicloud.dev",
     "PUBLIC_URL": "https://arena.rone.dev"
   },
   // ORIGIN_KEY is an optional secret: the same value as on the app, once the app only answers this Worker.

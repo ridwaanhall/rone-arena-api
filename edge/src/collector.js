@@ -100,8 +100,12 @@ async function askOrigin(env, path) {
 /** What came back: `stored`, `refused`, `missing` or `failed`, with the links of a stored answer. */
 async function read(env, item, response, now) {
 	if (REFUSED.has(response.status)) return { outcome: "refused", why: response.status };
-	if (response.status === 404) return { outcome: "missing" };
 	const type = response.headers.get("content-type") ?? "";
+	if (response.status === 404) {
+		// The app says why in JSON. An empty 404 is its host saying that no app lives at this address.
+		if (!type.startsWith("application/json")) throw new Error("no app at ORIGIN");
+		return { outcome: "missing" };
+	}
 	if (response.status !== 200) return { outcome: "failed", why: response.status };
 	if (isImage(item.path)) {
 		if (!type.startsWith("image/")) return { outcome: "failed", why: type };

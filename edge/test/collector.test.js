@@ -184,6 +184,19 @@ test("a match that has ended is fetched once more, then rarely", async () => {
 	assert.equal(job("/api/esports/id/matches/1").next_at, next);
 });
 
+test("an empty 404 means the app is gone, not the page: tried again in 10 minutes, and the run stops", async () => {
+	only("/api/esports/id/standings?lang=en", "/api/esports/my/standings");
+	const asked = [];
+	answers = (path) => {
+		asked.push(path);
+		return new Response(null, { status: 404 });
+	};
+	const report = await collect(env, START);
+	assert.equal(asked.length, 1);
+	assert.equal(report.failed, 1);
+	assert.equal(env.DB.sqlite.prepare("SELECT max(next_at) AS n FROM jobs").get().n, START + 10 * MINUTE);
+});
+
 test("a page that does not exist is asked again a day later, and pauses nothing", async () => {
 	only("/api/esports/id/matches/9");
 	answers = () => refuse(404, "MATCH_NOT_FOUND");
