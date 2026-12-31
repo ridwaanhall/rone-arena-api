@@ -204,3 +204,14 @@ test("a page that does not exist is asked again a day later, and pauses nothing"
 	assert.equal(job("/api/esports/id/matches/9").next_at, START + 24 * HOUR);
 	assert.equal(env.DB.sqlite.prepare("SELECT count(*) AS n FROM sources").get().n, 0);
 });
+
+test("a league page cannot lead the collector to any other address", async () => {
+	only("/api/esports/kh/teams");
+	const image = (text) => `https://proxy.test/?url=${encodeURIComponent(encodeURIComponent(`/api/esports/kh/images/${text}`)).replaceAll("%252F", "%2F")}`;
+	const before = jobs().length;
+	answers = () => ({ teams: [{ team_id: "../../../user/info" }, { team_id: "a?x=1" }, { team_id: "b#c" }, { team_id: "good-team" }, { team_id: "x".repeat(400) }], broken: "%2Fapi%2Fesports%2Fkh%2Fimages%2F%25E0%25A4%25A", up: image("..%2F..%2F..%2Fuser%2Finfo") });
+	const report = await collect(env, START);
+	assert.equal(report.stored, 1);
+	assert.deepEqual(jobs().map((row) => row.path).slice(0), ["/api/esports/kh/teams", "/api/esports/kh/teams/good-team"]);
+	assert.equal(before, 1);
+});

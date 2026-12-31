@@ -83,10 +83,10 @@ the flag is for.
 
 ## Acceptable use
 
-- Identify your app. Send a `User-Agent` that names it and says how to reach you,
-  for example `MyApp/1.0 (+https://example.com; me@example.com)`. We use it to
-  contact you before we limit anything. Requests without one still work today,
-  but may get a lower limit later, announced in advance.
+- Identify your app with its API key: from 1 February 2027 the key is how we know who is calling
+  (see "Rate limit"). Also send a `User-Agent` that names the app, for example
+  `MyApp/1.0 (+https://example.com)`. It helps us read our traffic and proves nothing; a
+  request with an empty `User-Agent` is refused.
 - Do not send traffic that degrades the service for others. Automated load that
   does may be blocked without notice.
 - Do not use the service to build anything that violates the terms of the game
@@ -164,21 +164,21 @@ tournament that makes no profit is always given permission, unless it is on the 
 carry conditions. It cannot be passed on to another project or owner. It covers the use of
 this service only: it gives no rights to the game's data, names, logos or images, which
 remain Moonton's, and the holder makes sure the project follows Moonton's terms. It is not
-an endorsement, and it does not raise the request limit. A new way of earning money, or
+an endorsement, and it does not raise the limit per IP address. A new way of earning money, or
 another app or site, needs our written yes first. We decide on the answers in the request: if
 one that matters was not true, the permission may end at once.
 
 **Events.** A permission for a tournament, show or broadcast is for the dates it names and ends
 by itself after the last one. An organiser may ask for a whole season at once. An event that only uses
-Arena Academy's overlays sends no requests of its own, so it gets no User-Agent.
+Arena Academy's overlays sends no requests of its own, so it gets no key.
 
 **Not public yet.** A project without a public address may ask, and is listed without one. It
 sends us the address before it opens to the public, and its 30 days to be seen start when it
 first uses the API.
 
 Every permission is listed publicly at
-<https://arena.rone.dev/permissions>: the project, holder, country, use, User-Agent,
-dates and conditions, never an email address, phone number or traffic figure, and a
+<https://arena.rone.dev/permissions>: the project, holder, country, use, dates and
+conditions, never its API key, an email address, phone number or traffic figure, and a
 person's name only if they agree. A project that makes no profit needs no permission, but
 may ask to be listed.
 
@@ -191,13 +191,14 @@ you ask or a year after it ends.
 **When it ends.** We may withdraw a permission with 30 days' notice, or at
 once if its conditions are broken. By the day it ends, the use that needed it stops.
 
-**Your User-Agent.** With the permission we assign a User-Agent, such as
-`MyProject/1.0 (+https://example.com; P-2026-001)`. It names your project and contains
-your permission number, so your traffic can be told apart and checked every month. Send it
-exactly, on every request, and never put an email address in it: it is published. A
-permission is listed as Pending until that User-Agent is seen in our traffic, then Active;
-if it is not seen within 30 days, the permission ends. The number is public and proves nothing by
-itself: sending another project's User-Agent gives no permission and breaks these terms.
+**Your API key.** With the permission we send you an API key for the project, with a daily
+limit that fits it. Send it on every request in the `X-API-Key` header, and keep it out of public
+code: it is how we tell your traffic apart, and it is never published. If it leaks, write to us and we replace
+it. A permission is listed as Pending until its requests are seen in our traffic, then Active; if
+none is seen within 30 days, the permission ends. The permission number is public and proves
+nothing by itself. Using another project's key gives no permission and breaks these terms.
+Permissions given before 2027 came with a User-Agent instead: it is accepted until 31 January 2027, and
+the key replaces it from 1 February.
 
 **Please support the project.** If you earn money with the API, we recommend supporting it at
 <https://arena.rone.dev/buckme>, and every permission we give for commercial use asks this too.
@@ -225,8 +226,9 @@ including running your own copy. The game's data stays Moonton's there too.
 A change that limits free use is announced at least 30 days before it applies, here and on
 <https://arena.rone.dev/whats-new>. It never reaches back to earlier use, or to a permission
 already given: that permission keeps the conditions it was given with, unless its holder agrees
-to new ones. The one exception is the rate limit after the game's server blocks us: it can be
-lowered at once, for a time, to keep the service working for everyone (see "Rate limit").
+to new ones. There are two exceptions. The rate limit can be lowered at once, for a time, after the
+game's server blocks us, to keep the service working for everyone (see "Rate limit"). And from
+1 February 2027 every app needs its API key, also one with a permission.
 
 **New from 1 February 2027.** Until then the earlier terms apply.
 

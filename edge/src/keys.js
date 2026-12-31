@@ -14,15 +14,21 @@ const MAX_KEPT = 1000;
 const COUNT_EVERY = 5;
 const EXACT_UNTIL = 10_000;
 const KEY_SEEN_MS = 3_600_000;
+// Any script can say that it is our website, so one visitor gets this much of the website's share in a day. High enough for a
+// shared address (a school, a phone network). Counted in this copy of the Worker alone, and an address is never written down.
+const VISITOR_LIMIT = 1000;
+// Our other site, whose pages call from the visitor's browser, where no key can be kept secret.
+const ACADEMY = "https://arena-academy.rone.dev";
 const KEY = /^rone_[0-9a-f]{40}$/;
 
 const kept = new Map();
 // Today's use as this copy of the Worker knows it, by app: two keys of one app share it. `total` is everyone's.
-let today = { day: "", used: new Map(), total: 0 };
+const newDay = (day) => ({ day, used: new Map(), visitors: new Map(), total: 0 });
+let today = newDay("");
 
 export function forgetKeys() {
 	kept.clear();
-	today = { day: "", used: new Map(), total: 0 };
+	today = newDay("");
 }
 
 const COLUMNS = "a.*, COALESCE(u.requests, 0) AS used, (SELECT COALESCE(SUM(requests + refused), 0) FROM usage WHERE day = ?1) AS total";
@@ -83,8 +89,8 @@ export async function checkCaller(request, env, ctx, now, keysOnly = false) {
 	if (key !== null && !KEY.test(key)) return invalid();
 
 	const day = dayOf(now);
-	if (today.day !== day) today = { day, used: new Map(), total: 0 };
-	const fromSite = request.headers.get("sec-fetch-site") === "same-origin";
+	if (today.day !== day) today = newDay(day);
+	const fromSite = request.headers.get("sec-fetch-site") === "same-origin" || request.headers.get("origin") === ACADEMY;
 	const who = key ? await hashKey(key) : fromSite ? WEBSITE : NO_KEY;
 	let app;
 	try {
@@ -96,6 +102,12 @@ export async function checkCaller(request, env, ctx, now, keysOnly = false) {
 	}
 
 	const reset = startOf(day) + DAY;
+	const visitor = who === WEBSITE && request.headers.get("cf-connecting-ip");
+	const visits = visitor ? (today.visitors.get(visitor) ?? 0) + 1 : 0;
+	if (visitor) {
+		if (today.visitors.size >= 10 * MAX_KEPT) today.visitors.clear();
+		today.visitors.set(visitor, visits);
+	}
 	const wait = { "retry-after": String(Math.max(1, Math.ceil((reset - now) / 1000))) };
 	if (who === NO_KEY && keysOnly) {
 		return refuse(app?.id ?? REFUSED, 503, "SERVICE_BUSY", "The service is very busy, so only apps with an API key are answered right now.", `Keys are free: ${env.PUBLIC_URL}/api`, { "retry-after": "600" });
@@ -109,6 +121,8 @@ export async function checkCaller(request, env, ctx, now, keysOnly = false) {
 		return refuse(app.id, 401, "API_KEY_REQUIRED", "Send your app's API key in the X-API-Key header.", `Keys are free: ${env.PUBLIC_URL}/api`);
 	}
 	if (app.paused_at) return refuse(app.id, 403, "APP_PAUSED", "This app has been paused by the service.", app.pause_reason || "Write to hello@rone.dev to talk about it.");
+
+	if (visits > VISITOR_LIMIT) return refuse(app.id, 429, "DAILY_LIMIT_REACHED", "You have used this website a lot today. For your own app, use an API key.", `Keys are free: ${env.PUBLIC_URL}/api`, wait);
 
 	const allowed = limitOn(app, day);
 	const used = today.used.get(app.id);

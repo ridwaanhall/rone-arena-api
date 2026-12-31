@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { handle } from "../admin/index.js";
 import { dayAfter, dayOf, hashKey } from "../src/apps.js";
@@ -299,4 +300,16 @@ test("analytics by minute, hour, day, week and month add up in UTC", async () =>
 	for (const odd of ["by=constructor", "by=hour&to=x", "by=hour&to=2099-01-01T00:00", "by=minute&to=1970-01-01T00:00"]) await facts(odd);
 	assert.deepEqual(await facts("by=hour", "/analytics"), ["16", "3"]);
 	assert.match((await get("/analytics")).text, /Stats Bot[\s\S]*Open/);
+});
+
+test("the admin wears the site's dark theme, links to the site and stays out of search engines", async () => {
+	const { text, headers } = await get("/");
+	const css = readFileSync(new URL("../../public/static/css/arena.css", import.meta.url), "utf8");
+	const tokens = (part) => Object.fromEntries([...part.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})/g)].map(([, name, value]) => [name, value]));
+	const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
+	const { mark, "mark-ink": ink } = tokens(block(":root {"));
+	assert.deepEqual(tokens(text.slice(0, text.indexOf("</style>"))), { mark, "mark-ink": ink, ...tokens(block(':root[data-theme="dark"]')) });
+	assert.match(text, /<a href="https:\/\/arena\.rone\.dev\/"[^>]*>Open site<\/a>/);
+	assert.match(text, /<meta name="robots" content="noindex, nofollow, noarchive">/);
+	assert.match(headers.get("x-robots-tag"), /noindex, nofollow/);
 });

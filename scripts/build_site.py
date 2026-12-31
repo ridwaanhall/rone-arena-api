@@ -9,6 +9,8 @@ No key and no network are needed: pages never open an encrypted address.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import os
 import re
 import shutil
@@ -37,6 +39,14 @@ API = {
     "/api": "api/index.json", "/api/buckme": "api/buckme.json", "/api/openapi.json": "api/openapi.json",
     "/api/docs": "api/docs.html", "/api/redoc": "api/redoc.html",
 }
+# The API reference pages load these from a public file server. One exact version with its fingerprint: a changed file does not run,
+# since a script on our address could read a signed-in player's token. The fingerprints are of the files in the npm packages.
+OUTSIDE = {
+    "swagger-ui-dist@5/swagger-ui.css": ("swagger-ui-dist@5.36.0/swagger-ui.css", "z/AtSaOHGn5MJ5auAHXUypohywlIWLBZo1jeGmhdpVIbCnFhxAH92cwdV41oyINc"),
+    "swagger-ui-dist@5/swagger-ui-bundle.js": ("swagger-ui-dist@5.36.0/swagger-ui-bundle.js", "fUpRgC19yPykTqzdrUbdAg8NTiu16NEKf9U12J+IJWCg8/1mEI8f2+PEIz60Wyd+"),
+    "redoc@2/bundles/redoc.standalone.js": ("redoc@2.5.4/bundles/redoc.standalone.js", "w447zOpYfw/1Tv/5AK9NfHTlQIqE3RVR6KY62jCyy9zNDgO64cMwGGP1Fj0zJVf5"),
+}
+OUTSIDE_AT = "https://cdn.jsdelivr.net/npm/"
 HEADERS = f"""
 # Written by scripts/build_site.py.
 /*.md
@@ -73,6 +83,38 @@ REDIRECTS = """
 """
 
 
+def pin(text: str) -> str:
+    """The page with its outside files pinned to one version and fingerprint."""
+    for loose, (exact, fingerprint) in OUTSIDE.items():
+        text = text.replace(f'"{OUTSIDE_AT}{loose}"', f'"{OUTSIDE_AT}{exact}" integrity="sha384-{fingerprint}" crossorigin="anonymous"')
+    return text
+
+
+def policy(target: Path) -> str:
+    """The security headers of every page: only our own scripts run, and no other site can show a page in a frame."""
+
+    def csp(files: list[Path], scripts: str, styles: str = "", more: str = "") -> str:
+        inline = {script for file in files for script in re.findall(r"<script>(.*?)</script>", file.read_text(), re.S)}
+        hashes = sorted(f"'sha256-{base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()}'" for script in inline)
+        return (
+            f"  Content-Security-Policy: default-src 'none'; script-src 'self' {' '.join(hashes)} {scripts}; "
+            f"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com {styles}; font-src 'self' https://fonts.gstatic.com; "
+            f"img-src 'self' data: https:; media-src https:; manifest-src 'self'; "
+            f"connect-src 'self' {ADDRESS} https://api.github.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; "
+            f"form-action 'self'; base-uri 'none'; frame-ancestors 'none'{more}"
+        )
+
+    reference = {"/api/docs": target / "api/docs.html", "/api/redoc": target / "api/redoc.html"}
+    every = [file for file in target.rglob("*.html") if file not in reference.values()]
+    rules = ["", "/*", csp(every, "https://www.googletagmanager.com"), "  X-Frame-Options: DENY", "  Referrer-Policy: strict-origin-when-cross-origin"]
+    rules.append("  Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()")
+    for path, file in reference.items():
+        used = re.findall(rf'"({re.escape(OUTSIDE_AT)}[^"]+)"', file.read_text())
+        scripts, styles = (" ".join(url for url in used if url.endswith(end)) for end in (".js", ".css"))
+        rules += ["", path, "  ! Content-Security-Policy", csp([file], scripts, styles, "; worker-src blob:")]
+    return "\n".join([*rules, ""])
+
+
 def pages(client: TestClient) -> dict[str, str]:
     """Every address of the website, and the file that answers it."""
     listed = [loc.removeprefix(ADDRESS) or "/" for loc in re.findall(r"<loc>([^<]+)</loc>", client.get("/sitemap.xml").text)]
@@ -93,9 +135,9 @@ def build(target: Path = SITE) -> int:
             raise SystemExit(f"{path} answered {response.status_code}")
         file = target / name
         file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_bytes(response.content)
+        file.write_bytes(pin(response.text).encode() if name.startswith("api/") and name.endswith(".html") else response.content)
     with (target / "_headers").open("a") as headers:
-        headers.write(HEADERS)
+        headers.write(HEADERS + policy(target))
     (target / "_redirects").write_text(REDIRECTS.lstrip())
     return len(files)
 

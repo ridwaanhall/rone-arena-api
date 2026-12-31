@@ -61,7 +61,7 @@ KEY_FACTS: list[str] = [
     "A 503 `UPSTREAM_UNAVAILABLE` means the game service itself refuses that data (the deprecated hero ratings, offline since Dec 2026).",
     f"`arena.rone.dev` allows {EDGE_RATE_LIMIT_REQUESTS} requests every {EDGE_RATE_LIMIT_SECONDS} seconds per IP on `/api/` paths; over that it answers a plain 429 and blocks the address for 10 seconds, so wait and send requests one at a time."
     + (f" This is lowered for now because the game's server blocked us; it returns to {EDGE_RATE_LIMIT_NORMAL} after 3 months without a block." if EDGE_RATE_LIMIT_REQUESTS != EDGE_RATE_LIMIT_NORMAL else ""),
-    "Send a User-Agent that names your app and a contact, for example `MyApp/1.0 (+https://example.com; me@example.com)`. Patch-only reference data (items, emblems, spells, roles, ranks, the hero list, positions) is cached for 6 hours: cache it on your side too.",
+    "The API key says who is calling. Also send a User-Agent that names your app, for example `MyApp/1.0 (+https://example.com)`: it proves nothing, but an empty one is refused. Patch-only reference data (items, emblems, spells, roles, ranks, the hero list, positions) is cached for 6 hours: cache it on your side too.",
     "A 429 `UPSTREAM_RATE_LIMITED` means the game service is throttling; back off for a few minutes instead of retrying in parallel.",
     "Use is free, funded by the community, and for use that makes no profit from the API: personal projects, community tools and an individual's own stream are fine. "
     f"Written permission from RoneAI (hello@rone.dev) is needed for: {'; '.join(permissions.NEEDS_PERMISSION)}. "
@@ -69,7 +69,6 @@ KEY_FACTS: list[str] = [
     "Show a visible credit: \"Data from Rone Arena API (https://arena.rone.dev). Game data © Moonton.\" Full rules: HOSTED_API_TERMS.md in the repository.",
     "Public hero, academy and esports answers carry an `ETag`. Send it back as `If-None-Match` to get `304 Not Modified` with no body when nothing changed.",
     "Hero, academy, news, media and lore answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
-    "If one host answers 5xx or times out, call the other: both run the same code and data.",
     "The full machine-readable schema is the OpenAPI document at `{openapi}`.",
 ]
 
@@ -427,11 +426,11 @@ def permissions_markdown() -> str:
         "## How to get permission",
         "",
         "1. Email hello@rone.dev, answering every line of the request below. It asks all we need to decide.",
-        "2. We reply within three business days with your permission number, the User-Agent to send, the conditions and a request to support the "
+        "2. We reply within three business days with your permission number, an API key for the project, the conditions and a request to support the "
         "project. Only that reply is a permission: no answer yet is not a yes.",
-        "3. Send that exact User-Agent on every request, and show the credit on every page with the data.",
-        "4. Your entry is listed as Pending, and turns Active once we see your User-Agent in our traffic. Not seen within 30 days, it ends. An event is listed for its dates and ends by itself.",
-        "5. We check every month that each User-Agent is still seen and within the rate limit, which a permission does not raise. Once a year we ask if the details are still right. A permission can be withdrawn with 30 days' notice, and stays listed with its status.",
+        "3. Send your key in the `X-API-Key` header on every request, and show the credit on every page with the data.",
+        "4. Your entry is listed as Pending, and turns Active once we see your requests in our traffic. Not seen within 30 days, it ends. An event is listed for its dates and ends by itself.",
+        "5. We check every month that each project is still seen and within its limits. A permission does not raise the limit per IP address; your key has its own daily limit, agreed with you. Once a year we ask if the details are still right. A permission can be withdrawn with 30 days' notice, and stays listed with its status.",
         "",
         "```text",
         permissions.REQUEST_EMAIL,
@@ -443,13 +442,12 @@ def permissions_markdown() -> str:
         permissions.EXAMPLE_EMAIL,
         "```",
         "",
-        f"We would reply with a User-Agent such as `{permissions.EXAMPLE_USER_AGENT}`: the project, its address and the permission number.",
-        "",
-        "Send exactly the User-Agent we assign: it names your project and contains your permission number. Never put an email address in it, because User-Agents are published here.",
+        "The key is how we know the requests are yours, so keep it out of public code. We never publish it, and replace it if it leaks. From 1 February 2027 every app needs one, also projects that already have a permission.",
     ]
     for entry in (permissions.public_record(item) for item in permissions.PERMISSIONS):
         holder = entry["holder"] + (f" ({entry['contact']})" if entry["contact"] else "")
         seen = month_name(entry["seen"] + "-01") if entry["seen"] else "not yet"
+        key = f"in use since {month_name(entry['key_seen'] + '-01')}" if entry["key_seen"] else "not used yet"
         lines += [
             "",
             f"## {entry['ref']}: {entry['project']} ({entry['status']})",
@@ -460,13 +458,11 @@ def permissions_markdown() -> str:
             f"- Holder: {holder}",
             f"- Country: {entry['country']}",
             *(
-                [f"- User-Agent: `{entry['assigned_user_agent']}`", f"- Seen in traffic: {seen}"]
-                if entry["assigned_user_agent"]
-                else ["- User-Agent: none, it only uses the overlays"]
+                [f"- Own API key: {key}", f"- Seen in traffic: {seen}"]
+                if entry["uses_api"]
+                else ["- Own API key: none, it only uses the overlays"]
             ),
         ]
-        if entry["switching"]:
-            lines.append(f"- Seen as `{entry['user_agent']}`; switching to the assigned User-Agent now")
         lines += [
             f"- Granted: {long_date(entry['granted'])}",
             f"- Ends: {long_date(entry['ends'])}",
@@ -481,7 +477,7 @@ def permissions_markdown() -> str:
         "",
         "## What we publish",
         "",
-        "The project, holder, country, use, User-Agent, dates, status and conditions. Never an email address, a phone number or traffic "
+        "The project, holder, country, use, dates, status and conditions. Never its API key, an email address, a phone number or traffic "
         "figures, and a person's name only if they agree. We use the contact's name and email only to manage the permission, and "
         "delete them when you ask or a year after it ends.",
         "",

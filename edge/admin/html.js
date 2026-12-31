@@ -39,50 +39,57 @@ export function ago(time, now) {
 	return ms < DAY ? `${length(ms)} ago` : `on ${date(time)}`;
 }
 
+// The dark theme of arena.rone.dev: these are the same tokens as in public/static/css/arena.css (a test compares them).
 const CSS = `
-body{margin:0;background:#f7f7f4;color:#121212;font:16px/1.5 Archivo,ui-sans-serif,system-ui,sans-serif}
-*{box-sizing:border-box}a{color:#121212}a:hover{color:#3f4044}p{margin:0}button,input{font:inherit}
-:focus-visible{outline:2px solid #0b57d0;outline-offset:2px}
-h1{margin:0;font-size:42px;line-height:1.05;font-weight:750;font-stretch:80%;text-wrap:balance;overflow-wrap:anywhere}
-h2{margin:0;font-size:22px;line-height:1.15;font-weight:700;font-stretch:85%}h2+.m{margin-top:6px}
-header{border-bottom:1px solid #d6d6ce}
-.bar{max-width:1200px;margin:0 auto;padding:8px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px}
-.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:3px;background:#d4f53c;font-weight:800;font-size:20px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700}nav{display:flex;flex-wrap:wrap;gap:4px}
-.day{margin-left:auto;font-size:14px;text-align:right}.day span{color:#5c5d62}
-main{max-width:1200px;margin:0 auto;padding:32px 20px 64px;display:flex;flex-direction:column;gap:34px}
+:root{color-scheme:dark;--paper:#121310;--paper-2:#1b1c18;--paper-3:#26271f;--ink:#ecece5;--ink-2:#bdbeb6;--ink-3:#8f9088;--rule:#2f302a;--mark:#d4f53c;--mark-ink:#121212;--win:#56c27a;--loss:#ff7a6b;--caution:#e0b050;--info:#7fb0ff;--page:1200px;--gutter:20px}
+@media(min-width:768px){:root{--gutter:32px}}@media(min-width:1440px){:root{--page:1320px;--gutter:40px}}@media(min-width:1920px){html{font-size:106.25%}:root{--page:1480px;--gutter:48px}}
+html{scroll-padding-top:76px}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 Archivo,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}a{color:inherit;text-underline-offset:3px}p{margin:0}button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}::selection{background:var(--mark);color:var(--mark-ink)}.key::selection,.key ::selection,.mark::selection{background:var(--mark-ink);color:var(--mark)}
+h1,h2,h3{margin:0;font-weight:800;font-variation-settings:"wdth" 72;line-height:1.02;letter-spacing:-.005em;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:2.75rem}h2{font-size:1.5rem}h3{font-size:1.1875rem}h2+.m{margin-top:6px}
+header{position:sticky;top:0;z-index:40;border-bottom:1.5px solid var(--ink);background:var(--paper)}
+.bar{max-width:var(--page);margin:0 auto;padding-inline:var(--gutter);display:flex;align-items:center;gap:12px;min-height:56px}
+.wordmark{font-weight:900;font-variation-settings:"wdth" 62;font-size:1.5rem;line-height:1;text-transform:uppercase;text-decoration:none;white-space:nowrap}.wordmark span{font-weight:400}
+header nav{display:flex;gap:20px;margin-left:14px}header nav a{flex:none;padding-block:4px;border-bottom:3px solid transparent;color:var(--ink-2);font-size:.9375rem;font-weight:600;text-decoration:none}header nav a:hover{color:var(--ink)}header nav a[aria-current]{color:var(--ink);border-color:var(--mark)}
+.day{margin-left:auto;font-size:.8125rem;line-height:1.35;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.day span{color:var(--ink-3)}
+.out{display:flex;gap:6px}.out a{display:inline-flex;align-items:center;min-height:34px;padding:0 10px;border:1px solid var(--rule);border-radius:3px;font-size:.875rem;font-weight:600;text-decoration:none;white-space:nowrap}.out a:hover{background:var(--paper-2);border-color:var(--ink-3)}
+@media(max-width:1279px){html{scroll-padding-top:112px}.bar{flex-wrap:wrap;padding-top:10px;row-gap:4px}header nav{order:9;width:100%;margin:0;overflow-x:auto;scrollbar-width:none}header nav a{padding-block:9px 7px}}
+@media(max-width:700px){html{scroll-padding-top:16px}header{position:static}.day{order:8;width:100%;margin:0;text-align:left;white-space:normal;font-size:.75rem}.day br{display:none}.out{margin-left:auto}}
+@media(max-width:420px){.wordmark{font-size:1.25rem}.out a{padding-inline:8px;font-size:.8125rem}}
+main{max-width:var(--page);margin:0 auto;padding:36px var(--gutter) 72px;display:flex;flex-direction:column;gap:34px}
 .top{display:flex;flex-direction:column;gap:14px}.line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .lead{font-size:18px}.alone{max-width:520px;margin-top:12vh;display:flex;flex-direction:column;gap:16px}
 table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
-th,td{text-align:left;vertical-align:top;border-bottom:1px solid #d6d6ce;padding:11px 14px 11px 0;font-weight:400}
-thead th{font-size:13px;font-weight:600;color:#5c5d62;border-bottom:1.5px solid #121212;padding-block:6px}
+th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--rule);padding:11px 14px 11px 0;font-weight:400}
+thead th{font-size:13px;font-weight:600;color:var(--ink-3);border-bottom:1.5px solid var(--ink);padding-block:6px}
 th:last-child,td:last-child{padding-right:0}
-.b{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1.5px solid transparent;border-radius:3px;background:#e4e4dd;color:#121212;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}
-.b:hover{background:#121212;color:#f7f7f4}.b.mark,nav .b[aria-current]{background:#d4f53c}.b.mark:hover,nav .b[aria-current]:hover{background:#121212;color:#d4f53c}
-.b.clear{background:transparent}.b.clear:hover{background:#121212}
-.b.loss{background:#f3dcd8;color:#8f1c13}.b.loss:hover,.b.stop{background:#b8261a;color:#fff}.b.stop:hover{background:#8f1c13}
+.b{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1.5px solid transparent;border-radius:3px;background:var(--paper-3);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}
+.b:hover{background:var(--ink);color:var(--paper)}.b.mark{background:var(--mark);border-color:var(--mark);color:var(--mark-ink)}.b.mark:hover{background:var(--mark-ink);color:var(--mark)}
+.b.clear{background:transparent}.b.clear:hover{background:var(--paper-2);color:var(--ink)}
+.b.loss{background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}.b.loss:hover,.b.stop{background:var(--loss);color:var(--paper)}.b.stop:hover{background:var(--ink)}
 label{display:block;font-weight:600}label+input{margin-top:6px}
-input:not([type=radio]){width:100%;min-height:44px;padding:8px 10px;border:1.5px solid #66676c;border-radius:3px;background:#f7f7f4;color:#121212;font-size:16px}
+input:not([type=radio]){width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--ink-3);border-radius:3px;background:var(--paper);color:var(--ink);font-size:16px}
 .pick{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0}.pick label{position:relative}.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-.when{border:0;margin:0;padding:0}.when legend{font-weight:600;padding:0}.when label{display:flex;gap:10px;font-weight:400;padding:8px 0;cursor:pointer}.when input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#121212}.when .from{padding:0 0 10px 30px;max-width:230px}.when .from input{width:100%;height:44px;margin-top:6px}.when .from label{display:block;font-weight:600;padding:0}h3{margin:0;font-size:17px}
-.when small{display:block;font-size:14px;color:#5c5d62}
-.pick .b{pointer-events:none}.pick input:checked+.b{background:#d4f53c}.pick input:focus-visible+.b{outline:2px solid #0b57d0;outline-offset:2px}
+.when{border:0;margin:0;padding:0}.when legend{font-weight:600;padding:0}.when label{display:flex;gap:10px;font-weight:400;padding:8px 0;cursor:pointer}.when input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--mark)}.when .from{padding:0 0 10px 30px;max-width:230px}.when .from input{width:100%;height:44px;margin-top:6px}.when .from label{display:block;font-weight:600;padding:0}
+.when small{display:block;font-size:14px;color:var(--ink-3)}
+.pick .b{pointer-events:none}.pick input:checked+.b{background:var(--mark);color:var(--mark-ink)}.pick input:focus-visible+.b{outline:2px solid var(--ink);outline-offset:2px}
 .sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}.sizes .b{display:block;padding:12px 14px;height:100%}.sizes big{display:block;font-size:20px}.sizes small{display:block;font-weight:400;font-size:14px}
-.s{border-top:1.5px solid #121212;padding-top:16px;display:flex;flex-wrap:wrap;gap:14px 32px}.s>:first-child{flex:1 1 200px}.s>:last-child{flex:999 1 620px;min-width:0}
-.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 20px;padding:9px 0;border-bottom:1px solid #d6d6ce}.row>:first-child{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.s{border-top:1.5px solid var(--ink);padding-top:16px;display:flex;flex-wrap:wrap;gap:14px 32px}.s>:first-child{flex:1 1 200px}.s>:last-child{flex:999 1 620px;min-width:0}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 20px;padding:9px 0;border-bottom:1px solid var(--rule)}.row>:first-child{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 24px}.facts{display:flex;flex-wrap:wrap;gap:12px 40px;font-variant-numeric:tabular-nums}.facts b{display:block;font-size:22px}
-.m{color:#5c5d62;font-size:14px;font-weight:400}.c{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
-.ok{color:#17773a;font-weight:600}.warn{color:#8a5a00;font-weight:600}.bad{color:#8f1c13;font-weight:600}.idle{color:#3f4044;font-weight:600}
-.note{border-left:6px solid #17773a;background:#efefea;padding:12px 14px}.note.bad{border-color:#b8261a}
-.pools{display:flex;gap:2px;align-items:end}.pools>div{min-width:0}.pools b{display:block;font-size:13px;line-height:1.2;margin-bottom:4px}.pools>:last-child b{text-align:right}.pools i{display:block;height:72px;background:#c6c7bd}.pools>:last-child i{background:#e4e4dd}.pools i i{background:#121212!important}
-.use{height:8px;background:#e4e4dd;margin:5px 0}.use i{display:block;height:8px;background:#121212}.use .warn{background:#8a5a00}.use .bad{background:#b8261a}
-.chart{border-top:1px solid #d6d6ce;min-height:160px}.chart a{color:inherit;text-decoration:none}.chart a:hover .on{background:#0b57d0}.bars .no,.dot.no{background:#b8261a}.dot{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-left:8px}.dot.on{background:#121212;margin-left:0}.by{gap:6px}.by .b[aria-current]{background:#d4f53c}
-.bars{display:grid;gap:3px;align-items:end;font-size:13px;color:#3f4044;font-variant-numeric:tabular-nums}.bars i{display:block;background:#a9aaa0}.bars .on{background:#121212}.bars .full{background:#b8261a}.bars span{display:block;height:20px;white-space:nowrap}
-.key{display:block;background:#d4f53c;padding:14px;border-radius:3px;font-size:16px}pre{margin:8px 0 0;background:#efefea;padding:14px;white-space:pre-wrap}
+.m{color:var(--ink-3);font-size:14px;font-weight:400}.c{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.ok{color:var(--win);font-weight:600}.warn{color:var(--caution);font-weight:600}.bad{color:var(--loss);font-weight:600}.idle{color:var(--ink-2);font-weight:600}
+.note{border-left:6px solid var(--win);background:var(--paper-2);padding:12px 14px}.note.bad{border-color:var(--loss)}
+.pools{display:flex;gap:2px;align-items:end}.pools>div{min-width:0}.pools b{display:block;font-size:13px;line-height:1.2;margin-bottom:4px}.pools>:last-child b{text-align:right}.pools i{display:block;height:72px;background:#45463c}.pools>:last-child i{background:var(--paper-3)}.pools i i{background:var(--ink)!important}
+.use{height:8px;background:var(--paper-3);margin:5px 0}.use i{display:block;height:8px;background:var(--ink)}.use .warn{background:var(--caution)}.use .bad{background:var(--loss)}
+.chart{border-top:1px solid var(--rule);min-height:160px}.chart a{color:inherit;text-decoration:none}.chart a:hover .on{background:var(--info)}.bars .no,.dot.no{background:var(--loss)}.dot{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-left:8px}.dot.on{background:var(--ink);margin-left:0}.by{display:flex;flex-wrap:wrap;gap:6px}.by .b[aria-current]{background:var(--mark);color:var(--mark-ink)}
+.bars{overflow-x:clip;display:grid;gap:3px;align-items:end;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}.bars i{display:block;background:#5b5c51}.bars .on{background:var(--ink)}.bars .full{background:var(--loss)}.bars span{display:block;height:20px;white-space:nowrap}
+.key{display:block;background:var(--mark);color:var(--mark-ink);padding:14px;border-radius:3px;font-size:16px}pre{margin:8px 0 0;background:var(--paper-2);padding:14px;white-space:pre-wrap}
 .buttons{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}dialog .buttons{justify-content:flex-end}
-dialog{width:calc(100% - 40px);max-width:480px;border:0;border-radius:3px;background:#f7f7f4;color:#121212;padding:24px}dialog::backdrop{background:rgba(18,18,18,.55)}dialog form{display:flex;flex-direction:column;gap:14px}dialog h2{font-size:26px}
+dialog{width:calc(100% - 40px);max-width:480px;border:1px solid var(--ink-3);border-radius:3px;background:var(--paper);color:var(--ink);padding:24px}dialog::backdrop{background:rgba(0,0,0,.7)}dialog form{display:flex;flex-direction:column;gap:14px}dialog h2{font-size:1.75rem}
 summary{cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;display:flex;align-items:center}
-@media(max-width:600px){nav{gap:0}nav .b{padding-inline:9px}h1{font-size:36px}.wide{overflow-x:auto}th,td{padding-right:10px}}
+@media(max-width:600px){.pools b{font-size:11px;font-variation-settings:"wdth" 72}h1{font-size:2.25rem}.wide{overflow-x:auto}th,td{padding-right:10px}}
 `;
 
 // Opens the "are you sure" boxes, copies, and drops a sent form from the history so a reload cannot send it again.
@@ -99,7 +106,8 @@ for (const form of document.forms) form.addEventListener('submit', (event) => { 
 document.getElementById('from')?.addEventListener('input', () => { document.querySelector('input[name=start][value=later]').checked = true; });
 const start = document.body.dataset;
 if (start.ask) open(start.ask);
-if (start.path) history.replaceState(null, '', start.path);
+// Not on a page opened normally: its own address holds the chart's view.
+if (start.path && (location.pathname !== start.path || location.search.startsWith('?done='))) history.replaceState(null, '', start.path);
 `;
 
 const TABS = [["/", "Today"], ["/apps", "Apps"], ["/analytics", "Analytics"], ["/limits", "Limits"], ["/data", "Data"], ["/switches", "Switches"], ["/changes", "Changes"]];
@@ -107,12 +115,12 @@ const TABS = [["/", "Today"], ["/apps", "Apps"], ["/analytics", "Analytics"], ["
 /** `ask`: the box to open at once. `path`: the address to show, when a form's answer is not at its own. */
 export function page({ title, tab, now, body }) {
 	const next = now && startOf(dayOf(now)) + DAY;
-	const header = now && html`<header><div class="bar"><div class="brand"><span class="logo" aria-hidden="true">R</span>Rone Arena admin</div>
-<nav aria-label="Admin">${TABS.map(([path, name]) => html`<a class="b clear" href="${path}"${path === tab ? html` aria-current="page"` : ""}>${name}</a>`)}</nav>
-<div class="day"><b>Now ${when(now)}</b><br><span>New day in ${length(next - now)}, at 00:00 UTC</span></div>
-<a class="b clear" href="/cdn-cgi/access/logout">Sign out</a></div></header>`;
+	const header = now && html`<header><div class="bar"><a class="wordmark" href="/">Rone Arena <span>admin</span></a>
+<nav aria-label="Admin">${TABS.map(([path, name]) => html`<a href="${path}"${path === tab ? html` aria-current="page"` : ""}>${name}</a>`)}</nav>
+<div class="day"><b>Now ${when(now)}</b><br> <span>New day in ${length(next - now)}, at 00:00 UTC</span></div>
+<div class="out"><a href="https://arena.rone.dev/" target="_blank" rel="noopener noreferrer">Open site</a><a href="/cdn-cgi/access/logout">Sign out</a></div></div></header>`;
 	const { ask = "", path = "" } = body.start ?? {};
-	return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Rone Arena admin</title>
+	return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="theme-color" content="#121310"><title>${title} · Rone Arena admin</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&display=swap"><style>${new Html(CSS)}</style></head>
 <body data-ask="${ask}" data-path="${path}">${header}<main>${body}</main><script nonce="NONCE">${new Html(SCRIPT)}</script></body></html>`;
 }

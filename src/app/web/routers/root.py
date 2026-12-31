@@ -356,8 +356,8 @@ def permissions_page(request: Request) -> HTMLResponse:
         "root/permissions_page.html",
         title="Permissions · Rone Arena",
         web_title="Permissions",
-        description="Every written permission to use the Rone Arena API commercially: project, holder, use, User-Agent, dates and conditions.",
-        keywords="rone arena api permission, commercial use, api license, user agent",
+        description="Every written permission to use the Rone Arena API commercially: project, holder, use, dates and conditions.",
+        keywords="rone arena api permission, commercial use, api license, api key",
         card="showcase",
         schema="CollectionPage",
         permissions=[permissions.public_record(entry) for entry in permissions.PERMISSIONS],
@@ -370,7 +370,6 @@ def permissions_page(request: Request) -> HTMLResponse:
         rules_start=permissions.RULES_START,
         request_email=permissions.REQUEST_EMAIL,
         example_email=permissions.EXAMPLE_EMAIL,
-        example_user_agent=permissions.EXAMPLE_USER_AGENT,
     )
 
 

@@ -24,12 +24,13 @@ Cambodia). JSON answers, a free API key per app, and a web page with a request f
 | Releases | [What's new](https://arena.rone.dev/whats-new) |
 
 ```bash
-curl https://arena.rone.dev/api/heroes/miya
+curl -H "X-API-Key: $RONE_ARENA_KEY" https://arena.rone.dev/api/esports/id/standings
 ```
 
 - Heroes are addressed by ID or name (`1` or `miya`).
 - `user` endpoints need a sign-in token (`Authorization: Bearer <jwt>`); everything else is public.
-- If one host answers 5xx or times out, call the other.
+- Each app sends its own free key in the `X-API-Key` header. From 1 February 2027 requests without one are refused:
+  the [terms](HOSTED_API_TERMS.md#rate-limit) say how to get it.
 
 ## Rules
 
@@ -42,7 +43,7 @@ recommend supporting the project at [arena.rone.dev/buckme](https://arena.rone.d
   > Data from [Rone Arena API](https://arena.rone.dev). Game data © Moonton.
 - **Rate limit**: 25 requests every 10 seconds per IP on `arena.rone.dev` for now (normally 50, see the [terms](HOSTED_API_TERMS.md#rate-limit)). Send requests one at a time and cache
   what you can.
-- **User-Agent**: name your app and a contact, for example `MyApp/1.0 (+https://example.com; me@example.com)`.
+- **User-Agent**: also name your app, for example `MyApp/1.0 (+https://example.com)`. The key is what identifies it.
 
 Full rules: [HOSTED_API_TERMS.md](HOSTED_API_TERMS.md).
 

@@ -1246,7 +1246,6 @@ kbd { padding: 0 4px; border: 1px solid var(--rule); border-radius: var(--radius
 .permission-steps span { font-size: 0.9375rem; color: var(--ink-2); }
 .permission-email { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--rule); background: var(--paper-2); font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .permission-facts th { width: 10rem; }
-.permission-switch { font-size: 0.875rem; color: var(--ink-2); }
 .permission-conditions { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .permission-conditions .mono { color: var(--ink-3); margin-right: 6px; }
 

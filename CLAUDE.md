@@ -32,6 +32,8 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
   only the hash is stored), allowances, the day's use and the switches. Plain HTML forms, everything escaped by `html` in `html.js`;
   every removal or stop asks first. Two locks: Cloudflare Access, and the secret `ADMIN_EMAILS` checked against `ctx.access`. It must
   have no static assets (they hide `ctx.access`), and who may sign in is never written in this repository.
+  It is always dark, with the dark tokens of `arena.css` (a test compares them). Crawlers get 403 there from a firewall rule of the zone, and nothing
+  public may link to it.
 - **The day** is Cloudflare's 100,000 requests from 00:00 UTC, split over the rows of `apps`: four of our own (`own = 1`: `website`, `no-key`,
   `pages`, `refused`) and the apps. The admin never gives more than is free. `no-key` ends on 31 January 2027 (`ends_on`; the terms say a key
   is required from 1 February). Use is written call by call until 10,000 a day, then one call in five, so counts on a busy day are a few percent off. Every other site
@@ -40,6 +42,13 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
   (`daily_limit`, `today_limit` on `today_day`, `next_limit` from `next_day`), so nothing has to run at midnight for it to change.
 - **Analytics** (`edge/admin/analytics.js`): minutes and hours from `calls` (14 days; minutes sit in a JSON column of the hour's row, so
   counting writes no extra row), days, weeks (from Monday) and months from `usage` (400 days).
+- **Security rules** (review of 31 Dec 2026, each with a test): the reader gets only the headers in `PASSED_ON` and bodies up to `MAX_BODY`; a refused call is
+  counted as `error` or `not found`, never by its made-up address; sign-in tries are limited per game account (`SIGN_INS`); images are sent with a
+  policy that runs nothing; paths taken from a league's page must pass `SAFE` in `collector.js`. The `website` share is for pages of this site and of Arena Academy, which
+  any script can claim to be, so one visitor gets `VISITOR_LIMIT` of it a day. From 1 February 2027 a firewall rule of the zone (it holds the date itself) blocks calls
+  without a key before they count in the 100,000; a new open path under `/api/` must be added to that rule. `scripts/build_site.py` writes the pages' security headers:
+  an inline script is allowed by its hash (added by itself), but a new outside address a script calls must be added to `connect-src`, or the
+  browser blocks it with only a console line. Outside scripts are pinned in `OUTSIDE` to one version and fingerprint.
 - **Switches** (`switches` table, read once a minute): `maintenance` (with an optional end, at which it opens by itself: `stillOn`; the cron then clears the row), `high-traffic` (only callers without
   a key are refused) and `game-server` (player endpoints: the Worker says so to the reader in a header, trusted only there, by `IS_READER`).
   On the public address these replace `IS_MAINTENANCE`, `IS_HIGH_TRAFFIC` and `USE_GAME_SERVER`, which still work for this app alone.
@@ -124,14 +133,15 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
   are the only full copy: what is free, what needs permission, what is not allowed, what a permission covers, the yearly check.
   `NEEDS_PERMISSION`, `NOT_ALLOWED` and `CONDITIONS` in `web/permissions.py` repeat the English bullets for `/permissions`, its
   twin, `/permissions.json` and llms.txt (a test compares them). A change to these rules stays in this repository:
-  rone.dev states only the general rule for every project and links here, its grant email takes the conditions from
-  `/permissions.json`, and Arena Academy states only the rules of its overlays and Live API. A change that limits free use is
+  rone.dev states only the general rule for every project and links here; its private `records/permissions.ts` (repository `rone-dev`) has the
+  full records and the email texts, takes the conditions from `/permissions.json`, and `npm run permissions:check` there compares the two, so
+  change the fields of the register in both repositories together; and Arena Academy states only the rules of its overlays and Live API. A change that limits free use is
   dated at least 30 days ahead under "Changes" in the terms and announced in the patch notes, and a permission keeps the
   conditions it was given with. Commercial use is asked to support the project at `/buckme`: always a recommendation, never a
   condition, and a sponsorship never gives permission. The not-allowed uses match what sponsors may not promote
   (`RULES` in `core/sponsors.py`).
 - **Usage management, not paid plans** (2 Dec 2026; #164 is closed as not planned): the Cloudflare rule blocks an
-  IP for 10 s once over the limit; callers are asked to send an identifying `User-Agent` (HOSTED_API_TERMS.md). Patch-only
+  IP for 10 s once over the limit; a caller is known by its API key; a `User-Agent` is only a courtesy and proves nothing (HOSTED_API_TERMS.md). Patch-only
   reference data (`REFERENCE_PATHS` in `core/cache_headers.py`: items, emblems, spells, roles, ranks, `/api/heroes`,
   `/api/heroes/positions`, one patch by version and `/api/heroes/{hero}/patches`, which reads every patch: 6 to 8 s on a fresh Worker copy) is cached 6 h at the edge and in browsers; everything else keeps 5 min (the patch list and `/api/patches/latest` included, so a new patch shows there first). In Cloudflare
   analytics, `504 | earlyHintsCache` rows are Early Hints lookups, not failures callers see (so were the

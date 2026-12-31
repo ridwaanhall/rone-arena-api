@@ -20,6 +20,23 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.2.0",
+        "date": "2026-12-31",
+        "summary": "A safer Rone Arena, and clearer rules about keys for apps.",
+        "new": [
+            "Every page is now protected, so other sites cannot copy it into a hidden frame.",
+            "One game account gets only a few sign-in tries a minute, to stop people guessing codes.",
+        ],
+        "improved": [
+            "The rules now say it plainly: an app is known by its own free key, not by its name.",
+            "From 1 February 2027 every app needs a key. The website itself stays open to everyone.",
+            "One visitor can no longer use up the share that everyone has.",
+        ],
+        "fixed": [
+            "The win rate calculator now explains when a number is too large, instead of failing.",
+        ],
+    },
+    {
         "version": "2.1.0",
         "date": "2026-12-31",
         "summary": "Maintenance now ends by itself, and every time is shown in UTC.",

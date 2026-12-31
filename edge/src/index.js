@@ -18,18 +18,63 @@ const NOT_COLLECTED = /^\/api\/(heroes|academy|news|media|lore|patches|search|fe
 // Worked out by the reader. The simulator reads the league's schedule there, at most once every 5 minutes for a league.
 const TOOLS = /^\/api\/(addon\/win-rate-calculator|esports\/(standings\/calculate|(id|ph|my|kh)\/standings\/simulate))$/;
 
-async function passOn(request, env, url, extra = {}, tell = {}) {
-	const headers = new Headers(request.headers);
-	headers.delete("x-api-key");
-	headers.delete("x-rone-game-server");
-	for (const [name, value] of Object.entries(tell)) headers.set(name, value);
-	const hasBody = request.method !== "GET" && request.method !== "HEAD";
+// All the reader is told about a caller. Anything else could be made up, such as `x-forwarded-for`.
+const PASSED_ON = ["accept", "authorization", "cf-connecting-ip", "content-type", "user-agent"];
+// The longest real one, a full season for the simulator, is about half of this.
+const MAX_BODY = 100_000;
+const SIGN_IN = /^\/api\/user\/auth\/(login|send-vc)$/;
+
+/** The body of a request, or `null` when it is too large. Reading stops there: a Worker copy has 128 MB for everyone. */
+async function bodyOf(request) {
+	if (Number(request.headers.get("content-length")) > MAX_BODY) return null;
+	const parts = [];
+	let size = 0;
+	for await (const part of request.body ?? []) {
+		size += part.byteLength;
+		if (size > MAX_BODY) return null;
+		parts.push(part);
+	}
+	return new Blob(parts).arrayBuffer();
+}
+
+/**
+ * A sign-in code has four digits, so tries are counted per game account, whoever sends them: 5 a minute. The account's
+ * numbers are sent on as they were counted, so no other way of writing them gets more tries.
+ */
+async function signIn(env, action, body) {
+	let form;
+	try {
+		form = JSON.parse(new TextDecoder().decode(body));
+	} catch {
+		form = null;
+	}
+	const [role_id, zone_id] = ["role_id", "zone_id"].map((name) => (["number", "string"].includes(typeof form?.[name]) ? Number(form[name]) : 0));
+	if (![role_id, zone_id].every((id) => Number.isSafeInteger(id) && id > 0)) return { refusal: problem(422, "VALIDATION_ERROR", "Send role_id and zone_id as whole numbers, in JSON.") };
+	const { success } = await env.SIGN_INS.limit({ key: `${action}:${role_id}:${zone_id}` });
+	if (!success) return { refusal: problem(429, "TOO_MANY_SIGN_INS", "Too many sign-in tries for this account. Wait a minute.", null, { "retry-after": "60" }) };
+	return { body: JSON.stringify({ ...form, role_id, zone_id }) };
+}
+
+async function passOn(request, env, url, path, extra = {}, tell = {}) {
+	const headers = new Headers(tell);
+	for (const name of PASSED_ON) if (request.headers.has(name)) headers.set(name, request.headers.get(name));
+	let body;
+	if (request.method !== "GET" && request.method !== "HEAD") {
+		body = await bodyOf(request);
+		if (body === null) return problem(413, "BODY_TOO_LARGE", "The body is too large.");
+		const [, action] = SIGN_IN.exec(path) ?? [];
+		if (action) {
+			const checked = await signIn(env, action, body);
+			if (checked.refusal) return checked.refusal;
+			body = checked.body;
+		}
+	}
 	let response;
 	try {
 		response = await env.READER.fetch(url.href, {
 			method: request.method,
 			headers,
-			body: hasBody ? await request.arrayBuffer() : undefined,
+			body,
 			redirect: "manual",
 		});
 	} catch (error) {
@@ -51,7 +96,7 @@ function whereFrom(request) {
 	return Response.json({ code: 0, msg: "ok", data }, { headers: { ...CORS, "cache-control": "private, no-store" } });
 }
 
-/** An address without its ids, to count by. */
+/** An address without its ids, to count by. Only for a good answer: a refused one can hold any made-up words. */
 const shape = (path) => path.replace(/^(\/api\/user\/[^/]+(?:\/[a-z-]+)?).*$/, "$1").replace(/\/(matches|teams|players)\/[^/]+$/, "/$1/{id}");
 
 /** The answer, and what to count: `{ response, app, what }`. `app` is `null` when the caller could not be looked up. */
@@ -90,11 +135,11 @@ async function route(request, env, ctx, now, url) {
 	if (refusal) return { response: refusal, app, what: `!${code}` };
 	let response;
 	// Player data is read live, and never kept: it belongs to one player.
-	if (player) response = await passOn(request, env, url, { ...CORS, ...headers, "cache-control": "private, no-store" }, { "x-rone-game-server": "on" });
-	else if (tool) response = await passOn(request, env, url, { ...CORS, ...headers, "cache-control": "private" });
+	if (player) response = await passOn(request, env, url, path, { ...CORS, ...headers, "cache-control": "private, no-store" }, { "x-rone-game-server": "on" });
+	else if (tool) response = await passOn(request, env, url, path, { ...CORS, ...headers, "cache-control": "private" });
 	else if (path === "/api/addon/ip") response = whereFrom(request);
 	else response = await sendAnswer(request, env, path, url.searchParams, headers);
-	return { response, app, what: response.status === 404 ? "not found" : shape(path) };
+	return { response, app, what: response.status < 400 ? shape(path) : response.status === 404 ? "not found" : "error" };
 }
 
 export async function handle(request, env, ctx, now = Date.now()) {

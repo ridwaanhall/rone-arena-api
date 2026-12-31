@@ -85,10 +85,10 @@ jika ingin tahu apa yang akan dihentikan.
 
 ## Pemakaian yang wajar
 
-- Kenalkan aplikasi Anda. Kirim `User-Agent` yang menyebut nama aplikasi dan cara
-  menghubungi Anda, misalnya `MyApp/1.0 (+https://example.com; me@example.com)`. Kami
-  memakainya untuk menghubungi Anda sebelum membatasi apa pun. Permintaan tanpa itu tetap
-  berjalan saat ini, tetapi nanti bisa mendapat batas lebih rendah, yang diumumkan lebih dulu.
+- Kenalkan aplikasi Anda dengan kunci API-nya: mulai 1 Februari 2027, dari kunci itulah kami tahu
+  siapa yang memanggil (lihat "Batas permintaan"). Kirim juga `User-Agent` yang menyebut nama
+  aplikasi, misalnya `MyApp/1.0 (+https://example.com)`. Itu membantu kami membaca lalu lintas dan
+  tidak membuktikan apa pun; permintaan dengan `User-Agent` kosong ditolak.
 - Jangan mengirim lalu lintas yang menurunkan kualitas layanan bagi orang lain. Beban
   otomatis seperti itu dapat diblokir tanpa pemberitahuan.
 - Jangan memakai layanan ini untuk membangun apa pun yang melanggar ketentuan gim yang
@@ -171,7 +171,7 @@ kecuali termasuk dalam daftar di atas.
 bisa disertai syarat. Izin tidak dapat dialihkan ke proyek atau pemilik lain. Izin hanya
 mencakup pemakaian layanan ini: izin tidak memberi hak atas data, nama, logo, atau gambar gim,
 yang tetap milik Moonton, dan pemegang izin memastikan proyeknya mematuhi ketentuan Moonton.
-Izin bukan tanda dukungan resmi dari kami, dan tidak menaikkan batas permintaan. Cara baru
+Izin bukan tanda dukungan resmi dari kami, dan tidak menaikkan batas per alamat IP. Cara baru
 menghasilkan uang, atau aplikasi atau situs lain, perlu persetujuan tertulis dari kami lebih
 dulu. Kami memutuskan berdasarkan jawaban dalam permintaan: jika jawaban yang penting ternyata
 tidak benar, izin dapat berakhir seketika.
@@ -179,15 +179,15 @@ tidak benar, izin dapat berakhir seketika.
 **Acara.** Izin untuk turnamen, acara, atau siaran berlaku untuk tanggal yang disebut di dalamnya
 dan berakhir sendiri setelah tanggal terakhir. Penyelenggara boleh meminta izin untuk satu musim
 sekaligus. Acara yang hanya memakai overlay Arena Academy tidak mengirim permintaan sendiri, jadi
-tidak mendapat User-Agent.
+tidak mendapat kunci.
 
 **Belum publik.** Proyek yang belum punya alamat publik boleh meminta izin, dan dicantumkan tanpa
 alamat. Proyek itu mengirimkan alamatnya sebelum dibuka untuk umum, dan 30 hari untuk terlihat di
 lalu lintas kami dihitung sejak proyek itu pertama kali memakai API.
 
 Setiap izin dicantumkan secara publik di
-<https://arena.rone.dev/permissions>: proyek, pemegang, negara, pemakaian, User-Agent,
-tanggal, dan syaratnya, tidak pernah alamat email, nomor telepon, atau angka lalu lintas, dan
+<https://arena.rone.dev/permissions>: proyek, pemegang, negara, pemakaian,
+tanggal, dan syaratnya, tidak pernah kunci API, alamat email, nomor telepon, atau angka lalu lintas, dan
 nama seseorang hanya jika orang itu setuju. Proyek yang tidak mencari untung tidak perlu izin,
 tetapi boleh meminta dicantumkan.
 
@@ -201,14 +201,15 @@ dihapus saat Anda memintanya atau setahun setelah izin berakhir.
 jika syaratnya dilanggar. Pemakaian yang memerlukan izin itu berhenti paling lambat pada hari
 izinnya berakhir.
 
-**User-Agent Anda.** Bersama izin itu kami menetapkan User-Agent, misalnya
-`MyProject/1.0 (+https://example.com; P-2026-001)`. User-Agent itu menyebut proyek Anda dan
-memuat nomor izin Anda, sehingga lalu lintas Anda dapat dibedakan dan diperiksa setiap bulan.
-Kirim persis seperti itu pada setiap permintaan, dan jangan pernah memasukkan alamat email:
-User-Agent dipublikasikan. Izin tercantum sebagai Pending sampai User-Agent itu terlihat di
-lalu lintas kami, lalu Active; jika tidak terlihat dalam 30 hari, izin berakhir. Nomornya
-bersifat publik dan tidak membuktikan apa pun dengan sendirinya: mengirim User-Agent milik proyek
-lain tidak memberi izin dan melanggar ketentuan ini.
+**Kunci API Anda.** Bersama izin itu kami mengirim kunci API untuk proyek Anda, dengan batas
+harian yang sesuai. Kirim kunci itu pada setiap permintaan di header `X-API-Key`, dan jangan
+menaruhnya di kode publik: dari kunci itulah kami membedakan lalu lintas Anda, dan kunci itu tidak
+pernah dipublikasikan. Jika kuncinya bocor, tulis kepada kami dan kami menggantinya. Izin tercantum
+sebagai Pending sampai permintaannya terlihat di lalu lintas kami, lalu Active; jika tidak ada yang
+terlihat dalam 30 hari, izin berakhir. Nomor izin bersifat publik dan tidak membuktikan apa pun
+dengan sendirinya. Memakai kunci milik proyek lain tidak memberi izin dan melanggar ketentuan ini.
+Izin yang diberikan sebelum 2027 memakai User-Agent: itu diterima sampai 31 Januari 2027, dan
+digantikan oleh kunci mulai 1 Februari.
 
 **Mohon dukung proyek ini.** Jika Anda menghasilkan uang dengan API ini, kami menyarankan Anda
 mendukungnya di <https://arena.rone.dev/buckme>, dan setiap izin pemakaian komersial dari kami
@@ -235,9 +236,10 @@ Anda sendiri. Data gimnya tetap milik Moonton di sana juga.
 Perubahan yang membatasi pemakaian gratis diumumkan paling lambat 30 hari sebelum berlaku, di
 sini dan di <https://arena.rone.dev/whats-new>. Perubahan tidak berlaku surut terhadap pemakaian
 sebelumnya atau izin yang sudah diberikan: izin itu tetap memakai syarat saat diberikan, kecuali
-pemegangnya menyetujui syarat baru. Satu-satunya pengecualian adalah batas permintaan setelah
-server gim memblokir kami: batas itu bisa langsung diturunkan untuk sementara, supaya layanan
-tetap berjalan untuk semua orang (lihat "Batas permintaan").
+pemegangnya menyetujui syarat baru. Ada dua pengecualian. Batas permintaan bisa langsung diturunkan
+untuk sementara setelah server gim memblokir kami, supaya layanan tetap berjalan untuk semua orang
+(lihat "Batas permintaan"). Dan mulai 1 Februari 2027 setiap aplikasi memerlukan kunci API-nya,
+termasuk yang sudah punya izin.
 
 **Baru mulai 1 Februari 2027.** Sampai tanggal itu, ketentuan sebelumnya tetap berlaku.
 

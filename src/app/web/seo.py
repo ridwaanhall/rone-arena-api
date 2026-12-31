@@ -15,7 +15,7 @@ from app.web.guides import GUIDES
 from app.web.openapi_catalog import GROUP_META, WEB_GROUPS
 
 # Share platforms cache pictures by address: raise this when the look of the cards changes.
-CARD_REVISION = 2
+CARD_REVISION = 3
 CARD_SIZE = (1200, 630)
 
 
@@ -36,7 +36,7 @@ _GROUP_COLUMNS: dict[str, list[tuple[str, str]]] = {
 
 CARDS: dict[str, dict[str, Any]] = {
     "home": _card(
-        "Rone Arena", "API", "Game data for Mobile Legends: Bang Bang, as JSON. Free, no key.",
+        "Rone Arena", "API", "Game data for Mobile Legends: Bang Bang, as JSON. Free, with a key for each app.",
         ("Heroes", "Rates and counters"), ("Academy", "Builds and items"), ("Esports", "Four leagues"), ("Guides", "Step by step"),
     ),
     "docs": _card("API", "Docs", "Every endpoint with a request form that sends the real call and shows the answer.", ("Search", "Press / anywhere"), ("Try", "In the browser"), ("Copy", "Eight languages"), ("Swagger", "And ReDoc"), label="Documentation"),

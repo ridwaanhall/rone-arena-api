@@ -78,3 +78,56 @@ def test_the_site_is_drawn_without_the_secret_key(tmp_path) -> None:
     code = f"import runpy; runpy.run_path({str(ROOT / 'scripts' / 'build_site.py')!r}); import app.core.config as c; print(c.ADDRESS_KEY)"
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, cwd=tmp_path, env=env)
     assert result.stdout.strip() == "not-needed-to-draw-pages"
+
+
+def _policies(target: Path) -> dict[str, str]:
+    """The security policy of each rule in `_headers`."""
+    rules: dict[str, str] = {}
+    for line in (target / "_headers").read_text().splitlines():
+        if line.startswith("/"):
+            rule = line.strip()
+        elif line.strip().startswith("Content-Security-Policy:"):
+            rules[rule] = line.split(":", 1)[1]
+    return rules
+
+
+def test_a_page_runs_only_our_own_scripts_and_no_site_can_frame_it(built) -> None:
+    import base64
+    import hashlib
+
+    _, target = built
+    policies = _policies(target)
+    assert set(policies) == {"/*", "/api/docs", "/api/redoc"}
+    for policy in policies.values():
+        scripts = re.search(r"script-src ([^;]+)", policy)
+        assert scripts and "unsafe" not in scripts[1] and "https: " not in scripts[1]
+        assert not re.search(r"https://cdn[^ ;]*/npm/?[ ;]", policy)
+        assert "frame-ancestors 'none'" in policy and "base-uri 'none'" in policy
+    for page in target.rglob("*.html"):
+        name = f"/{page.relative_to(target).with_suffix('')}"
+        policy = policies.get(name, policies["/*"])
+        text = page.read_text()
+        for script in re.findall(r"<script>(.*?)</script>", text, re.S):
+            assert base64.b64encode(hashlib.sha256(script.encode()).digest()).decode() in policy, name
+        assert not re.search(r"<[^>]+\son[a-z]+=", text), name
+
+
+def test_scripts_from_other_sites_are_one_exact_file(built) -> None:
+    _, target = built
+    for page in target.rglob("*.html"):
+        for tag in re.findall(r'<(?:script|link)[^>]+https://cdn[^>]+>', page.read_text()):
+            assert re.search(r"@\d+\.\d+\.\d+/", tag) and 'integrity="sha384-' in tag and "crossorigin" in tag, (page.name, tag)
+
+
+def test_headers_stay_inside_cloudflares_limit(built) -> None:
+    _, target = built
+    assert max(len(line) for line in (target / "_headers").read_text().splitlines()) < 2000
+
+
+def test_every_address_our_scripts_call_is_allowed(built) -> None:
+    """The browser blocks any other, with only a line in its console."""
+    _, target = built
+    policy = _policies(target)["/*"]
+    for file in (target / "static/js").glob("*.js"):
+        for host in re.findall(r'(?:fetch\(|\.src = )"(https://[^/"]+)', file.read_text()):
+            assert host in policy, (file.name, host)

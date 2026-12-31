@@ -63,8 +63,17 @@ const fakeSite = () => ({
 	},
 });
 
+/** The rate limiter's binding, for one minute that never ends. */
+const fakeLimit = (limit) => {
+	const counts = new Map();
+	return { limit: async ({ key }) => {
+		counts.set(key, (counts.get(key) ?? 0) + 1);
+		return { success: counts.get(key) <= limit };
+	} };
+};
+
 export function fakeEnv() {
-	return { SITE: fakeSite(), DB: fakeDb(), ANSWERS: fakeBucket(), PUBLIC_URL: "https://arena.rone.dev", READER: { fetch: (...args) => globalThis.fetch(...args) } };
+	return { SIGN_INS: fakeLimit(5), SITE: fakeSite(), DB: fakeDb(), ANSWERS: fakeBucket(), PUBLIC_URL: "https://arena.rone.dev", READER: { fetch: (...args) => globalThis.fetch(...args) } };
 }
 
 export function fakeCtx() {
