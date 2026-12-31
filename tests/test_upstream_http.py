@@ -106,6 +106,7 @@ class _JsHeaders(dict):
 
 def _on_the_worker(monkeypatch, *answers) -> list[SimpleNamespace]:
     """Pretend to run in Pyodide: a JavaScript ``fetch`` that gives ``answers`` in turn, and no httpx."""
+    upstream.clear_blocks()  # each stand-in server starts unblocked
     calls: list[SimpleNamespace] = []
     queue = list(answers)
 
@@ -213,3 +214,54 @@ def test_the_worker_keeps_a_page_s_type_and_cookies(monkeypatch) -> None:
     assert page.content == PAGE.encode()
     assert page.headers.get("content-type", "image/png") == "text/html"
     assert page.cookies == {"XSRF-TOKEN": "abc%3D", "session": "x=y"}
+
+
+# ---- while the game's server blocks us, it is left alone
+
+
+def test_a_blocked_host_is_not_called_again_for_a_minute(monkeypatch) -> None:
+    now = [1000.0]
+    monkeypatch.setattr(upstream, "monotonic", lambda: now[0])
+    client, calls = _client_answering(WAF_PAGE)
+    monkeypatch.setattr(upstream, "_get_client", lambda: client)
+
+    for path in ("x", "y", "z"):
+        with pytest.raises(AppError) as caught:
+            upstream.request_json(method="GET", url=f"https://upstream.test/{path}", headers={})
+        assert (caught.value.status_code, caught.value.code) == (429, "UPSTREAM_RATE_LIMITED")
+    assert len(calls) == 2  # the first request and its one retry, nothing after
+
+    now[0] += 61
+    with pytest.raises(AppError):
+        upstream.request_json(method="GET", url="https://upstream.test/x", headers={})
+    assert len(calls) == 4
+
+
+def test_a_plain_429_reaches_only_the_caller_who_got_it(monkeypatch) -> None:
+    # It may be about one account (too many sign-in codes), so it must not stop everyone else's requests.
+    client, calls = _client_answering(httpx.Response(429, json={}), httpx.Response(200, json={"code": 0}))
+    monkeypatch.setattr(upstream, "_get_client", lambda: client)
+
+    with pytest.raises(AppError) as caught:
+        upstream.request_json(method="GET", url="https://upstream.test/x", headers={})
+    assert caught.value.status_code == 429
+    assert upstream.request_json(method="GET", url="https://upstream.test/x", headers={}) == {"code": 0}
+    assert len(calls) == 2
+
+
+def test_a_block_on_one_host_leaves_the_others_open(monkeypatch) -> None:
+    client, _ = _client_answering(WAF_PAGE, WAF_PAGE, httpx.Response(200, json={"code": 0}))
+    monkeypatch.setattr(upstream, "_get_client", lambda: client)
+
+    with pytest.raises(AppError):
+        upstream.request_json(method="GET", url="https://upstream.test/x", headers={})
+    assert upstream.request_json(method="GET", url="https://other.test/x", headers={}) == {"code": 0}
+
+
+def test_a_block_that_the_retry_gets_past_pauses_nothing(monkeypatch) -> None:
+    client, calls = _client_answering(WAF_PAGE, httpx.Response(200, json={"code": 0}))
+    monkeypatch.setattr(upstream, "_get_client", lambda: client)
+
+    for _ in range(2):
+        assert upstream.request_json(method="GET", url="https://upstream.test/x", headers={}) == {"code": 0}
+    assert len(calls) == 3

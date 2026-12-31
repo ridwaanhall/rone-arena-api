@@ -5,8 +5,9 @@ import random
 import sys
 from collections.abc import Callable
 from functools import cache
+from time import monotonic
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from app.core.exceptions import AppError
 from app.core.images import wsrv_json
@@ -23,6 +24,10 @@ if TYPE_CHECKING:
 # Running as a Cloudflare Python Worker (Pyodide).
 ON_WORKER = sys.platform == "emscripten"
 _TIMEOUT_SECONDS = 30.0
+# How long a host that showed its firewall block page is left alone.
+BLOCK_PAUSE_SECONDS = 60
+# Host -> when it may be called again. Per process: each Worker copy has its own.
+_paused_until: dict[str, float] = {}
 
 
 class UpstreamHeaderBuilder:
@@ -170,14 +175,22 @@ def _unreachable(exc: Exception) -> AppError:
     return AppError(status_code=502, code="UPSTREAM_REQUEST_FAILED", message="Failed to fetch data", details=str(exc))
 
 
+def _rate_limited(details: str) -> AppError:
+    return AppError(
+        status_code=429,
+        code="UPSTREAM_RATE_LIMITED",
+        message="The upstream service is rate-limiting requests right now. Try again in a minute.",
+        details=details,
+    )
+
+
+def clear_blocks() -> None:
+    _paused_until.clear()
+
+
 def _check_status(status: int, *, waf_block: bool) -> None:
     if waf_block:
-        raise AppError(
-            status_code=429,
-            code="UPSTREAM_RATE_LIMITED",
-            message="The upstream service is rate-limiting requests right now. Try again in a minute.",
-            details="Upstream firewall blocked the request",
-        )
+        raise _rate_limited("Upstream firewall blocked the request")
     if status != 200:
         raise AppError(
             status_code=status,
@@ -274,6 +287,11 @@ def _httpx_fetch(method: str, url: str, headers: dict[str, str], **kwargs: Any) 
 def _fetch(method: str, url: str, headers: dict[str, str], **kwargs: Any) -> httpx.Response | WorkerResponse:
     attempt: Callable[..., httpx.Response | WorkerResponse] = _worker_fetch if ON_WORKER else _httpx_fetch
 
+    # Every request sent from a blocked address keeps the block going, so a blocked host gets none for a while.
+    host = urlsplit(url).netloc
+    if monotonic() < _paused_until.get(host, 0.0):
+        raise _rate_limited("The upstream service blocked a recent request; not asking again yet")
+
     def blocked(response: httpx.Response | WorkerResponse) -> bool:
         return _is_waf_block(response.status_code, response.headers.get("content-type"))
 
@@ -281,6 +299,8 @@ def _fetch(method: str, url: str, headers: dict[str, str], **kwargs: Any) -> htt
     if blocked(response):
         # One retry: on Workers the next request often leaves from another address.
         response = attempt(method, url, headers, **kwargs)
+    if blocked(response):
+        _paused_until[host] = monotonic() + BLOCK_PAUSE_SECONDS
     _check_status(response.status_code, waf_block=blocked(response))
     return response
 
