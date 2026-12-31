@@ -1090,7 +1090,7 @@ def test_permission_register_is_public_but_never_private() -> None:
 
     page = client.get("/permissions")
     assert page.status_code == 200
-    assert "Copy this request" in page.text and "P-2026-001" in page.text
+    assert "Copy this request" in page.text and refs[0] in page.text
     data = client.get("/permissions.json").json()
     assert [p["ref"] for p in data["permissions"]] == refs
     twin = client.get("/permissions.md")

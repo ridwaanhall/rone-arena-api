@@ -170,25 +170,6 @@ EXAMPLE_USER_AGENT = "HeroGuide/1.0 (+https://heroguide.example.com; P-2026-000)
 
 PERMISSIONS: list[dict[str, Any]] = [
     {
-        "ref": "P-2026-001",
-        "status": "Active",
-        "project": "KedaiPabz Arena page",
-        "url": "https://kedaipabz.xyz/mlbb-arena",
-        "holder": "KedaiPabz",
-        "contact": None,
-        "contact_consent": False,
-        "country": "Malaysia",
-        "scope": "A free page of hero, academy and esports data on a game top-up store, which links to the store.",
-        "assigned_user_agent": "KedaiPabz-Arena/1.0 (+https://kedaipabz.xyz; P-2026-001)",
-        "user_agent": "KedaiPabz-MLBB-Arena/2.0 (+https://kedaipabz.xyz)",
-        "seen": "2026-12",
-        "switch_by": "2026-12-02",
-        "granted": "2026-12-02",
-        "ends": ENDS_UNTIL_PLANS,
-        "conditions": ["C1", "C2", "C3", "C4", "C5"],
-        "extra": [],
-    },
-    {
         "ref": "P-2026-002",
         "status": "Active",
         "project": "MLA",
