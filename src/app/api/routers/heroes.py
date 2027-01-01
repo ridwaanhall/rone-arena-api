@@ -1003,6 +1003,11 @@ def hero_voice(
 ) -> object:
     hero_id = require_hero_id(hero_identifier, LanguageEnum.ENGLISH.value)
     story = hero_lore(hero_identifier, lang)
+    return voice_from_story(hero_id, story)
+
+
+def voice_from_story(hero_id: int, story: object) -> object:
+    """The public API and the private collector use the same voice projection."""
     data = story.get("data") if isinstance(story, dict) else None
     if not isinstance(data, dict):
         return story

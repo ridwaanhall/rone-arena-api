@@ -113,6 +113,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],  # Allows all HTTP methods (GET, POST, OPTIONS, etc.)
     allow_headers=["*"],  # Allows all headers
+    expose_headers=["ETag", "Retry-After", "X-Rone-Fetched-At", "X-Rone-Upstream-Cache"],
 )
 # Web pages answer `Accept: text/markdown` with their markdown twin and link it in a header.
 app.add_middleware(MarkdownNegotiation)
@@ -280,6 +281,8 @@ def custom_openapi() -> dict[str, object]:
 
     _inline_enum_defaults_in_parameters(openapi_schema)
     _normalize_component_schema_examples(openapi_schema)
+    from app.core.response_docs import document_responses
+    document_responses(openapi_schema)
     # Examples hold literal upstream image URLs; show them as the API now returns them.
     # They also show the source's internal fields, which answers no longer carry (`core/public_fields.py`).
     schema = public_examples(wsrv_json(openapi_schema))

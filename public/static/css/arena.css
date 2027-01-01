@@ -977,7 +977,9 @@ details.example .code { margin-top: 8px; max-height: 320px; }
 	.form-side:has(.response:not(.hidden)) .response-empty { display: none; }
 }
 .response-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 4px 20px; border-bottom: 1px solid var(--rule); }
-.response-status { padding-bottom: 10px; font-family: var(--font-mono); font-size: 0.875rem; font-weight: 600; }
+.response-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; padding-bottom: 10px; font-size: 0.875rem; }
+.response-meta time { font-variant-numeric: tabular-nums; }
+.response-status { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 600; }
 .response-status[data-tone="ok"] { color: var(--win); }
 .response-status[data-tone="warn"] { color: var(--caution); }
 .response-status[data-tone="error"] { color: var(--loss); }

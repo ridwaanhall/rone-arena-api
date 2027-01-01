@@ -26,13 +26,13 @@ export const isImagePath = (path) => IMAGE_PATH.test(path);
 
 const sameTag = (header, tag) => header?.split(",").some((item) => item.trim().replace(/^W\//, "") === tag || item.trim() === "*");
 
-export function reply(request, stored, cacheControl, extra, body = stored.body, variant = null) {
+export function reply(request, stored, cacheControl, extra, body = stored.body, variant = null, sourceTime = fetchedAt(stored)) {
 	const headers = {
 		...CORS,
 		...extra,
 		"content-type": stored.httpMetadata.contentType,
 		"cache-control": cacheControl,
-		"x-rone-fetched-at": fetchedAt(stored),
+		"x-rone-fetched-at": sourceTime,
 	};
 	// A slice of the original answer cannot reuse the whole object's tag.
 	if (body === stored.body || variant) {
