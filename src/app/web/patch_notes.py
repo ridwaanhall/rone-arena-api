@@ -20,6 +20,19 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.3.0",
+        "date": "2027-01-01",
+        "summary": "See when your data was collected and browse more heroes in your language.",
+        "new": [
+            "The playground shows when each saved answer was fetched, in UTC.",
+            "The reference explains what can go wrong and when to try again.",
+        ],
+        "improved": [
+            "Rankings use translated hero names across all 17 game languages.",
+            "Hero profiles and skill combinations are available in more languages.",
+        ],
+    },
+    {
         "version": "2.2.1",
         "date": "2027-01-01",
         "summary": "One more app has permission to use Rone Arena.",
