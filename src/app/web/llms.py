@@ -68,7 +68,7 @@ KEY_FACTS: list[str] = [
     f"Not allowed: {'; '.join(permissions.NOT_ALLOWED)}. {permissions.RULES_START} A permission covers this service only, not the game's data, names or images, which remain Moonton's. "
     "Show a visible credit: \"Data from Rone Arena API (https://arena.rone.dev). Game data © Moonton.\" Full rules: HOSTED_API_TERMS.md in the repository.",
     "Public hero, academy and esports answers carry an `ETag`. Send it back as `If-None-Match` to get `304 Not Modified` with no body when nothing changed.",
-    "Hero, academy, news, media and lore answers are cached on the server for about 10 minutes. While the game service refuses requests, the last good answer (up to a day old) is returned with the header `X-Rone-Upstream-Cache: STALE`.",
+    "The hosted API serves saved hero, academy and league data. X-Rone-Fetched-At gives the snapshot time in UTC when known. During refresh failures the last successful snapshot can remain available. A missing snapshot can return 503 DATA_NOT_COLLECTED.",
     "The full machine-readable schema is the OpenAPI document at `{openapi}`.",
 ]
 

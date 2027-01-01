@@ -23,10 +23,11 @@ comparison is weak (RFC 9110): Cloudflare turns the tag into ``W/"..."`` when it
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime, timezone
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.upstream_cache import stop_tracking, track_stale
+from app.core.upstream_cache import stop_times, stop_tracking, track_stale, track_times
 
 PUBLIC_MAX_AGE = 300
 # A stale answer may be shown for this long while a fresh one is fetched in the background.
@@ -134,6 +135,7 @@ class PublicCacheHeaders:
             return
 
         marks, token = track_stale()
+        times, time_token = track_times()
         tagged = scope["method"] == "GET"
         held: Message | None = None
         chunks: list[bytes] = []
@@ -182,12 +184,16 @@ class PublicCacheHeaders:
                     headers.append((b"access-control-allow-origin", b"*"))
                     if marks:
                         headers.append((STALE_HEADER, b"STALE"))
+                    if times and min(times) > 0:
+                        iso = datetime.fromtimestamp(min(times), timezone.utc).isoformat(timespec="milliseconds")
+                        headers.append((b"x-rone-fetched-at", iso.replace("+00:00", "Z").encode()))
                 message = {**message, "headers": headers}
             await downstream(message)
 
         try:
             await self.app(scope, receive, send_with_cache)
         finally:
+            stop_times(time_token)
             stop_tracking(token)
 
     @staticmethod

@@ -196,13 +196,70 @@ test("the schedule covers all 37 route shapes using only IDs from successful lis
 		if (path === "/api/academy/heroes/ratings") return Response.json({ code: 0, data: { list: [{ subject: 1234567 }] } });
 		return Response.json(record);
 	};
-	for (let i = 0; i < 120; i++) await warmGame(env, i * MINUTE);
+	for (let i = 0; i < 320; i++) await warmGame(env, i * MINUTE);
 	assert.ok(seen.includes("/api/academy/recommended/123"));
 	assert.ok(seen.includes("/api/academy/heroes/ratings/1234567"));
 	assert.ok(seen.includes("/api/heroes/1/patches"));
 	assert.ok(seen.every(gameRoute));
-	assert.equal(new Set(seen.map(gameRoute)).size, 37);
-	assert.equal(seen.filter(path => path === "/api/heroes/rank").length, 60);
+	// Rank details are projections of the complete rank list.
+	assert.equal(new Set(seen.map(gameRoute)).size, 36);
+	assert.equal(seen.filter(path => path === "/api/heroes/rank").length, 75);
+});
+
+test("academy rank IDs select the inclusive range from the requested language", async () => {
+	const records = [1, 11].map(start => ({ data: { rankid_start: start, rankid_end: start + 9 } }));
+	env.READER.fetch = async url => {
+		seen.push(url);
+		return Response.json({ code: 0, data: { total: 2, records } });
+	};
+	const base = "/api/academy/ranks/";
+	assert.deepEqual((await (await get(base + "10?lang=ru")).json()).data.records, [records[0]]);
+	assert.deepEqual((await (await get(base + "11?lang=ru")).json()).data.records, [records[1]]);
+	assert.deepEqual((await (await get(base + "21?lang=ru")).json()).data, { total: 0, records: [] });
+	assert.equal(seen.length, 1);
+	assert.match(seen[0], /ranks\?lang=ru&size=500$/);
+});
+
+test("localized rankings join by hero ID, date the oldest source and do not leak storage fields", async () => {
+	const base = "/api/heroes/rank";
+	const put = (suffix, records, time) => env.ANSWERS.put("v1/full" + base + suffix,
+		JSON.stringify({ code: 0, _roneFetchedAt: time, data: { total: records.length, records: records.map(data => ({ data })) } }),
+		{ uploaded: new Date(now), httpMetadata: { contentType: "application/json" } });
+	await put("?days=7&rank=mythic", [{ main_heroid: 2, main_hero_win_rate: 0.5 }, { main_heroid: 1, main_hero_win_rate: 0.9 }], now - MINUTE);
+	await put("?lang=ru", [{ main_heroid: 1, main_hero: { data: { name: "Мия" } } }, { main_heroid: 2, main_hero: { data: { name: "Бальмонд" } } }], now - HOUR);
+	const path = base + "?lang=ru&rank=mythic&days=7&size=1&index=2";
+	const res = await get(path);
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("x-rone-fetched-at"), new Date(now - HOUR).toISOString());
+	const body = await res.json();
+	assert.equal(body.data.records[0].data.main_hero.data.name, "Бальмонд");
+	assert.equal(body._roneFetchedAt, undefined);
+	assert.equal((await get(path, { "if-none-match": res.headers.get("etag") })).status, 304);
+	assert.equal(seen.length, 0);
+});
+
+test("a reader's raw errors never cross the public boundary", async () => {
+	env.READER.fetch = async () => Response.json({ status: "error", code: "private", details: "private" }, { status: 404 });
+	const response = await get("/api/heroes/12/lore");
+	assert.equal(response.status, 404);
+	assert.equal((await response.json()).code, "RESOURCE_NOT_FOUND");
+});
+
+test("localized hero wallpapers select the hero before slicing the requested page", async () => {
+	const records = [[1], [2], [1, 2]].map((heroid, id) => ({ id, data: { heroid } }));
+	await env.ANSWERS.put("v1/full/api/heroes/wallpapers?device=mobile&lang=ru",
+		JSON.stringify({ code: 0, data: { total: 3, records } }),
+		{ uploaded: new Date(now), httpMetadata: { contentType: "application/json" } });
+	const response = await get("/api/heroes/2/wallpapers?size=1&index=2&lang=ru&device=mobile");
+	assert.deepEqual((await response.json()).data, { total: 2, records: [records[2]] });
+	assert.equal(seen.length, 0);
+});
+
+test("localized voice uses the saved English profile and never accepts a visitor slug", async () => {
+	const data = { hero_id: 2, url: "/lore/hero/Example" };
+	await env.ANSWERS.put("v1/full/api/heroes/2", JSON.stringify({ data: { records: [{ data }] } }));
+	await get("/api/heroes/2/voice?lang=ms&slug=attacker");
+	assert.equal(seen[0].url, env.PUBLIC_URL + "/internal/story/2?lang=ms&slug=Example&voice=true");
 });
 
 test("the collector joins capped pages and rejects overlapping data on refresh", async () => {

@@ -333,7 +333,7 @@
 		return code < 300 ? "ok" : code < 500 ? "warn" : "error";
 	}
 
-	function setResponse(form, statusText, responseText, snippets, parsedResponse = null) {
+	function setResponse(form, statusText, responseText, snippets, parsedResponse = null, fetchedAt = null) {
 		const wrapper = form.querySelector("[data-response-wrapper]");
 		if (!wrapper) return;
 		const status = wrapper.querySelector("[data-response-status]");
@@ -342,6 +342,20 @@
 		const languageContent = wrapper.querySelector("[data-language-content]");
 
 		status.textContent = statusText;
+		const stamp = wrapper.querySelector("[data-fetched-at]");
+		const instant = fetchedAt ? Date.parse(fetchedAt) : NaN;
+		stamp.hidden = !Number.isFinite(instant);
+		stamp.textContent = "";
+		if (!stamp.hidden) {
+			const date = new Date(instant);
+			const time = document.createElement("time");
+			time.dateTime = date.toISOString();
+			time.title = time.dateTime;
+			time.textContent = date.toLocaleString("en-GB", {
+				day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC",
+			}) + " UTC";
+			stamp.append("Data fetched ", time);
+		}
 		status.dataset.tone = statusTone(statusText);
 		wrapper.querySelector("[data-response-content]").textContent = responseText;
 
@@ -576,7 +590,8 @@
 				`HTTP ${response.status}, ${elapsed} ms`,
 				parsed ? JSON.stringify(parsed, null, 2) : rawText || "(empty response)",
 				snippets,
-				parsed
+				parsed,
+				response.ok ? response.headers.get("X-Rone-Fetched-At") : null
 			);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : "Request failed.";
