@@ -114,13 +114,14 @@ EDGE_RATE_LIMIT_SECONDS: int = 10
 # =========================
 # The one place the donation numbers live: the support bar, /buckme, /api, /api/buckme and llms.txt
 # all read these, and Arena Academy reads them through /api and /api/buckme. The goal restarts each
-# period: set DONATION_NOW back to 0 and DONATION_SINCE to the period's first day.
+# month by itself (`edge/src/dated.js` and `arena.js` show 0 once DONATION_SINCE's month is over, UTC): with the
+# month's first payment, set DONATION_NOW to it and DONATION_SINCE to the month's first day.
 # The goal has three stages, filled in order: the services first, then the maintainer, then savings for
 # RoneAI projects. Each amount is the running total that covers it; the last one is DONATION_TARGET.
 DONATION_STAGES: tuple[tuple[int, str], ...] = ((100, "Services"), (600, "Maintainer"), (1000, "RoneAI projects"))
 DONATION_CURRENCY: str = env_str("DONATION_CURRENCY", default="USD")
 DONATION_MIN: int = env_int("DONATION_MIN", default=5)
-DONATION_NOW: int = env_int("DONATION_NOW", default=0)
+DONATION_NOW: int = env_int("DONATION_NOW", default=10)
 DONATION_TARGET: int = DONATION_STAGES[-1][0]
 DONATION_PERIOD: str = env_str("DONATION_PERIOD", default="month")
 DONATION_SINCE: str = env_str("DONATION_SINCE", default="2027-01-01")

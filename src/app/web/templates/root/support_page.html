@@ -12,6 +12,14 @@
 	</span>
 {% endmacro %}
 
+{% macro goal(donation) %}
+		<p>
+			<strong class="mono">{{ donation.now_text }}</strong>
+			{% if donation.next %}of <strong class="mono">{{ donation.next_text }}</strong> raised this {{ donation.period }}{% else %}raised this {{ donation.period }}. All three goals are covered.{% endif %}
+		</p>
+		{{ goal_stages(donation) }}
+{% endmacro %}
+
 {% macro sponsor_buttons() %}
 	<div class="actions">
 		{% for name, href in usd_links %}
@@ -32,11 +40,10 @@
 		{{ sponsor_buttons() }}
 	</div>
 	<div class="goal">
-		<p>
-			<strong class="mono">{{ donation.now_text }}</strong>
-			{% if donation.next %}of <strong class="mono">{{ donation.next_text }}</strong> raised this {{ donation.period }}{% else %}raised this {{ donation.period }}. All three goals are covered.{% endif %}
-		</p>
-		{{ goal_stages(donation) }}
+		<div data-since="{{ donation.since }}">
+			{{ goal(donation) }}
+			<template>{{ goal(new_month) }}</template>
+		</div>
 		<p class="goal-note">{{ funding }}</p>
 	</div>
 </header>
@@ -73,7 +80,7 @@
 					<ul class="name-grid">
 						{% for item in tier.slots %}
 							{% if item.sponsor %}
-								<li><a class="sponsor-name" href="{{ item.sponsor.url }}" target="_blank" rel="sponsored noopener">{{ item.label }}</a><span class="sponsor-host mono">{{ item.sponsor.url | replace("https://", "") | trim("/") }}</span></li>
+								<li data-until="{{ item.sponsor.until }}"><a class="sponsor-name" href="{{ item.sponsor.url }}" target="_blank" rel="sponsored noopener">{{ item.label }}</a><span class="sponsor-host mono">{{ item.sponsor.url | replace("https://", "") | trim("/") }}</span></li>
 							{% else %}
 								<li><a class="sponsor-name is-open" href="#tiers">{{ item.label }}</a><span class="sponsor-host mono">yourapp.example</span></li>
 							{% endif %}
@@ -83,7 +90,7 @@
 				{% else %}
 					<ul class="name-list{{ ' quiet' if tier.key == 'supporter' }}">
 						{% for item in tier.slots %}
-							<li>{% if item.sponsor and item.sponsor.url and tier.key == "backer" %}<a class="link" href="{{ item.sponsor.url }}" target="_blank" rel="sponsored noopener">{{ item.label }}</a>{% elif not item.sponsor and tier.key == "backer" %}<a class="link" href="#tiers">{{ item.label }}</a>{% else %}{{ item.label }}{% endif %}</li>
+							<li{% if item.sponsor %} data-until="{{ item.sponsor.until }}"{% endif %}>{% if item.sponsor and item.sponsor.url and tier.key == "backer" %}<a class="link" href="{{ item.sponsor.url }}" target="_blank" rel="sponsored noopener">{{ item.label }}</a>{% elif not item.sponsor and tier.key == "backer" %}<a class="link" href="#tiers">{{ item.label }}</a>{% else %}{{ item.label }}{% endif %}</li>
 						{% endfor %}
 					</ul>
 				{% endif %}

@@ -55,7 +55,7 @@ export function fakeBucket() {
 }
 
 /** The built website: a few files, answered as Cloudflare's own file server would. */
-const SITE = { "/": "<h1>home</h1>", "/docs": "<h1>docs</h1>", "/api/docs": "<h1>swagger</h1>", "/api/index.json": '{"status":"available"}', "/api/buckme.json": '{"links":[]}' };
+export const SITE = { "/": "<h1>home</h1>", "/docs": "<h1>docs</h1>", "/api/docs": "<h1>swagger</h1>", "/api/index.json": '{"status":"available"}', "/api/buckme.json": '{"links":[]}' };
 const fakeSite = () => ({
 	fetch: async (request) => {
 		const { pathname } = new URL(request.url);

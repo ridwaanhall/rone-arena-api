@@ -139,6 +139,22 @@
 		navToggle.textContent = open ? "Close" : "Menu";
 	});
 
+	// ------------------------------------------------------------ what the day changes
+
+	// Pages are files drawn at a deploy. Once the month of `data-since` is over, the amount starts at 0 again (the markup
+	// waits in a template), and a sponsor leaves the day after `data-until`. Days are UTC, as in edge/src/dated.js.
+	const today = new Date().toISOString().slice(0, 10);
+	for (const part of document.querySelectorAll("[data-since]")) {
+		const fresh = part.querySelector("template");
+		if (fresh && part.dataset.since.slice(0, 7) < today.slice(0, 7)) part.replaceChildren(fresh.content);
+	}
+	for (const part of document.querySelectorAll("[data-until]")) {
+		if (part.dataset.until >= today) continue;
+		const list = part.closest("ul, .logo-grid");
+		(part.closest("li, .logo-cell, .supported-by") ?? part).remove();
+		if (list && !list.children.length) (list.closest(".wall-row") ?? list).remove();
+	}
+
 	// ------------------------------------------------------------ support bar
 
 	// The support bar, top bar and section tabs are one sticky block. Scrolling down slides the bar out of view;

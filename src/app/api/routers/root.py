@@ -13,6 +13,7 @@ from app.core.config import (
     DONATION_MIN,
     DONATION_NOW,
     DONATION_PERIOD,
+    DONATION_SINCE,
     DONATION_STAGES,
     DONATION_TARGET,
     DOCS_BASE_URL,
@@ -135,6 +136,7 @@ async def api_index(request: Request) -> dict:
                 "donation_stages": [{"amount": amount, "label": label} for amount, label in DONATION_STAGES],
                 "donation_currency": DONATION_CURRENCY,
                 "donation_period": DONATION_PERIOD,
+                "donation_since": DONATION_SINCE,
                 "donation_links": {
                     "buymeacoffee": SUPPORT_DETAILS["buymeacoffee"],
                     "github_sponsors": SUPPORT_DETAILS["github_sponsors"],

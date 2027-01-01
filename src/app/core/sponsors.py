@@ -62,7 +62,7 @@ RULES: list[tuple[str, str]] = [
     ("Refunds.", "If we cannot accept a sponsorship, we return your payment minus the platform's fees."),
 ]
 
-# The sponsors. The website's pages are drawn at a deploy, so a past entry leaves them with the first deploy after `until`.
+# The sponsors. A past entry hides by itself the day after `until` (`edge/src/dated.js` and `arena.js`).
 SPONSORS: list[dict[str, str]] = [
     {"name": "@jxffb", "tier": "supporter", "since": "2027-01-01", "until": "2027-03-02"},
 ]

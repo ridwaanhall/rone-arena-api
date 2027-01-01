@@ -126,7 +126,7 @@ def test_a_supporter_is_a_name_on_the_support_page_only(monkeypatch: pytest.Monk
     monkeypatch.setattr(sponsors, "SPONSORS", [row])
     assert sponsors.check(row) == []
     page = client.get("/buckme").text
-    assert "<li>@supporter-example</li>" in page and "1 this month" in page and "Supporter 1" not in page
+    assert f'<li data-until="{TODAY}">@supporter-example</li>' in page and "1 this month" in page and "Supporter 1" not in page
     assert "- @supporter-example (Supporter)" in client.get("/buckme.md").text
     assert client.get("/api/buckme").json()["data"]["sponsors"][0]["url"] is None
     for path in ("/", "/docs", "/showcase", "/llms.txt", "/llms-full.txt"):
