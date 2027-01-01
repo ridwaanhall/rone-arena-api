@@ -18,6 +18,8 @@ export async function storeAnswer(env, path, body, contentType, now) {
 
 export const readAnswer = (env, path) => env.ANSWERS.get(PREFIX + path);
 export const headAnswer = (env, path) => env.ANSWERS.head(PREFIX + path);
+// An initial snapshot uploaded to R2 directly uses the object's own timestamp.
+export const fetchedAt = (stored) => stored.customMetadata?.fetched_at ?? stored.uploaded.toISOString();
 
 export const isLeaguePath = (path) => LEAGUE_PATH.test(path);
 export const isImagePath = (path) => IMAGE_PATH.test(path);
@@ -30,9 +32,9 @@ export function reply(request, stored, cacheControl, extra, body = stored.body) 
 		...extra,
 		"content-type": stored.httpMetadata.contentType,
 		"cache-control": cacheControl,
-		"x-rone-fetched-at": stored.customMetadata.fetched_at,
+		"x-rone-fetched-at": fetchedAt(stored),
 	};
-	// A week cut from the season is not the stored object, so it has no tag.
+	// A slice of the original answer cannot reuse the whole object's tag.
 	if (body === stored.body) {
 		headers.etag = stored.httpEtag;
 		if (sameTag(request.headers.get("if-none-match"), stored.httpEtag)) return new Response(null, { status: 304, headers });

@@ -95,3 +95,27 @@ test("the collector bounds distinct fills across the whole service each minute",
 	now += MINUTE;
 	assert.equal((await get("/api/heroes/21")).status, 200);
 });
+
+test("a direct R2 snapshot can answer covered pages without guessing missing rows", async () => {
+	const path = "/api/heroes";
+	const rows = [1, 2, 3, 4].map(hero_id => ({ data: { hero_id } }));
+	await env.ANSWERS.put("v1" + path, JSON.stringify({ code: 0, data: { total: 40, records: rows } }), {
+		httpMetadata: { contentType: "application/json" }, uploaded: new Date(now),
+	});
+	const page = await get(path + "?index=2&size=2&order=desc");
+	assert.equal(page.headers.get("x-rone-fetched-at"), new Date(now).toISOString());
+	assert.equal(page.headers.get("etag"), null);
+	assert.deepEqual((await page.json()).data, { total: 40, records: rows.slice(2) });
+	assert.equal(seen.length, 0);
+	await get(path + "?size=5");
+	await get(path + "?lang=id&size=2");
+	assert.equal(seen.length, 2);
+});
+
+test("the same cached detail answers a name in the roster and its numeric ID", async () => {
+	const roster = { code: 0, data: { records: [{ data: { hero_id: 1, hero: { data: { name: "Miya" } } } }] } };
+	await env.ANSWERS.put("v1/api/academy/heroes", JSON.stringify(roster));
+	await get("/api/heroes/1");
+	assert.deepEqual(await (await get("/api/heroes/MIYA")).json(), record);
+	assert.equal(seen.length, 1);
+});

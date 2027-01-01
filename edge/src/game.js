@@ -1,7 +1,7 @@
 /** Public game data. The timer and cold reads share one collector, one budget and the same R2 objects.
  * Only the private reader knows how to build a game request. No visitor headers cross this boundary.
  */
-import { headAnswer, readAnswer, reply, storeAnswer } from "./answers.js";
+import { fetchedAt, headAnswer, readAnswer, reply, storeAnswer } from "./answers.js";
 import { askReader, HOUR, MINUTE } from "./collector.js";
 import { CORS, problem } from "./replies.js";
 
@@ -16,6 +16,7 @@ const POPULAR = [...LISTS, ...LISTS.map(path => path + "?lang=id"), "/api/heroes
 const FRESH = 2 * HOUR;
 const CACHE = "private, max-age=300";
 const pending = new Map();
+const normalName = name => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 // Paths are already decoded. Keep identifiers away from URL delimiters, path traversal and the usage log.
 export function gameRoute(path) {
@@ -39,7 +40,12 @@ export function gameKey(path, query) {
 		if (name === "role" || name === "lane") params.append(name, value);
 		else params.set(name, value);
 	}
-	for (const [name, value] of [["lang", "en"], ["index", "1"], ["size", path.endsWith("/wallpapers") ? "12" : "20"], ["rank", "all"]]) {
+	const ascending = path === "/api/academy/heroes" || path === "/api/academy/roles";
+	for (const [name, value] of [
+		["lang", "en"], ["index", "1"], ["size", path.endsWith("/wallpapers") ? "12" : "20"], ["rank", "all"],
+		["order", ascending ? "asc" : "desc"], ["device", "desktop"], ["sort_order", "desc"], ["sort_field", "win_rate"],
+		["days", path.endsWith("/trends") ? "7" : "1"], ["past-days", "7"],
+	]) {
 		if (params.get(name) === value) params.delete(name);
 	}
 	params.sort();
@@ -91,17 +97,72 @@ function collectGame(env, key, now, refreshing) {
 export async function warmGame(env, now) {
 	const key = POPULAR[Math.floor(now / MINUTE) % POPULAR.length];
 	const stored = await headAnswer(env, key);
-	if (stored && now - Date.parse(stored.customMetadata.fetched_at) < FRESH) return;
+	if (stored && now - Date.parse(fetchedAt(stored)) < FRESH) return;
 	return collectGame(env, key, now, !!stored);
 }
 
+// When a stored page covers every requested row, preserve the reader's envelope and total.
+// An incomplete page must never masquerade as a complete response.
+async function coveredPage(env, key) {
+	const [path, search] = key.split("?");
+	const query = new URLSearchParams(search);
+	if (!query.has("size") && !query.has("index")) return null;
+	if (["size", "index"].some(name => query.has(name) && !/^\d+$/.test(query.get(name)))) return null;
+	const size = Number(query.get("size") ?? (path.endsWith("/wallpapers") ? 12 : 20));
+	const index = Number(query.get("index") ?? 1);
+	if (![size, index].every(n => Number.isSafeInteger(n) && n > 0)) return null;
+	query.delete("size");
+	query.delete("index");
+	const base = gameKey(path, query);
+	const stored = await readAnswer(env, base);
+	if (!stored) return null;
+	const answer = await stored.json();
+	const { records, total } = answer.data;
+	if (!Array.isArray(records) || !Number.isSafeInteger(total)) return null;
+	const from = (index - 1) * size;
+	if (from < total && records.length < Math.min(from + size, total)) return null;
+	answer.data.records = records.slice(from, from + size);
+	return { stored, base, body: JSON.stringify(answer) };
+}
+
+// The academy roster starts at the first hero and the main roster starts at the newest.
+// A name outside these pages still goes to the reader, which has the complete name index.
+async function byId(env, path, query) {
+	if (!gameRoute(path)?.includes("{hero_identifier}")) return null;
+	const parts = path.split("/");
+	const position = parts[2] === "heroes" ? 3 : 4;
+	const name = normalName(parts[position]);
+	if (!name || /^\d+$/.test(name)) return null;
+	const lang = query.get("lang") ?? "en";
+	for (const list of ["/api/academy/heroes", "/api/heroes"]) {
+		const roster = await readAnswer(env, gameKey(list, new URLSearchParams({ lang })));
+		if (!roster) continue;
+		const rows = (await roster.json()).data.records ?? [];
+		const id = rows.find(row => normalName(row.data?.hero?.data?.name ?? "") === name)?.data.hero_id;
+		if (Number.isSafeInteger(id) && id > 0) {
+			parts[position] = String(id);
+			return gameKey(parts.join("/"), query);
+		}
+	}
+	return null;
+}
+
 export async function sendGame(request, env, ctx, path, query, extra, now) {
-	const key = gameKey(path, query);
+	let key = gameKey(path, query);
 	if (!key) return problem(422, "VALIDATION_ERROR", "Too many or too long query values.");
-	const stored = await readAnswer(env, key);
+	let exact = await readAnswer(env, key);
+	if (!exact) {
+		const numeric = await byId(env, path, query);
+		if (numeric) {
+			key = numeric;
+			exact = await readAnswer(env, key);
+		}
+	}
+	const page = exact ? null : await coveredPage(env, key);
+	const stored = exact ?? page?.stored;
 	if (stored) {
-		if (now - Date.parse(stored.customMetadata.fetched_at) >= FRESH) ctx.waitUntil(collectGame(env, key, now, true));
-		return reply(request, stored, CACHE, extra);
+		if (now - Date.parse(fetchedAt(stored)) >= FRESH) ctx.waitUntil(collectGame(env, page?.base ?? key, now, true));
+		return reply(request, stored, CACHE, extra, page?.body);
 	}
 	const result = await collectGame(env, key, now, false);
 	if (result.error) return new Response(request.method === "HEAD" ? null : result.error, {
