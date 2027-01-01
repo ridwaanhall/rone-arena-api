@@ -88,6 +88,14 @@ recommend supporting the project at [arena.rone.dev/buckme](https://arena.rone.d
 
 Full rules: [HOSTED_API_TERMS.md](HOSTED_API_TERMS.md).
 
+### Python clients and HTTP 403
+
+Cloudflare's [Browser Integrity Check](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1010/)
+can reject Python's default `urllib` user agent before a request reaches the hosted API. An HTTP 403 response
+with Cloudflare error `1010` comes from that check. The API's JSON error codes and rate limit headers are
+unavailable in this case. Identify your app honestly in the `User-Agent` header. If the block persists, report
+the Cloudflare Ray ID and UTC time to the operator. Never include your API key in a report.
+
 ## Data and licence
 
 Game data comes from Moonton's publicly available game services; esports data from the official public sites of
