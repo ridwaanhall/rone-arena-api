@@ -44,9 +44,22 @@ the game's own code or token. Cached answers, scheduled collection and calculato
 
 ### Hero and academy data
 
-The collector saves successful public responses in R2, separately for each path and set of filters. It warms common
-English and Indonesian queries on a schedule. A new query can fill its cache on the first request. After two hours,
-the API serves the stored response while the collector refreshes it. Check `X-Rone-Fetched-At` for its age.
+The collector saves successful public responses in R2. It rotates through all 17 game languages for shared lists.
+The edge sorts and paginates complete lists, and joins rank statistics with localized hero names by ID.
+New combinations can fill on demand. After two hours, the API can serve a saved response while refreshing it.
+
+### When was this data collected?
+
+Check the HTTP response header, for example `X-Rone-Fetched-At: 2027-01-01T16:32:39.856Z`.
+It records the UTC time of the saved snapshot. Older imports without a source timestamp use their R2 upload time.
+The timestamp stays with the data on cache hits. For a result assembled from multiple lists, the oldest input
+determines the displayed time. A failed refresh leaves the last good answer in place, so a daily game update
+may take longer to appear. The playground shows **Data fetched** beside the response status. The timestamp
+is optional and lives outside the JSON body, so existing clients can keep their response models.
+
+In a browser, use `response.headers.get("X-Rone-Fetched-At")`. A missing header means the collection time is unknown.
+See [ReDoc](https://arena.rone.dev/api/redoc) for status codes and response schemas.
+
 The collector sends no player credentials or visitor headers. A refusal pauses collection for that source and leaves
 existing answers available. The separate ratings service can return `503` when the publisher has no data available.
 

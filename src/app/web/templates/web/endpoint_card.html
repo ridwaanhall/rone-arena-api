@@ -169,7 +169,10 @@
 					<button type="button" class="tab" role="tab" aria-selected="false" data-response-tab="raw">JSON</button>
 					<button type="button" class="tab" role="tab" aria-selected="false" data-response-tab="code">Code</button>
 				</div>
-				<span class="response-status" data-response-status aria-live="polite"></span>
+				<div class="response-meta" aria-live="polite">
+					<span class="response-status" data-response-status></span>
+					<span data-fetched-at hidden></span>
+				</div>
 			</div>
 
 			<div class="response-pane" data-response-pane="readable">

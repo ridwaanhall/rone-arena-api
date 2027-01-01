@@ -3,9 +3,9 @@
  */
 import { fetchedAt, headAnswer, readAnswer, reply, storeAnswer } from "./answers.js";
 import { askReader, HOUR, MINUTE } from "./collector.js";
-import { complete, FULL, PAGE_SIZE, pagePlan, readerPath, renderPage } from "./collections.js";
-import { CORS, problem } from "./replies.js";
-import { validationErrors } from "./game-validation.js";
+import { complete, FULL, PAGE_SIZE, heroSnapshot, localizedRank, pagePlan, readerPath, renderPage } from "./collections.js";
+import { problem } from "./replies.js";
+import { LANG, validationErrors } from "./game-validation.js";
 
 const HERO = /^\/api\/heroes(?:\/([^/]+)(?:\/(lore|patches|voice|stats|skill-combos|wallpapers|trends|relations|counters|compatibility))?)?$/;
 const ACADEMY = /^\/api\/academy\/(meta\/version|heroes|heroes\/catalog|roles|equipment|equipment\/expanded|spells|emblems|ranks|recommended|heroes\/ratings)$/;
@@ -42,6 +42,10 @@ for (const lang of ["en", "id"]) {
 		}
 	}
 }
+for (const lang of LANG.slice(2)) {
+	for (const path of LISTS) POPULAR.push(path + "?lang=" + lang);
+}
+for (const lang of LANG.slice(1)) POPULAR.push("/api/heroes/wallpapers?device=mobile&lang=" + lang);
 const FRESH = 2 * HOUR;
 const CACHE = "private, max-age=300";
 const pending = new Map();
@@ -91,10 +95,23 @@ export function gameKey(path, query) {
 const unavailable = (status = 503, code = "DATA_NOT_COLLECTED") => ({ status, code });
 const ratingsOffline = () => ({ ...unavailable(503, "UPSTREAM_UNAVAILABLE"), offline: true });
 
+async function storyPath(env, key, story) {
+	const profile = await readAnswer(env, FULL + "/api/heroes/" + story[1]);
+	if (!profile) return key;
+	const row = (await profile.json()).data?.records?.[0]?.data;
+	const slug = row?.url?.split("/lore/hero/")[1]?.split("?")[0]?.replace(/^\/+|\/+$/g, "");
+	if (!slug || String(row.hero_id) !== story[1] || slug.length > 120) return key;
+	const params = new URLSearchParams(key.split("?")[1]);
+	params.set("slug", slug);
+	if (story[2] === "voice") params.set("voice", "true");
+	return "/internal/story/" + story[1] + "?" + params;
+}
+
 // The indexed count bounds work across all locations, even for a flood of distinct filters.
 // A lease outlives the reader timeout. The sources table also stops new keys during a refusal.
 async function fill(env, key, now, refreshing) {
-	const source = key.startsWith(RATINGS) ? "ratings" : key.endsWith("/patches") ? "patches" : "game";
+	const story = /^\/api\/heroes\/(\d+)\/(lore|voice)(?:\?|$)/.exec(key);
+	const source = story ? "lore" : key.startsWith(RATINGS) ? "ratings" : key.endsWith("/patches") ? "patches" : "game";
 	const claim = await env.DB.prepare(
 		"INSERT INTO game_fills(path,started,retry_at) SELECT ?1,?2,?3 WHERE NOT EXISTS (SELECT 1 FROM sources WHERE name=?4 AND paused_until>?2) " +
 		"AND (SELECT count(*) FROM game_fills WHERE started>?5)<20 ON CONFLICT(path) DO UPDATE SET started=excluded.started,retry_at=excluded.retry_at WHERE retry_at<=?2 RETURNING path",
@@ -105,7 +122,8 @@ async function fill(env, key, now, refreshing) {
 	const incomplete = () => unavailable(502, "UPSTREAM_INCOMPLETE");
 	let combined;
 	for (let index = 1; index <= 5; index++) {
-		const response = await askReader(env, readerPath(key, index));
+		const path = story ? await storyPath(env, key, story) : readerPath(key, index);
+		const response = await askReader(env, path);
 		if ([403, 405, 429].includes(response.status)) {
 			await env.DB.prepare("INSERT INTO sources(name,paused_until,pause) VALUES(?1,?2+?3,?3) ON CONFLICT(name) DO UPDATE SET pause=min(pause*2,?4),paused_until=?2+min(pause*2,?4) WHERE paused_until<=?2")
 				.bind(source, now, HOUR, 24 * HOUR).run();
@@ -117,11 +135,8 @@ async function fill(env, key, now, refreshing) {
 			if (error?.details?.upstream_code === 10407) return ratingsOffline();
 		}
 		if (response.status === 504 || response.status === 408) return unavailable(504, "UPSTREAM_TIMEOUT");
-		if (json && [404, 422].includes(response.status)) {
-			const error = await response.json().catch(() => null);
-			if (error?.status === "error" && typeof error.code === "string") return { status: response.status, error: JSON.stringify(error) };
-			return response.status === 422 ? unavailable(422, "VALIDATION_ERROR") : unavailable(404, "RESOURCE_NOT_FOUND");
-		}
+		if (response.status === 422) return unavailable(422, "VALIDATION_ERROR");
+		if (response.status === 404) return unavailable(404, "RESOURCE_NOT_FOUND");
 		if (!json || response.status !== 200) return unavailable(response.status === 503 ? 503 : 502, "UPSTREAM_UNAVAILABLE");
 
 		const answer = await response.json().catch(() => null);
@@ -223,7 +238,7 @@ async function byId(env, path, query, extra) {
 		input: number, ctx: max ? { le: max } : { ge: 1 },
 	}], extra);
 	if (number !== null && number < 1) return badId();
-	const lang = path.endsWith("/patches") ? "en" : query.getAll("lang").at(-1) ?? "en";
+	const lang = /\/(patches|voice|lore)$/.test(path) ? "en" : query.getAll("lang").at(-1) ?? "en";
 	for (const list of [FULL + "/api/heroes", "/api/academy/heroes", "/api/heroes"]) {
 		const roster = await readAnswer(env, gameKey(list, new URLSearchParams({ lang })));
 		if (!roster) continue;
@@ -265,9 +280,9 @@ export async function sendGame(request, env, ctx, path, query, extra, now) {
 	if (plan?.path === "/api/academy/heroes" && (plan.roles.size || plan.lanes.size) && !await headAnswer(env, plan.positions)) {
 		await collectGame(env, plan.positions, now, false);
 	}
-	const respond = async (object, bundled = null) => {
-		const body = await renderPage(env, object, plan, bundled);
-		return body && reply(request, object, CACHE, extra, body, encodeURIComponent(key));
+	const respond = async (object, bundled = null, translation = null) => {
+		const page = await renderPage(env, object, plan, bundled, translation);
+		return page && reply(request, object, CACHE, extra, page.body, encodeURIComponent(key) + page.variant, new Date(page.time).toISOString());
 	};
 	if (plan) {
 		const full = await readAnswer(env, plan.key);
@@ -278,6 +293,8 @@ export async function sendGame(request, env, ctx, path, query, extra, now) {
 				return response;
 			}
 		}
+		const localized = await localizedRank(env, plan);
+		if (localized) return respond(localized.metrics, localized.answer, localized);
 	}
 	const exact = await readAnswer(env, key);
 	const page = exact ? null : await coveredPage(env, key);
@@ -290,18 +307,14 @@ export async function sendGame(request, env, ctx, path, query, extra, now) {
 	// and source filters. Prefer independently refreshed answers above.
 	const hero = plan && /^\/api\/(?:academy\/)?heroes\/([1-9]\d{0,8})(?:\/|$)/.exec(plan.path);
 	if (hero) {
-		const bundle = await readAnswer(env, "/bundles/heroes/" + hero[1]);
-		const answer = bundle && (await bundle.json())[plan.key.slice(FULL.length)];
-		if (answer?.code === 0 && complete(answer.data)) {
-			if (now - Date.parse(fetchedAt(bundle)) >= FRESH) ctx.waitUntil(collectGame(env, plan.key, now, true));
-			return respond(bundle, answer);
+		const saved = await heroSnapshot(env, plan, hero[1]);
+		if (saved?.answer?.code === 0 && complete(saved.answer.data)) {
+			if (now - Date.parse(fetchedAt(saved.source)) >= FRESH) ctx.waitUntil(collectGame(env, plan.key, now, true));
+			return respond(saved.source, saved.answer, saved.translation);
 		}
 	}
 	const target = plan?.key ?? key;
 	const result = await collectGame(env, target, now, false);
-	if (result.error) return new Response(request.method === "HEAD" ? null : result.error, {
-		status: result.status, headers: { ...CORS, ...extra, "content-type": "application/json", "cache-control": "private, no-store" },
-	});
 	const fresh = await readAnswer(env, target);
 	if (fresh) {
 		if (!plan) return reply(request, fresh, CACHE, extra);
@@ -316,5 +329,16 @@ export async function sendGame(request, env, ctx, path, query, extra, now) {
 	}
 	const status = result.status === 200 ? 503 : result.status;
 	const retry = [429, 503].includes(status) ? { "retry-after": "60" } : {};
-	return problem(status, result.code ?? "DATA_NOT_COLLECTED", "This answer is not available right now. Try again later.", null, { ...extra, ...retry });
+	const code = result.code ?? "DATA_NOT_COLLECTED";
+	return problem(status, code, GAME_ERRORS[code] ?? "Game data is temporarily unavailable.", null, { ...extra, ...retry });
 }
+
+const GAME_ERRORS = {
+	RESOURCE_NOT_FOUND: "No game record was found for this identifier.",
+	VALIDATION_ERROR: "Check the path and query parameters.",
+	DATA_NOT_COLLECTED: "No saved data is available for these filters yet. Try again later.",
+	UPSTREAM_RATE_LIMITED: "Data collection is paused. Please retry later.",
+	UPSTREAM_TIMEOUT: "The game data request timed out.",
+	UPSTREAM_INCOMPLETE: "The collection was incomplete. Please retry later.",
+	UPSTREAM_INVALID_RESPONSE: "The data did not pass validation.",
+};

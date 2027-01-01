@@ -9,13 +9,14 @@ from __future__ import annotations
 from functools import cache
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
 from fastapi.responses import JSONResponse
 
 from app.api.routers.academy import router as academy_router
 from app.api.routers.addon import router as addon_router
 from app.api.routers.esports import router as esports_router
-from app.api.routers.heroes import router as heroes_router
+from app.api.routers.heroes import router as heroes_router, voice_from_story
+from app.core.enums import LoreLanguageEnum
 from app.api.routers.user import router as user_router
 from app.core.errors import add_error_handlers
 from app.core.exceptions import AppError
@@ -51,3 +52,13 @@ for router in (esports_router, addon_router, user_router):
 for router in (heroes_router, academy_router):
     app.include_router(router, default_response_class=PublicGameResponse)
 add_error_handlers(app)
+
+
+@app.get("/internal/story/{hero_id}", response_class=PublicGameResponse, include_in_schema=False)
+def collected_story(hero_id: int, slug: str = Query(min_length=1, max_length=120),
+                    lang: LoreLanguageEnum = LoreLanguageEnum.ENGLISH, voice: bool = False):
+    """The private binding has already resolved the hero from the saved English profile."""
+    from app.services.lore import fetch_hero_story
+
+    story = fetch_hero_story(slug, lang)
+    return voice_from_story(hero_id, story) if voice else story

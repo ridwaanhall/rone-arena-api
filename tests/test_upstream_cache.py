@@ -176,6 +176,7 @@ def test_a_stale_answer_is_labelled(monkeypatch) -> None:
     assert stale.status_code == 200
     assert stale.json() == fresh.json()
     assert stale.headers["x-rone-upstream-cache"] == "STALE"
+    assert stale.headers["x-rone-fetched-at"] == fresh.headers["x-rone-fetched-at"]
 
 
 def test_the_stale_label_reaches_the_header_from_a_sync_route() -> None:

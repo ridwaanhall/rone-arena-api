@@ -1,5 +1,5 @@
 // Validate before consulting R2 or the collector. A source pause must not hide a caller error.
-const LANG = ["en", "id", "ru", "es", "pt", "tr", "ar", "de", "fr", "it", "ja", "ko", "th", "vi", "zh-CN", "zh-TW", "km"];
+export const LANG = ["en", "id", "ru", "es", "pt", "tr", "ar", "de", "fr", "it", "ja", "ko", "th", "vi", "zh-CN", "zh-TW", "km"];
 const TREND = ["7", "15", "30"];
 const ORDER = ["asc", "desc"];
 const LANE = ["exp", "mid", "roam", "jungle", "gold"];
