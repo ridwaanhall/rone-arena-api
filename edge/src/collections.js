@@ -105,6 +105,45 @@ export async function localizedRank(env, plan) {
 	return { metrics, answer, names, translations };
 }
 
+// The build projection contains fewer fields than the spell and role lists.
+// Require every requested field so a partial list never mixes two languages.
+function project(template, localized) {
+	if (!template || !localized || typeof localized !== "object") return null;
+	const result = {};
+	for (const [field, value] of Object.entries(template)) {
+		if (!Object.hasOwn(localized, field) || localized[field] == null) return null;
+		const nested = value && typeof value === "object" && !Array.isArray(value);
+		result[field] = nested ? project(value, localized[field]) : localized[field];
+		if (result[field] == null) return null;
+	}
+	return result;
+}
+
+async function localizedBuilds(env, source, answer, lang) {
+	const [names, roles] = await Promise.all(["spells", "roles"].map(kind =>
+		readAnswer(env, FULL + "/api/academy/" + kind + "?lang=" + lang)));
+	if (!names || !roles) return null;
+	const [translations, emblems] = await Promise.all([names.json(), roles.json()]);
+	if (!complete(translations.data) || !complete(emblems.data)) return null;
+	const spells = new Map(translations.data.records.map(({ data }) => [data.battleskillid, data]));
+	const details = new Map(emblems.data.records.map(({ data }) => {
+		const detail = data?.emblem_detail?.data;
+		return [detail?.emblemid, detail];
+	}));
+	for (const { data } of answer.data.records) {
+		if (!Array.isArray(data.build)) return null;
+		for (const { battleskill, emblem } of data.build) {
+			if (battleskill?.data?.battleskillid == null || emblem?.data?.emblemid == null) return null;
+			const spell = project(battleskill?.data, spells.get(battleskill?.data?.battleskillid));
+			const role = project(emblem?.data, details.get(emblem?.data?.emblemid));
+			if (!spell || !role) return null;
+			battleskill.data = spell;
+			emblem.data = role;
+		}
+	}
+	return { source, answer, translation: { names, translations, roles, emblems } };
+}
+
 // Reuse only the language-independent part of a hero snapshot. Text-heavy
 // profiles and skill descriptions always require a record in the requested locale.
 export async function heroSnapshot(env, plan, heroId) {
@@ -136,6 +175,9 @@ export async function heroSnapshot(env, plan, heroId) {
 	const answer = answers[plan.path + (params.size ? "?" + params : "")];
 	if (!answer || !complete(answer.data)) return null;
 	const kind = plan.path.split("/").at(-1);
+	if (academy && kind === "builds") return localizedBuilds(env, source, answer, lang);
+	// Timeline rows use the same internal hero name and numeric metrics in every locale.
+	if (academy && kind === "timeline") return { source, answer };
 	if (["trends", "teammates"].includes(kind) || (academy && kind === "counters")) return { source, answer };
 	if (!["relations", "lane", "stats", "counters", "compatibility"].includes(kind)) return null;
 	const projection = kind === "lane" || kind === "relations";
@@ -167,6 +209,7 @@ export async function renderPage(env, stored, plan, bundled = null, translation 
 	include(stored, answer);
 	delete answer._roneFetchedAt;
 	if (translation) include(translation.names, translation.translations);
+	if (translation?.roles) include(translation.roles, translation.emblems);
 	let rows = answer.data.records;
 	if (plan.rankId) rows = rows.filter(({ data }) => data.rankid_start <= plan.rankId && data.rankid_end >= plan.rankId);
 	const { path, field, roles, lanes, direction, size, index } = plan;

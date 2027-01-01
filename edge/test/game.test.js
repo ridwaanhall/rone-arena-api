@@ -188,6 +188,42 @@ test("hero bundles paginate exact matches without crossing ranks, languages or h
 	assert.equal(seen.length, 3);
 });
 
+test("lane builds join localized fields by ID and include both dictionaries in freshness and ETags", async () => {
+	const put = (key, value) => env.ANSWERS.put("v1/" + key, JSON.stringify(value),
+		{ uploaded: new Date(now), httpMetadata: { contentType: "application/json" } });
+	const rows = (data, age = 0) => ({ code: 0, _roneFetchedAt: now - age, data: { total: 1, records: [{ data }] } });
+	const path = "/api/academy/heroes/2/";
+	const filter = "?lane=mid&rank=epic";
+	const build = { battleskill: { data: { battleskillid: 3, skillshortdesc: "Old", __data: { skillname: "Old" } } },
+		emblem: { data: { emblemid: 7, emblemname: "Old" } }, equipid: [1, 2] };
+	await put("bundles/heroes/2", {
+		[path + "builds" + filter]: rows({ build: [build] }),
+		[path + "win-rate/timeline" + filter]: rows({ total_win_rate: 0.52 }),
+	});
+	const url = path + "builds" + filter + "&lang=id";
+	await put("full/api/academy/spells?lang=id", rows({ battleskillid: 3, skillshortdesc: "Baru",
+		__data: { skillname: "Baru", other: "unused" }, skillvideo: "unused" }, MINUTE));
+	const role = (emblemid, emblemname) => put("full/api/academy/roles?lang=id",
+		rows({ emblem_detail: { data: { emblemid, emblemname } } }, HOUR));
+	await role(7, "Satu");
+	const res = await get(url);
+	assert.equal(res.headers.get("x-rone-fetched-at"), new Date(now - HOUR).toISOString());
+	assert.deepEqual((await res.json()).data.records[0].data.build, [{
+		battleskill: { data: { battleskillid: 3, skillshortdesc: "Baru", __data: { skillname: "Baru" } } },
+		emblem: { data: { emblemid: 7, emblemname: "Satu" } }, equipid: [1, 2],
+	}]);
+	const headers = { "if-none-match": res.headers.get("etag") };
+	assert.equal((await get(url, headers)).status, 304);
+	await role(7, "Dua");
+	assert.equal((await get(url, headers)).status, 200);
+	const timeline = await get(path + "win-rate/timeline" + filter + "&lang=ru");
+	assert.equal((await timeline.json()).data.records[0].data.total_win_rate, 0.52);
+	assert.equal(seen.length, 0);
+	await role(8, "Other");
+	await get(url);
+	assert.equal(seen.length, 1);
+});
+
 test("the schedule covers all 37 route shapes using only IDs from successful lists", async () => {
 	env.READER.fetch = async url => {
 		const path = new URL(url).pathname;
