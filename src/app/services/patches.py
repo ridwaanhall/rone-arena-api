@@ -371,10 +371,16 @@ def fetch_hero_patches(hero_id: int) -> dict[str, Any]:
     names the hero. Patches are read one after another (never in parallel: the source blocks bursts), each parsed
     once a day."""
     patches = list_patches(SOURCE_LANG)
+    articles = {int(p["post_id"]): _parsed(int(p["post_id"])) for p in patches}
+    return hero_history(hero_id, patches, articles)
+
+
+def hero_history(hero_id: int, patches: list[dict[str, Any]], articles: dict[int, dict[str, Any]]) -> dict[str, Any]:
+    """Project one hero's history from the same set of articles used by the bulk collector."""
     records: list[dict[str, Any]] = []
     without_text: list[str] = []
     for patch in patches:
-        parsed = _parsed(int(patch["post_id"]))
+        parsed = articles[int(patch["post_id"])]
         if not parsed["has_text"]:
             without_text.append(patch["version"])
             continue

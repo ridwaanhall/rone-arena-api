@@ -50,6 +50,16 @@ the API serves the stored response while the collector refreshes it. Check `X-Ro
 The collector sends no player credentials or visitor headers. A refusal pauses collection for that source and leaves
 existing answers available. The separate ratings service can return `503` when the publisher has no data available.
 
+For a complete hero patch refresh, run `python scripts/collect_hero_patches.py` in the configured local environment.
+It reads each article once and prepares all histories using the same parser as the API. After a successful run, upload
+the manifest with `wrangler r2 bulk put rone-arena-answers --filename .wrangler/patches/manifest.json --remote --content-type application/json --concurrency 4`.
+Patch histories are always in English. Versions without article text appear in `without_text`.
+
+Use the HTTP status first, then the JSON `code`. Successful game responses use `200` with code `0`.
+Conditional reads can return `304` without a body. Invalid parameters return `422`, unknown resources `404`,
+unsupported methods `405`, and rate limits `429`. An invalid upstream response returns `502`, unavailable
+data returns `503`, and an upstream timeout returns `504`. Respect `Retry-After` when present.
+
 ## Rules
 
 Free to use, funded by the community. Personal projects, community tools and your own stream are fine. Earning money

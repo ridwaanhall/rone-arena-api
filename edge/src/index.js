@@ -146,7 +146,13 @@ async function route(request, env, ctx, now, url) {
 	if (player) response = await passOn(request, env, url, path, { ...CORS, ...headers, "cache-control": "private, no-store" }, player);
 	else if (tool) response = await passOn(request, env, url, path, { ...CORS, ...headers, "cache-control": "private" });
 	else if (path === "/api/addon/ip") response = whereFrom(request);
-	else if (game) response = await sendGame(request, env, ctx, path, url.searchParams, headers, now);
+	else if (game) {
+		try {
+			response = await sendGame(request, env, ctx, path, url.searchParams, headers, now);
+		} catch {
+			response = problem(503, "SERVICE_UNAVAILABLE", "Game data is temporarily unavailable.", null, { ...headers, "retry-after": "60" });
+		}
+	}
 	else response = await sendAnswer(request, env, path, url.searchParams, headers);
 	return { response, app, what: response.status < 400 ? game ?? shape(path) : response.status === 404 ? "not found" : "error" };
 }
@@ -154,7 +160,7 @@ async function route(request, env, ctx, now, url) {
 export async function handle(request, env, ctx, now = Date.now()) {
 	const { response, app, what } = await route(request, env, ctx, now, new URL(request.url));
 	if (app !== null) tally(env, ctx, now, app, what, response.status === 304);
-	return response;
+	return request.method === "HEAD" && response.body ? new Response(null, response) : response;
 }
 
 /** Once a day: details are kept for 14 days, daily totals for 13 months. */

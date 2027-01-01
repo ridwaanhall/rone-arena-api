@@ -88,6 +88,60 @@ test("reader validation passes through, other errors and bad responses are never
 	assert.equal(env.ANSWERS.puts, 0);
 });
 
+test("ratings use the retired poll response, reject invalid inputs and recover on a successful read", async () => {
+	const base = "/api/academy/heroes/ratings";
+	env.READER.fetch = async () => Response.json({ details: { upstream_code: 10407 } }, { status: 503 });
+	for (const path of [base, base + "/3275335", base + "/3275335?lang=id"]) {
+		const res = await get(path);
+		assert.equal(res.status, 503);
+		assert.match(res.headers.get("cache-control"), /no-store/);
+		const body = await res.json();
+		assert.equal(body.code, "UPSTREAM_UNAVAILABLE");
+		assert.equal(body.details.upstream_code, 10407);
+	}
+	assert.equal(env.ANSWERS.puts, 0);
+	assert.equal((await get(base + "/12")).status, 422);
+	assert.equal((await get(base + "?lang=wrong")).status, 422);
+	now += 2 * MINUTE;
+	env.READER.fetch = async () => Response.json({ code: 0, data: { total: 1, list: [{ subject: 3275335 }] } });
+	assert.equal((await get(base)).status, 200);
+});
+
+test("patch names use the English roster and validation works without an upstream call", async () => {
+	const roster = { data: { total: 1, records: [{ data: { hero_id: 1, hero: { data: { name: "Miya" } } } }] } };
+	await env.ANSWERS.put("v1/full/api/heroes", JSON.stringify(roster));
+	const history = { code: 0, data: { hero_id: 1, patches_checked: 12, total: 0, records: [] } };
+	await env.ANSWERS.put("v1/api/heroes/1/patches", JSON.stringify(history), {
+		httpMetadata: { contentType: "application/json" }, uploaded: new Date(now),
+	});
+	for (const hero of ["001", "MIYA", "1"]) {
+		assert.deepEqual(await (await get("/api/heroes/" + hero + "/patches?lang=id&size=0")).json(), history);
+	}
+	assert.equal((await get("/api/heroes/missing/patches")).status, 404);
+	for (const path of ["/api/heroes/0/patches", "/api/heroes/2/patches", "/api/heroes/rank?days=2", "/api/heroes/1/trends?past-days=3",
+		"/api/academy/heroes/1/builds", "/api/academy/heroes/1/win-rate/timeline?lane=bad", "/api/academy/ranks/10000"]) {
+		const res = await get(path);
+		assert.equal(res.status, 422, path);
+		assert.equal((await res.json()).code, "VALIDATION_ERROR");
+	}
+	assert.equal(seen.length, 0);
+});
+
+test("timeouts, invalid data and storage failures have safe, distinct HTTP errors", async () => {
+	env.READER.fetch = async () => { throw new DOMException("private", "TimeoutError"); };
+	const timeout = await get("/api/heroes/2");
+	assert.equal(timeout.status, 504);
+	assert.equal((await timeout.json()).code, "UPSTREAM_TIMEOUT");
+	env.READER.fetch = async () => Response.json(record);
+	assert.equal((await get("/api/heroes/2/patches")).status, 502);
+	env.ANSWERS.get = async () => { throw new Error("private"); };
+	const res = await get("/api/heroes");
+	assert.equal(res.status, 503);
+	assert.equal(res.headers.get("retry-after"), "60");
+	assert.doesNotMatch(await res.text(), /private/);
+	assert.equal((await get("/api/heroes", {}, "HEAD")).body, null);
+});
+
 test("the collector bounds distinct fills across the whole service each minute", async () => {
 	for (let i = 1; i <= 20; i++) assert.equal((await get("/api/heroes/" + i)).status, 200);
 	assert.equal((await get("/api/heroes/21")).status, 503);
