@@ -119,3 +119,19 @@ test("the same cached detail answers a name in the roster and its numeric ID", a
 	assert.deepEqual(await (await get("/api/heroes/MIYA")).json(), record);
 	assert.equal(seen.length, 1);
 });
+
+test("the schedule covers all 37 route shapes using only IDs from successful lists", async () => {
+	env.READER.fetch = async url => {
+		const path = new URL(url).pathname;
+		seen.push(path);
+		if (path === "/api/academy/recommended") return Response.json({ code: 0, data: { records: [{ id: 123 }] } });
+		if (path === "/api/academy/heroes/ratings") return Response.json({ code: 0, data: { list: [{ subject: 1234567 }] } });
+		return Response.json(record);
+	};
+	for (let i = 0; i < 60; i++) await warmGame(env, i * MINUTE);
+	assert.ok(seen.includes("/api/academy/recommended/123"));
+	assert.ok(seen.includes("/api/academy/heroes/ratings/1234567"));
+	assert.ok(seen.includes("/api/heroes/1/patches"));
+	assert.ok(seen.every(gameRoute));
+	assert.equal(new Set(seen.map(gameRoute)).size, 37);
+});

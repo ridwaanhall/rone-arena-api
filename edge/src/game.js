@@ -12,7 +12,15 @@ const BY_HERO = /^\/api\/academy\/heroes\/([^/]+)\/(stats|lane|win-rate\/timelin
 const ALLOWED = new Set(["lang", "size", "index", "order", "role", "lane", "rank", "days", "past-days", "device", "sort_order", "sort_field"]);
 const LISTS = ["/api/heroes", "/api/heroes/positions", "/api/heroes/rank", "/api/heroes/wallpapers",
 	...["meta/version", "heroes/catalog", "roles", "equipment", "equipment/expanded", "spells", "emblems", "ranks", "recommended", "heroes"].map(name => "/api/academy/" + name)];
-const POPULAR = [...LISTS, ...LISTS.map(path => path + "?lang=id"), "/api/heroes/1", "/api/heroes/1/stats", "/api/academy/heroes/1/lane"];
+const RATINGS = "/api/academy/heroes/ratings";
+const RECOMMENDED = "/api/academy/recommended";
+const POPULAR = [
+	...LISTS, ...LISTS.map(path => path + "?lang=id"),
+	"/api/heroes/1", "/api/academy/ranks/5",
+	...["lore", "patches", "voice", "stats", "skill-combos", "wallpapers", "trends", "relations", "counters", "compatibility"].map(name => "/api/heroes/1/" + name),
+	...["stats", "lane", "counters", "teammates", "trends", "recommended", "win-rate/timeline?lane=gold&rank=mythic", "builds?lane=gold&rank=mythic"].map(name => "/api/academy/heroes/1/" + name),
+	RECOMMENDED + "/latest", RATINGS, RATINGS + "/latest",
+];
 const FRESH = 2 * HOUR;
 const CACHE = "private, max-age=300";
 const pending = new Map();
@@ -58,18 +66,18 @@ const unavailable = (status = 503, code = "DATA_NOT_COLLECTED") => ({ status, co
 // The indexed count bounds work across all locations, even for a flood of distinct filters.
 // A lease outlives the reader timeout. The sources table also stops new keys during a refusal.
 async function fill(env, key, now, refreshing) {
-	const source = key.startsWith("/api/academy/heroes/ratings") ? "ratings" : "game";
+	const source = key.startsWith(RATINGS) ? "ratings" : "game";
 	const claim = await env.DB.prepare(
 		"INSERT INTO game_fills(path,started,retry_at) SELECT ?1,?2,?3 WHERE NOT EXISTS (SELECT 1 FROM sources WHERE name=?4 AND paused_until>?2) " +
 		"AND (SELECT count(*) FROM game_fills WHERE started>?5)<20 ON CONFLICT(path) DO UPDATE SET started=excluded.started,retry_at=excluded.retry_at WHERE retry_at<=?2 RETURNING path",
 	).bind(key, now, now + MINUTE, source, now - MINUTE).first();
-	if (!claim) return unavailable();
+	if (!claim) return source === "ratings" ? unavailable(503, "UPSTREAM_UNAVAILABLE") : unavailable();
 
 	const response = await askReader(env, key);
 	if ([403, 405, 429].includes(response.status)) {
 		await env.DB.prepare("INSERT INTO sources(name,paused_until,pause) VALUES(?1,?2+?3,?3) ON CONFLICT(name) DO UPDATE SET pause=min(pause*2,?4),paused_until=?2+min(pause*2,?4) WHERE paused_until<=?2")
 			.bind(source, now, HOUR, 24 * HOUR).run();
-		return unavailable(429, "UPSTREAM_RATE_LIMITED");
+		return source === "ratings" ? unavailable(503, "UPSTREAM_UNAVAILABLE") : unavailable(429, "UPSTREAM_RATE_LIMITED");
 	}
 	const json = response.headers.get("content-type")?.startsWith("application/json");
 	if (json && [404, 422].includes(response.status)) return { status: response.status, error: await response.text() };
@@ -95,7 +103,17 @@ function collectGame(env, key, now, refreshing) {
 
 /** Warm a single common query per tick, independently of the three league jobs. */
 export async function warmGame(env, now) {
-	const key = POPULAR[Math.floor(now / MINUTE) % POPULAR.length];
+	let key = POPULAR[Math.floor(now / MINUTE) % POPULAR.length];
+	// Only follow numeric IDs from an already stored list. Never construct an upstream URL here.
+	if (key.endsWith("/latest")) {
+		const list = key.slice(0, -7);
+		const saved = await readAnswer(env, list);
+		if (!saved) return;
+		const { data } = await saved.json();
+		const id = list === RECOMMENDED ? data.records?.[0]?.id : data.list?.[0]?.subject;
+		if (!/^[1-9]\d{0,18}$/.test(String(id))) return;
+		key = list + "/" + id;
+	}
 	const stored = await headAnswer(env, key);
 	if (stored && now - Date.parse(fetchedAt(stored)) < FRESH) return;
 	return collectGame(env, key, now, !!stored);
