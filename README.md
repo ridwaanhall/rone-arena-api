@@ -32,6 +32,16 @@ curl -H "X-API-Key: $RONE_ARENA_KEY" https://arena.rone.dev/api/esports/id/stand
 - Each app sends its own free key in the `X-API-Key` header. From 1 February 2027 requests without one are refused:
   the [terms](HOSTED_API_TERMS.md#rate-limit) say how to get it.
 
+### What reaches the game server
+
+When player endpoints are enabled, live `/api/user/*` calls to Moonton include the caller's public IP in
+`X-Forwarded-For`, plus `User-Agent` and `Accept-Language` when available. If your backend calls the API, Cloudflare
+sees your backend's address. The API ignores IP headers supplied by your app. Cloudflare makes the connection
+and Moonton decides how to use the forwarded headers.
+
+The API keeps your Rone API key and browser cookies out of these requests. Player authentication still uses
+the game's own code or token. Cached answers, scheduled collection and calculators send no visitor details to Moonton.
+
 ## Rules
 
 Free to use, funded by the community. Personal projects, community tools and your own stream are fine. Earning money

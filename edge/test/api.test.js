@@ -426,6 +426,23 @@ test("the reader gets only the headers it needs, so nobody can pretend to be ano
 	assert.equal(origin[0].headers.get("x-rone-game-server"), "on");
 });
 
+test("only player calls carry visitor details and only Cloudflare supplies the address", async () => {
+	flip("game-server");
+	const headers = {
+		"cf-connecting-ip": "2400:9800:61:9d1b::1", "x-rone-client-ip": "8.8.8.8", "x-forwarded-for": "8.8.8.8",
+		"user-agent": "PlayerApp/1", "accept-language": "id-ID,en;q=0.8", cookie: "session=private", authorization: "Bearer x",
+	};
+	await withKey("/api/user/stats", headers);
+	assert.deepEqual(Object.fromEntries(origin[0].headers), {
+		"x-rone-client-ip": headers["cf-connecting-ip"], "x-rone-game-server": "on",
+		"user-agent": headers["user-agent"], "accept-language": headers["accept-language"], authorization: "Bearer x",
+	});
+	await withKey("/api/addon/win-rate-calculator", headers);
+	assert.deepEqual(Object.fromEntries(origin[1].headers), {});
+	await withKey("/api/user/stats", { "x-rone-client-ip": "8.8.8.8" });
+	assert.equal(origin[2].headers.has("x-rone-client-ip"), false);
+});
+
 test("an image can never run as a page on our address", async () => {
 	await storeAnswer(env, "/api/esports/kh/images/a.svg", "<svg onload='x'/>", "image/svg+xml", 0);
 	const { headers } = await call("/api/esports/kh/images/a.svg");

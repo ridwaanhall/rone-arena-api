@@ -14,6 +14,7 @@ from urllib.parse import quote, urlencode, urlsplit
 
 from app.core.exceptions import AppError
 from app.core.images import wsrv_json
+from app.utils.client_ip import get_player_headers
 
 if TYPE_CHECKING:
     import httpx
@@ -196,7 +197,7 @@ def clear_blocks() -> None:
 
 
 # Sent headers that belong to a player or a visitor; a block page may repeat them.
-_PRIVATE_HEADERS = ("authorization", "x-token", "x-forwarded-for")
+_PRIVATE_HEADERS = ("authorization", "x-token", "x-forwarded-for", "user-agent", "accept-language")
 
 
 def _block_report(url: str, sent: dict[str, str], response: httpx.Response | WorkerResponse) -> str:
@@ -205,8 +206,9 @@ def _block_report(url: str, sent: dict[str, str], response: httpx.Response | Wor
     The upstream address is a secret, so the host is named by the first 12 characters of its SHA-256.
     """
     parts = urlsplit(url)
-    private = [url, parts.netloc, parts.path, parts.query, *(value for name, value in sent.items() if name.lower() in _PRIVATE_HEADERS)]
-    private = sorted({form for value in private if len(value) > 3 for form in (value, quote(value, safe=""))}, key=len, reverse=True)
+    private = [part for part in (url, parts.netloc, parts.path, parts.query) if len(part) > 3]
+    private.extend(value for name, value in sent.items() if value and name.lower() in _PRIVATE_HEADERS)
+    private = sorted({form for value in private for form in (value, quote(value, safe=""))}, key=len, reverse=True)
 
     def clean(text: str) -> str:
         for value in private:
@@ -214,7 +216,7 @@ def _block_report(url: str, sent: dict[str, str], response: httpx.Response | Wor
         return text
 
     page = re.sub(r"<style\b.*?</style>|data:[\w/+.-]+;base64,[\w+/=]+", "", response.text, flags=re.DOTALL | re.IGNORECASE)
-    page = clean(re.sub(r"\s+", " ", page)).strip()
+    page = re.sub(r"\s+", " ", clean(page)).strip()
     if len(page) > 3000:  # The block's id tends to sit at the end.
         page = f"{page[:2000]} [...] {page[-1000:]}"
     return jsonlib.dumps(
@@ -294,6 +296,7 @@ def _worker_fetch(
     params: dict[str, Any] | None = None,
     data: dict[str, Any] | None = None,
     timeout: float = _TIMEOUT_SECONDS,
+    follow_redirects: bool = True,
 ) -> WorkerResponse:
     """Send one request with the Worker's own ``fetch`` and take the body in one read.
 
@@ -303,10 +306,11 @@ def _worker_fetch(
     import js
     from pyodide.ffi import JsException, run_sync, to_js
 
-    # No User-Agent, as with httpx's own Workers transport.
-    sent = {name.lower(): value for name, value in headers.items() if name.lower() != "user-agent"}
+    sent = {name.lower(): value for name, value in headers.items()}
     sent.setdefault("accept", "*/*")
     options: dict[str, Any] = {"method": method, "headers": sent, "signal": js.AbortSignal.timeout(int(timeout * 1000))}
+    if not follow_redirects:
+        options["redirect"] = "manual"
     if json is not None:
         options["body"] = jsonlib.dumps(json, ensure_ascii=False, separators=(",", ":"))
         sent.setdefault("content-type", "application/json")
@@ -336,7 +340,9 @@ def _httpx_fetch(method: str, url: str, headers: dict[str, str], **kwargs: Any) 
         raise _unreachable(exc) from exc
 
 
-def _fetch(method: str, url: str, headers: dict[str, str], **kwargs: Any) -> httpx.Response | WorkerResponse:
+def _fetch(
+    method: str, url: str, headers: dict[str, str], *, visitor: dict[str, str] | None = None, **kwargs: Any
+) -> httpx.Response | WorkerResponse:
     attempt: Callable[..., httpx.Response | WorkerResponse] = _worker_fetch if ON_WORKER else _httpx_fetch
 
     # Every request sent from a blocked address keeps the block going, so a blocked host gets none for a while.
@@ -347,10 +353,19 @@ def _fetch(method: str, url: str, headers: dict[str, str], **kwargs: Any) -> htt
     def blocked(response: httpx.Response | WorkerResponse) -> bool:
         return _is_waf_block(response.status_code, response.headers.get("content-type"))
 
+    # Omit generated User-Agents on Workers. A live player call can supply a real one.
+    if ON_WORKER or visitor is not None:
+        headers = {name: value for name, value in headers.items() if name.lower() != "user-agent"}
+    if visitor is not None:
+        headers.update(visitor)
+        # Never carry the player's token or visitor details to a redirect destination.
+        kwargs["follow_redirects"] = False
     response = attempt(method, url, headers, **kwargs)
     if blocked(response):
         # One retry: on Workers the next request often leaves from another address.
         response = attempt(method, url, headers, **kwargs)
+    if visitor is not None and 300 <= response.status_code < 400:
+        raise AppError(status_code=502, code="UPSTREAM_REQUEST_FAILED", message="Failed to fetch data")
     if blocked(response):
         _paused_until[host] = monotonic() + BLOCK_PAUSE_SECONDS
         _log_block(url, headers, response)
@@ -366,7 +381,8 @@ def _json_body(response: httpx.Response | WorkerResponse) -> Any:
 
 
 def _send(method: str, url: str, headers: dict[str, str], **kwargs: Any) -> Any:
-    return wsrv_json(_json_body(_fetch(method, url, headers, **kwargs)))
+    # Only game JSON and form requests pass here, never league pages or the collector's other sources.
+    return wsrv_json(_json_body(_fetch(method, url, headers, visitor=get_player_headers(), **kwargs)))
 
 
 def request_json(

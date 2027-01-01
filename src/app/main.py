@@ -74,7 +74,7 @@ app = FastAPI(
     openapi_tags=[
         {
             "name": "user",
-            "description": "Authentication and player-related data.",
+            "description": "Authentication and player data. Live requests from the hosted API to Moonton include the caller's public IP, User-Agent and Accept-Language when available.",
         },
         {
             "name": "heroes",

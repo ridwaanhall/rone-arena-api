@@ -27,8 +27,13 @@ from app.schemas.user import (
 )
 from app.services.heroes import require_hero_id
 from app.services.user import fetch_user_actgateway, fetch_user_actgateway_post, fetch_user_post
+from app.utils.client_ip import bind_player_headers
 
-router = APIRouter(prefix="/api/user", tags=["user"], dependencies=[Depends(require_api_available), Depends(require_game_server)])
+router = APIRouter(
+    prefix="/api/user",
+    tags=["user"],
+    dependencies=[Depends(require_api_available), Depends(require_game_server), Depends(bind_player_headers)],
+)
 
 
 def _upstream_invalid(details: str) -> AppError:

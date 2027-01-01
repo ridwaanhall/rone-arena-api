@@ -23,8 +23,10 @@ def built(tmp_path_factory):
     before = dict(os.environ)
     module = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(module)
-    os.environ.clear()
-    os.environ.update(before)
+    # On Windows, resetting an empty environment value deletes it (including Git configuration).
+    for name in os.environ.keys() - before.keys():
+        del os.environ[name]
+    os.environ.update({name: value for name, value in before.items() if os.environ.get(name) != value})
     target = tmp_path_factory.mktemp("site") / "site"
     module.build(target)
     return module, target
@@ -104,7 +106,7 @@ def test_a_page_runs_only_our_own_scripts_and_no_site_can_frame_it(built) -> Non
         assert not re.search(r"https://cdn[^ ;]*/npm/?[ ;]", policy)
         assert "frame-ancestors 'none'" in policy and "base-uri 'none'" in policy
     for page in target.rglob("*.html"):
-        name = f"/{page.relative_to(target).with_suffix('')}"
+        name = f"/{page.relative_to(target).with_suffix('').as_posix()}"
         policy = policies.get(name, policies["/*"])
         text = page.read_text()
         for script in module.inline_scripts(text):

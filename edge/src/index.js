@@ -1,8 +1,7 @@
 /**
  * The public front of Rone Arena API: checks the caller, sends stored answers, and runs the collector on a schedule.
  *
- * No visitor's request reaches the game's server or makes a league's site work: league data comes from R2 only, and the
- * website is files (`pages.js`). Only the calculators and player calls
+ * League answers come from R2 and the website is files (`pages.js`). Only the calculators and enabled player calls
  * are passed on, to the private Worker `rone-arena-reader` (`READER`).
  */
 import { isImagePath, isLeaguePath, sendAnswer, sendImage } from "./answers.js";
@@ -18,8 +17,8 @@ const NOT_COLLECTED = /^\/api\/(heroes|academy|news|media|lore|patches|search|fe
 // Worked out by the reader. The simulator reads the league's schedule there, at most once every 5 minutes for a league.
 const TOOLS = /^\/api\/(addon\/win-rate-calculator|esports\/(standings\/calculate|(id|ph|my|kh)\/standings\/simulate))$/;
 
-// All the reader is told about a caller. Anything else could be made up, such as `x-forwarded-for`.
-const PASSED_ON = ["accept", "authorization", "cf-connecting-ip", "content-type", "user-agent"];
+const PASSED_ON = ["accept", "content-type"];
+const PLAYER_HEADERS = ["authorization", "user-agent", "accept-language"];
 // The longest real one, a full season for the simulator, is about half of this.
 const MAX_BODY = 100_000;
 const SIGN_IN = /^\/api\/user\/auth\/(login|send-vc)$/;
@@ -55,9 +54,16 @@ async function signIn(env, action, body) {
 	return { body: JSON.stringify({ ...form, role_id, zone_id }) };
 }
 
-async function passOn(request, env, url, path, extra = {}, tell = {}) {
-	const headers = new Headers(tell);
+async function passOn(request, env, url, path, extra, player = false) {
+	const headers = new Headers();
 	for (const name of PASSED_ON) if (request.headers.has(name)) headers.set(name, request.headers.get(name));
+	if (player) {
+		headers.set("x-rone-game-server", "on");
+		for (const name of PLAYER_HEADERS) if (request.headers.has(name)) headers.set(name, request.headers.get(name));
+		// Preserve the public hop across the private binding. Never copy a caller's forwarding chain.
+		const ip = request.headers.get("cf-connecting-ip");
+		if (ip) headers.set("x-rone-client-ip", ip);
+	}
 	let body;
 	if (request.method !== "GET" && request.method !== "HEAD") {
 		body = await bodyOf(request);
@@ -134,8 +140,8 @@ async function route(request, env, ctx, now, url) {
 	const { app, code, refusal, headers } = await checkCaller(request, env, ctx, now, on.has("high-traffic"));
 	if (refusal) return { response: refusal, app, what: `!${code}` };
 	let response;
-	// Player data is read live, and never kept: it belongs to one player.
-	if (player) response = await passOn(request, env, url, path, { ...CORS, ...headers, "cache-control": "private, no-store" }, { "x-rone-game-server": "on" });
+	// The edge never stores player data. The reader can reuse a read for the same account for a minute.
+	if (player) response = await passOn(request, env, url, path, { ...CORS, ...headers, "cache-control": "private, no-store" }, player);
 	else if (tool) response = await passOn(request, env, url, path, { ...CORS, ...headers, "cache-control": "private" });
 	else if (path === "/api/addon/ip") response = whereFrom(request);
 	else response = await sendAnswer(request, env, path, url.searchParams, headers);

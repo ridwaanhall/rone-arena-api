@@ -5,7 +5,10 @@ from ipaddress import IPv4Address, ip_address
 
 from fastapi import Request
 
+from app.core import config
+
 _client_ip_ctx: ContextVar[str | None] = ContextVar("client_ip", default=None)
+_player_headers: ContextVar[dict[str, str] | None] = ContextVar("player_headers", default=None)
 # Cloudflare's geolocation of the visitor (request.cf), set per request by the
 # Worker entry point. None off the Worker.
 _edge_geo_ctx: ContextVar[dict[str, str | None] | None] = ContextVar("edge_geo", default=None)
@@ -126,6 +129,33 @@ async def bind_client_ip(request: Request) -> None:
 
 def get_bound_client_ip() -> str | None:
     return _client_ip_ctx.get()
+
+
+async def bind_player_headers(request: Request) -> None:
+    """Only the private reader can trust the public Worker's account of the connecting address."""
+    if not config.IS_READER:
+        _player_headers.set(None)
+        return
+
+    headers: dict[str, str] = {}
+    raw = request.headers.get("x-rone-client-ip", "")
+    try:
+        address = ip_address(raw)
+    except ValueError:
+        pass
+    else:
+        # Cross-zone Worker requests can carry Cloudflare's shared Worker address.
+        if "%" not in raw and address.is_global and _is_public_ip(raw) and str(address) != "2a06:98c0:3600::103":
+            headers["X-Forwarded-For"] = str(address)
+    for name, limit in (("User-Agent", 512), ("Accept-Language", 256)):
+        value = request.headers.get(name, "").strip()
+        if value and len(value) <= limit and value.isascii() and value.isprintable():
+            headers[name] = value
+    _player_headers.set(headers)
+
+
+def get_player_headers() -> dict[str, str] | None:
+    return _player_headers.get()
 
 
 def set_edge_geo(geo: dict[str, str | None] | None) -> Token:

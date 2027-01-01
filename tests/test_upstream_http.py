@@ -6,7 +6,9 @@ from types import ModuleType, SimpleNamespace
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 
+from app.core import config
 from app.core import http as upstream
 from app.core.exceptions import AppError
 
@@ -147,6 +149,75 @@ def test_request_text_on_the_worker_reads_the_page_in_one_go_without_httpx(monke
     assert [vars(call) for call in calls] == [
         {"url": "https://upstream.test/page", "method": "GET", "headers": {"referer": "y", "accept": "*/*"}, "signal": "timeout 30000"}
     ]
+
+
+@pytest.fixture
+def player_reader(monkeypatch):
+    from app.reader import app
+    from app.services import user
+
+    monkeypatch.setattr(config, "IS_READER", True)
+    monkeypatch.setattr(config, "USE_GAME_SERVER", False)
+    monkeypatch.setattr(user.BaseUserPathProvider, "get_base_url_path_auth", lambda: "https://auth.test")
+    monkeypatch.setattr(user.BaseUserPathProvider, "get_base_url_path_stats", lambda: "https://stats.test")
+    monkeypatch.setattr(user.UpstreamProvider, "get", lambda route: route)
+    with TestClient(app, headers={"x-rone-game-server": "on"}) as client:
+        yield client
+
+
+def test_live_game_requests_forward_only_this_visitors_details(monkeypatch, player_reader) -> None:
+    calls = _on_the_worker(
+        monkeypatch,
+        (200, "application/json", b'{"code":0,"data":"","msg":"ok"}'),
+        (200, "application/json", b'{"code":0,"data":{},"message":"Success"}'),
+    )
+    headers = {
+        "x-rone-client-ip": "36.80.5.9", "user-agent": "PlayerApp/1", "accept-language": "id-ID,en;q=0.8",
+        "x-forwarded-for": "8.8.8.8", "cookie": "session=private", "x-api-key": "private", "x-token": "made-up",
+    }
+    response = player_reader.post("/api/user/auth/send-vc", headers=headers, json={"role_id": 1234567890, "zone_id": 1234})
+    assert response.status_code == 200
+    first = calls[0].headers
+    assert first["x-forwarded-for"] == "36.80.5.9"
+    assert first["user-agent"] == "PlayerApp/1" and first["accept-language"] == "id-ID,en;q=0.8"
+    assert not {"x-rone-client-ip", "cookie", "x-api-key", "authorization", "x-token"} & first.keys()
+
+    second = {"x-rone-client-ip": "2400:9800:61:9d1b::1", "authorization": "Bearer player-token", "user-agent": "PlayerApp/2"}
+    assert player_reader.get("/api/user/stats?lang=en", headers=second).status_code == 200
+    assert calls[1].headers["x-forwarded-for"] == second["x-rone-client-ip"]
+    assert calls[1].headers["user-agent"] == "PlayerApp/2"
+    assert "accept-language" not in calls[1].headers
+    assert calls[1].headers["x-token"] == "player-token" and calls[1].headers["x-lang"] == "en"
+    assert all(call.redirect == "manual" for call in calls)
+    assert player_reader.get("/api/user/stats?lang=en", headers=second).status_code == 200
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("ip", ["", "10.0.0.1", "100.64.0.2", "8.8.8.8, 1.1.1.1", "2606:4700::1%eth0", "2a06:98c0:3600::103"])
+def test_unusable_address_never_falls_back_to_forwarded_headers(monkeypatch, player_reader, ip) -> None:
+    calls = _on_the_worker(monkeypatch, (200, "application/json", b'{"code":0,"data":"","msg":"ok"}'))
+    headers = {
+        "x-rone-client-ip": ip, "cf-connecting-ip": "8.8.8.8", "x-real-ip": "8.8.8.8", "forwarded": "for=8.8.8.8",
+        "x-forwarded-for": "8.8.8.8", "user-agent": "x" * 513, "accept-language": "a" * 257, "authorization": "Bearer player-token",
+    }
+    assert player_reader.get("/api/user/info", headers=headers).status_code == 200
+    assert not {"x-forwarded-for", "user-agent", "accept-language"} & calls[0].headers.keys()
+
+
+def test_player_redirect_cannot_resend_visitor_details(monkeypatch, player_reader) -> None:
+    calls = _on_the_worker(monkeypatch, (307, {"location": "https://other.test/"}, b""))
+    response = player_reader.get("/api/user/info", headers={"x-rone-client-ip": "36.80.5.9", "authorization": "Bearer player-token"})
+    assert response.status_code == 502
+    assert len(calls) == 1 and calls[0].redirect == "manual"
+
+
+def test_public_app_cannot_trust_private_visitor_headers(monkeypatch, player_reader) -> None:
+    monkeypatch.setattr(config, "IS_READER", False)
+    monkeypatch.setattr(config, "USE_GAME_SERVER", True)
+    calls = _on_the_worker(monkeypatch, (200, "application/json", b'{"code":0,"data":"","msg":"ok"}'))
+    headers = {"x-rone-client-ip": "36.80.5.9", "user-agent": "PlayerApp/1", "accept-language": "id-ID", "authorization": "Bearer player-token"}
+    assert player_reader.get("/api/user/info", headers=headers).status_code == 200
+    assert not {"x-forwarded-for", "user-agent", "accept-language"} & calls[0].headers.keys()
 
 
 def test_request_text_on_the_worker_shares_the_waf_retry_and_error_mapping(monkeypatch) -> None:
@@ -299,13 +370,14 @@ def test_a_block_page_is_logged_with_its_status_headers_and_text(monkeypatch, ca
 def test_a_logged_block_page_holds_nothing_private(monkeypatch, capsys) -> None:
     page = _refusal(
         "upstream.test /secret/path?role=42 from 203.0.113.9 with tok-en-1 by 198.51.100.7 https%3A%2F%2Fupstream.test%2Fsecret%2Fpath",
-        **{"set-cookie": "session=abc", "x-echo": "tok-en-1", "location": "https://upstream.test/secret/path"},
+        **{"set-cookie": "session=abc", "x-echo": "tok-en-1 PlayerApp/1 id-ID", "location": "https://upstream.test/secret/path"},
     )
-    sent = {"X-Forwarded-For": "203.0.113.9", "x-token": "tok-en-1", "authorization": "tok-en-1"}
+    sent = {"X-Forwarded-For": "203.0.113.9", "x-token": "tok-en-1", "authorization": "tok-en-1", "User-Agent": "PlayerApp/1", "Accept-Language": "id-ID"}
 
     entry = _logged(monkeypatch, capsys, page, url="https://upstream.test/secret/path?role=42", headers=sent)
 
     text = json.dumps(entry)
+    assert "PlayerApp" not in text and "id-ID" not in text
     for private in ("upstream.test", "/secret/path", "secret%2Fpath", "role=42", "203.0.113.9", "tok-en-1", "session=abc"):
         assert private not in text
     assert "198.51.100.7" in text  # our own server's address, the one the firewall names
