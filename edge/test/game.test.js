@@ -40,7 +40,7 @@ test("one shared fill, no forwarded credentials, and a conditional read from R2"
 	});
 	assert.equal(first.status, 200);
 	assert.deepEqual(await first.json(), record);
-	assert.equal(seen[0].url, env.PUBLIC_URL + "/api/heroes?size=2000");
+	assert.equal(seen[0].url, env.PUBLIC_URL + "/api/heroes?size=500");
 	assert.deepEqual(Object.fromEntries(seen[0].headers), { accept: "application/json", "user-agent": "RoneArenaCollector/1.0" });
 	assert.equal((await get("/api/heroes", { "if-none-match": first.headers.get("etag") })).status, 304);
 	assert.equal(await (await get("/api/heroes", {}, "HEAD")).text(), "");
@@ -60,7 +60,7 @@ test("filters, pages and languages are separate, equivalent queries reuse the sa
 	await get(path + "?lang=id&index=2");
 	assert.equal(seen.length, 3); // roster and position metadata for id, then English roster
 	await get("/api/heroes/Yi%20Sun-shin/stats");
-	assert.ok(seen.at(-1).url.endsWith("/Yi%20Sun-shin/stats?size=2000"));
+	assert.ok(seen.at(-1).url.endsWith("/Yi%20Sun-shin/stats?size=500"));
 });
 
 test("scheduled collection and visits share answers, a refusal leaves the last good copy and pauses new fills", async () => {
@@ -128,12 +128,29 @@ test("the schedule covers all 37 route shapes using only IDs from successful lis
 		if (path === "/api/academy/heroes/ratings") return Response.json({ code: 0, data: { list: [{ subject: 1234567 }] } });
 		return Response.json(record);
 	};
-	for (let i = 0; i < 60; i++) await warmGame(env, i * MINUTE);
+	for (let i = 0; i < 120; i++) await warmGame(env, i * MINUTE);
 	assert.ok(seen.includes("/api/academy/recommended/123"));
 	assert.ok(seen.includes("/api/academy/heroes/ratings/1234567"));
 	assert.ok(seen.includes("/api/heroes/1/patches"));
 	assert.ok(seen.every(gameRoute));
 	assert.equal(new Set(seen.map(gameRoute)).size, 37);
+	assert.equal(seen.filter(path => path === "/api/heroes/rank").length, 60);
+});
+
+test("the collector joins capped pages and rejects overlapping data on refresh", async () => {
+	let overlap = false;
+	env.READER.fetch = async url => {
+		const second = new URL(url).searchParams.get("index") === "2";
+		const records = second ? [{ id: overlap ? 1 : 500 }] : Array.from({ length: 500 }, (_, id) => ({ id }));
+		return Response.json({ code: 0, data: { records, total: 501 } });
+	};
+	const url = "/api/heroes/wallpapers?index=51&size=10";
+	assert.deepEqual((await (await get(url)).json()).data.records, [{ id: 500 }]);
+	now += 3 * HOUR;
+	overlap = true;
+	await get(url + "&rank=ignored&order=asc");
+	await ctx.done();
+	assert.equal(env.ANSWERS.puts, 1);
 });
 
 test("the complete ranking answers oversized requests, different sorts and later pages", async () => {

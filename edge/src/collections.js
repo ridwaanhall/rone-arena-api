@@ -63,9 +63,10 @@ export function pagePlan(key) {
 	};
 }
 
-export function readerPath(key) {
+export const PAGE_SIZE = 500;
+export function readerPath(key, index = 1) {
 	if (!key.startsWith(FULL + "/")) return key;
-	return key.slice(FULL.length) + (key.includes("?") ? "&" : "?") + "size=2000";
+	return key.slice(FULL.length) + (key.includes("?") ? "&" : "?") + "size=" + PAGE_SIZE + (index > 1 ? "&index=" + index : "");
 }
 
 export const complete = data => Array.isArray(data?.records) && data.records.length === data.total;

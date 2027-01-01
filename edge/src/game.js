@@ -3,14 +3,25 @@
  */
 import { fetchedAt, headAnswer, readAnswer, reply, storeAnswer } from "./answers.js";
 import { askReader, HOUR, MINUTE } from "./collector.js";
-import { complete, FULL, pagePlan, readerPath, renderPage } from "./collections.js";
+import { complete, FULL, PAGE_SIZE, pagePlan, readerPath, renderPage } from "./collections.js";
 import { CORS, problem } from "./replies.js";
 
 const HERO = /^\/api\/heroes(?:\/([^/]+)(?:\/(lore|patches|voice|stats|skill-combos|wallpapers|trends|relations|counters|compatibility))?)?$/;
 const ACADEMY = /^\/api\/academy\/(meta\/version|heroes|heroes\/catalog|roles|equipment|equipment\/expanded|spells|emblems|ranks|recommended|heroes\/ratings)$/;
 const DETAIL = /^\/api\/academy\/(ranks|recommended|heroes\/ratings)\/([^/]+)$/;
 const BY_HERO = /^\/api\/academy\/heroes\/([^/]+)\/(stats|lane|win-rate\/timeline|builds|counters|teammates|trends|recommended)$/;
-const ALLOWED = new Set(["lang", "size", "index", "order", "role", "lane", "rank", "days", "past-days", "device", "sort_order", "sort_field"]);
+// Match the reader's query contract. Unrelated parameters must not cause new fills.
+const FILTERS = {
+	order: /^\/api\/(heroes|heroes\/positions|academy\/(heroes|roles|meta\/version|recommended|heroes\/[^/]+\/recommended))$/,
+	role: /^(\/api\/heroes\/positions|\/api\/academy\/heroes)$/,
+	lane: /^(\/api\/heroes\/positions|\/api\/academy\/heroes(\/[^/]+\/(builds|win-rate\/timeline))?)$/,
+	rank: /\/(rank|stats|trends|counters|compatibility|teammates|builds|win-rate\/timeline)$/,
+	days: /^\/api\/(heroes\/(rank|[^/]+\/(counters|compatibility))|academy\/heroes\/[^/]+\/trends)$/,
+	"past-days": /^\/api\/heroes\/[^/]+\/trends$/,
+	device: /\/wallpapers$/,
+	sort_order: /^\/api\/heroes\/rank$/,
+	sort_field: /^\/api\/heroes\/rank$/,
+};
 const LISTS = ["/api/heroes", "/api/heroes/positions", "/api/heroes/rank", "/api/heroes/wallpapers",
 	...["meta/version", "heroes/catalog", "roles", "equipment", "equipment/expanded", "spells", "emblems", "ranks", "recommended", "heroes"].map(name => "/api/academy/" + name)];
 const RATINGS = "/api/academy/heroes/ratings";
@@ -21,7 +32,15 @@ const POPULAR = [
 	...["lore", "patches", "voice", "stats", "skill-combos", "wallpapers", "trends", "relations", "counters", "compatibility"].map(name => "/api/heroes/1/" + name),
 	...["stats", "lane", "counters", "teammates", "trends", "recommended", "win-rate/timeline?lane=gold&rank=mythic", "builds?lane=gold&rank=mythic"].map(name => "/api/academy/heroes/1/" + name),
 	RECOMMENDED + "/latest", RATINGS, RATINGS + "/latest",
+	"/api/heroes/wallpapers?device=mobile",
 ];
+for (const lang of ["en", "id"]) {
+	for (const days of ["1", "3", "7", "15", "30"]) {
+		for (const rank of ["all", "epic", "legend", "mythic", "honor", "glory"]) {
+			if (days !== "1" || rank !== "all") POPULAR.push(gameKey("/api/heroes/rank", new URLSearchParams({ days, lang, rank })));
+		}
+	}
+}
 const FRESH = 2 * HOUR;
 const CACHE = "private, max-age=300";
 const pending = new Map();
@@ -43,8 +62,14 @@ export function gameRoute(path) {
 // Sort parameter names only. Repeated lane/role filters and their order survive the round trip.
 export function gameKey(path, query) {
 	const params = new URLSearchParams();
+	const route = gameRoute(path);
+	const paged = !/\/(lore|voice|patches|ratings|ratings\/\{id\}|ranks\/\{id\})$/.test(route);
 	for (const [name, value] of query) {
-		if (!ALLOWED.has(name)) continue;
+		if (name === "lang") {
+			if (route?.endsWith("/patches")) continue;
+		} else if (name === "size" || name === "index") {
+			if (!paged) continue;
+		} else if (!Object.hasOwn(FILTERS, name) || !FILTERS[name].test(route)) continue;
 		if (value.length > 48 || params.size >= 24) return null;
 		if (name === "role" || name === "lane") params.append(name, value);
 		else params.set(name, value);
@@ -74,20 +99,43 @@ async function fill(env, key, now, refreshing) {
 	).bind(key, now, now + MINUTE, source, now - MINUTE).first();
 	if (!claim) return source === "ratings" ? unavailable(503, "UPSTREAM_UNAVAILABLE") : unavailable();
 
-	const response = await askReader(env, readerPath(key));
-	if ([403, 405, 429].includes(response.status)) {
-		await env.DB.prepare("INSERT INTO sources(name,paused_until,pause) VALUES(?1,?2+?3,?3) ON CONFLICT(name) DO UPDATE SET pause=min(pause*2,?4),paused_until=?2+min(pause*2,?4) WHERE paused_until<=?2")
-			.bind(source, now, HOUR, 24 * HOUR).run();
-		return source === "ratings" ? unavailable(503, "UPSTREAM_UNAVAILABLE") : unavailable(429, "UPSTREAM_RATE_LIMITED");
-	}
-	const json = response.headers.get("content-type")?.startsWith("application/json");
-	if (json && [404, 422].includes(response.status)) return { status: response.status, error: await response.text() };
-	if (!json || response.status !== 200) return unavailable(response.status === 503 ? 503 : 502, "UPSTREAM_UNAVAILABLE");
+	const full = key.startsWith(FULL + "/");
+	const incomplete = () => unavailable(502, "UPSTREAM_INCOMPLETE");
+	let combined;
+	for (let index = 1; index <= 5; index++) {
+		const response = await askReader(env, readerPath(key, index));
+		if ([403, 405, 429].includes(response.status)) {
+			await env.DB.prepare("INSERT INTO sources(name,paused_until,pause) VALUES(?1,?2+?3,?3) ON CONFLICT(name) DO UPDATE SET pause=min(pause*2,?4),paused_until=?2+min(pause*2,?4) WHERE paused_until<=?2")
+				.bind(source, now, HOUR, 24 * HOUR).run();
+			return source === "ratings" ? unavailable(503, "UPSTREAM_UNAVAILABLE") : unavailable(429, "UPSTREAM_RATE_LIMITED");
+		}
+		const json = response.headers.get("content-type")?.startsWith("application/json");
+		if (json && [404, 422].includes(response.status)) return { status: response.status, error: await response.text() };
+		if (!json || response.status !== 200) return unavailable(response.status === 503 ? 503 : 502, "UPSTREAM_UNAVAILABLE");
 
-	const text = await response.text();
-	const answer = JSON.parse(text);
-	if (answer?.code !== 0 || !answer.data || typeof answer.data !== "object") return unavailable(502, "UPSTREAM_INVALID_RESPONSE");
-	if (key.startsWith(FULL + "/") && !complete(answer.data)) return unavailable(502, "UPSTREAM_INCOMPLETE");
+		const text = await response.text();
+		const answer = JSON.parse(text);
+		if (answer?.code !== 0 || !answer.data || typeof answer.data !== "object") return unavailable(502, "UPSTREAM_INVALID_RESPONSE");
+		if (!full) {
+			combined = answer;
+			break;
+		}
+		const { records, total } = answer.data;
+		if (!Number.isSafeInteger(total) || total < 0 || total > 5 * PAGE_SIZE || !Array.isArray(records) ||
+			records.length !== Math.min(PAGE_SIZE, total - (index - 1) * PAGE_SIZE)) return incomplete();
+		if (!combined) combined = answer;
+		else {
+			if (combined.data.total !== total) return incomplete();
+			combined.data.records.push(...records);
+		}
+		if (complete(combined.data)) break;
+	}
+	const answer = combined;
+	if (full && answer.data.total > PAGE_SIZE) {
+		const ids = answer.data.records.map(row => row.id ?? JSON.stringify(row));
+		if (!complete(answer.data) || new Set(ids).size !== ids.length) return incomplete();
+	}
+	const text = JSON.stringify(answer);
 	// An empty page is legitimate on a cold read, but a transient empty refresh must not erase a good list.
 	if (refreshing && answer.data.records?.length === 0) return unavailable();
 	await storeAnswer(env, key, text, "application/json", now);
