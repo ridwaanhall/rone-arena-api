@@ -20,6 +20,15 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.3.2",
+        "date": "2027-01-01",
+        "summary": "More Academy builds and win rates are available in your language.",
+        "fixed": [
+            "Changing language keeps the win rate history for your chosen hero, lane and rank.",
+            "Saved builds now use the spell and emblem names for your language when available.",
+        ],
+    },
+    {
         "version": "2.3.1",
         "date": "2027-01-01",
         "summary": "Our first supporter, and a support page that keeps itself up to date.",
