@@ -3,6 +3,7 @@
   "name": "rone-arena-admin",
   "account_id": "340d242720cb1c4dd22d5d43d67685db",
   "main": "index.js",
+  "r2_buckets": [{ "binding": "ANSWERS", "bucket_name": "rone-arena-answers" }],
   "compatibility_date": "2026-12-01",
   "d1_databases": [{ "binding": "DB", "database_name": "rone-arena", "database_id": "75f531fa-fd18-40d4-ac8b-e87e829b0246", "migrations_dir": "../migrations" }],
   // Who may sign in is never written in this repository: it is the secret ADMIN_EMAILS (addresses with commas between

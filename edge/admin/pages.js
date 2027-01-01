@@ -200,14 +200,40 @@ ${box("remove", `Remove ${item.name}?`, ["Its keys stop within a minute, and its
 	return starting(body, { ask: ask ?? (question && "lower"), path: here });
 }
 
-export function data({ sources, now }) {
-	return html`<div class="top"><h1>Stored data</h1><p>Visitors only read what is stored here. A paused source keeps serving its last good copy.</p>
+function gameRow({ name, count, total, unit, newest, missing, offline }) {
+	const status = count === null ? "Unknown" : offline ? "Unavailable" : !count ? "No copy" : !total ? "Saved" : count === total ? "Complete" : "Partial";
+	const heroIds = missing?.map(key => /^(?:api|bundles)\/heroes\/(\d+)/.exec(key)?.[1]);
+	const gaps = heroIds?.every(Boolean) ? "Hero IDs · " + heroIds.join(", ") :
+		missing?.map(key => key.replace(/^(full\/)?api\//, "").replace(/^localized\//, "").replace(/\?lang=/, " · ")).join(", ");
+	return html`<tr><th scope="row"><b>${name}</b><div class="m">${unit}</div></th>
+<td><span class="${count === null ? "idle" : missing?.length || !count ? "warn" : "ok"}">${status}</span>
+${count !== null && html`<div>${number(count)}${total ? " of " + number(total) : ""}</div>`}
+${missing?.length ? html`<details><summary>${number(missing.length)} missing</summary><div class="c">${gaps}</div></details>` : ""}</td>
+<td>${newest ? html`<time datetime="${new Date(newest).toISOString()}">${when(newest)}</time>` : "—"}
+${count === null ? html`<div class="m">Could not verify storage or roster</div>` : offline ? html`<div class="m">Publisher offline · 503</div>` : ""}
+</td></tr>`;
+}
+
+export function data({ sources, game, now }) {
+	const needsWork = row => !row.count || row.missing?.length;
+	const incomplete = game.rows.filter(needsWork);
+	const saved = game.rows.filter(row => !needsWork(row));
+	const labels = { game: "Hero and Academy lists, stats and guides", patches: "Patch history", lore: "Lore and voice", ratings: "Hero ratings" };
+	return html`<div class="top"><h1>Stored data</h1><p>Saved copies stay available while refreshes are paused. A new query may still need the game's server.</p>
+<h2>Heroes and Academy</h2>
+<p>${game.heroes ? number(game.heroes) + " heroes" : "Roster unavailable"} · ${plural(game.languages, "language")} · ${number(incomplete.length)} incomplete or unverified</p>
+${Object.entries(game.pauses).filter(([, until]) => until > now).map(([key, until]) => html`<div class="warn">${labels[key]} · Refresh paused until ${when(until)}</div>`)}
+<p class="m">Complete means every file in that group is stored. A file can answer many queries. The newest save is when a file was written to storage. Check X-Rone-Fetched-At on a response for its collection time.</p>
+<table class="coverage"><thead><tr><th scope="col">Data</th><th scope="col">Coverage</th><th scope="col">Newest save</th></tr></thead><tbody>
+${[...incomplete, ...saved].map(gameRow)}</tbody></table>
+<p class="m">News is not collected by this Worker. Live player lookups are never stored here.</p></div>
+<section class="top"><h2>League data</h2>
 <table><thead><tr><th scope="col" style="width:32%">Source</th><th scope="col">Stored</th><th scope="col">Now</th></tr></thead><tbody>
 ${sources.map((source) => html`<tr><th scope="row"><b>${LEAGUES[source.name] ?? source.name}</b></th><td>${number(source.stored)} of ${number(source.paths)}<div class="m">Newest: ${ago(source.stored_at, now)}</div></td><td>${source.paused_until > now
 	? html`<span class="warn">Refused us</span><div class="m">Tries again on ${when(source.paused_until)}</div>`
 	: source.failing ? html`<span class="warn">${number(source.failing)} could not be read</span><div class="m">Tries again by itself</div>`
 	: source.stored < source.paths ? html`<span class="ok">Filling</span><div class="m">${number(source.paths - source.stored)} to go</div>` : html`<span class="ok">Working</span>`}</td></tr>`)}
-<tr><th scope="row"><b>Heroes, news, lore, patches</b></th><td>None yet</td><td class="idle">Waiting for the game's server</td></tr></tbody></table></div>`;
+</tbody></table></section>`;
 }
 
 export const changes = ({ changes: list }) => html`<div class="top"><h1>Changes</h1><div>${list.length ? list.map((item) => html`<div class="row" style="justify-content:flex-start"><span class="m" style="flex:0 0 150px">${when(item.at)}</span><span style="flex:1 1 300px">${item.text}</span></div>`) : "Nothing has been changed yet."}</div></div>`;
@@ -237,16 +263,28 @@ ${list.map((item) => box(`flip-${item.id}`, `Switch ${item.name[0].toLowerCase()
 export function limits({ own, apps, free, day, form = {}, ...extra }) {
 	const given = apps.reduce((sum, app) => sum + reserved(app, day), 0);
 	const noKey = own[NO_KEY];
+	const all = [...Object.values(own), ...apps];
+	const refused = all.reduce((sum, app) => sum + app.refused, 0);
+	const counted = all.reduce((sum, app) => sum + app.used, refused);
+	function usage(id) {
+		const app = own[id];
+		if (id === REFUSED) return html`<div>Refused today · ${number(refused)}</div>`;
+		if (id === PAGES || hasEnded(app, day)) return html`<div>Used today · ${number(app.used)}</div>`;
+		const limit = limitOn(app, day);
+		return html`<div>Used today · ${number(app.used)} of ${number(limit)} · <b>${number(Math.max(0, limit - app.used))} left</b></div>
+		${app.today_day === day && html`<div class="warn">Temporary limit until 00:00 UTC. Changing this daily amount replaces it.</div>`}`;
+	}
 	const parts = [
 		[NO_KEY, "Callers without a key", `They share this number, so one busy caller can use it all. ${hasEnded(noKey, day) ? "Now switched off, so it takes nothing." : noKey.ends_on ? `Their last day is ${date(startOf(noKey.ends_on))}.` : "No end date."}`],
-		[WEBSITE, "Our website's data", "League data that the website's own pages ask for."],
+		[WEBSITE, "Our website's data", "Requests from the API playground and Academy website."],
 		[PAGES, "Pages and pictures", "The home page, the API's own pages and league pictures. Never refused. Other pages are free and not counted."],
 		[REFUSED, "Spare", `For refused calls and our other sites, which use the same ${number(DAY_TOTAL)}. At least ${number(OTHER_SITES)}.`],
 	];
-	return html`<div class="top"><h1>Limits</h1><p class="lead">A day has ${number(DAY_TOTAL)} requests, from 00:00 to 24:00 UTC. ${number(free)} are still free.</p>${notice(extra)}</div>
-<form method="post" action="/limits">${parts.map(([id, name, text]) => html`<div class="row"><div><label for="share-${id}">${name}</label><div class="m">${text} Used today: ${number(id === REFUSED ? [...Object.values(own), ...apps].reduce((sum, app) => sum + app.refused, 0) : own[id].used)}</div></div><input style="flex:0 0 150px;width:150px;margin:0" id="share-${id}" name="share-${id}" inputmode="numeric" autocomplete="off" value="${form[`share-${id}`] ?? number(own[id].daily_limit)}"></div>`)}
+	return html`<div class="top"><h1>Limits</h1><p class="lead">${number(counted)} requests counted by Arena today, including ${number(refused)} refused.</p>
+<p>The account shares ${number(DAY_TOTAL)} requests per day. Other sites are counted separately. Usage resets at 00:00 UTC.</p>${notice(extra)}</div>
+<form method="post" action="/limits">${parts.map(([id, name, text]) => html`<div class="row"><div><label for="share-${id}">${name}</label><div class="m">${text}</div>${usage(id)}</div><input style="flex:0 0 150px;width:150px;margin:0" id="share-${id}" name="share-${id}" inputmode="numeric" autocomplete="off" value="${form[`share-${id}`] ?? number(own[id].daily_limit)}"></div>`)}
 <div class="row"><div><b>Apps with a key</b><div class="m">The sum of ${plural(apps.length, "app")}. Each has its own number on its page</div></div><b>${number(given)}</b><a class="b" href="/apps">Open apps</a></div>
-<div class="row"><div><b>Free</b><div class="m">What is left. New apps get theirs from here</div></div><b>${number(free)}</b></div>
+<div class="row"><div><b>Unallocated</b><div class="m">Available to assign to new apps. Existing apps can still use their own allowances.</div></div><b>${number(free)}</b></div>
 <div class="buttons" style="margin-top:18px"><button class="b mark">Save limits</button><span class="m">Works within a minute, today and every day after.</span></div></form>
 <section class="s"><h2>When the whole day runs out</h2><p>Automatic. At ${number(NO_KEY_STOPS_AT)} callers without a key stop, at ${number(APPS_STOP_AT)} the apps stop, and the website goes on. Everyone starts again at 00:00 UTC.</p></section>`;
 }

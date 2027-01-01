@@ -142,14 +142,15 @@ export async function shares({ db, own, free, form, now, day }) {
 		if (limit === before.daily_limit) continue;
 		if (id === REFUSED && limit < OTHER_SITES) return { show, error: `${name}: at least ${number(OTHER_SITES)}, or our other sites could stop.` };
 		if ((id === NO_KEY || id === WEBSITE) && limit < before.used) return { show, error: `${name}: ${number(before.used)} are already used today. Choose at least that, or wait for the new day at 00:00 UTC.` };
-		more += reserved({ ...before, daily_limit: limit }, day) - reserved(before, day);
+		more += reserved({ ...before, daily_limit: limit, today_day: null, today_limit: null }, day) - reserved(before, day);
 		changed.push([id, name, limit, before.daily_limit]);
 	}
 	if (more > free) return { show, error: `That is ${number(more - free)} more than the day has. Lower another number first.` };
 	if (changed.length) {
 		await db.batch(changed.flatMap(([id, name, limit, before]) => [
-			db.prepare("UPDATE apps SET daily_limit = ? WHERE id = ? AND own = 1").bind(limit, id),
-			log(db, now, `${name} went from ${number(before)} to ${number(limit)} a day.`),
+			db.prepare("UPDATE apps SET daily_limit = ?, today_day = NULL, today_limit = NULL WHERE id = ? AND own = 1").bind(limit, id),
+			log(db, now, `${name} went from ${number(before)} to ${number(limit)} a day.` +
+				(own[id].today_day === day ? " This replaces today's temporary limit." : "")),
 		]));
 	}
 	return { go: "/limits?done=allowance" };

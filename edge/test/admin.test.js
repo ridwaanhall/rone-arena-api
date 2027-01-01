@@ -294,6 +294,52 @@ test("a later change needs a real day after today, within the app's life", async
 	assert.equal(await save("2027-01-20"), 303);
 });
 
+test("Data separates saved copies from source pauses, counts each hero once and reads all pages", async () => {
+	const files = ["v1/api/heroes/1/patches", "v1/api/heroes/2/patches", "v1/api/heroes/1/voice",
+		"v1/api/heroes/1/voice?lang=id", "v1/api/heroes/3/patches", "v1/bundles/heroes/1"];
+	await env.ANSWERS.put("v1/full/api/academy/heroes", JSON.stringify({ data: {
+		total: 2, records: [1, 2].map(hero_id => ({ data: { hero_id } })),
+	} }));
+	env.ANSWERS.list = async ({ prefix, cursor }) => {
+		const matches = files.filter(key => key.startsWith(prefix));
+		const start = Number(cursor || 0);
+		return { objects: matches.slice(start, start + 2).map(key => ({ key, size: 42, uploaded: new Date(NOW) })),
+			truncated: matches.length > start + 2, cursor: String(start + 2) };
+	};
+	sql("INSERT INTO sources(name,paused_until,pause) VALUES ('patches',?,3600000)", NOW + 3600000);
+	const { text } = await get("/data");
+	assert.match(text, /Patch history · Refresh paused until 5 Jan 13:00 UTC/);
+	assert.match(text, /Patch history<\/b>[^]*?Complete[^]*?2 of 2/);
+	assert.match(text, /Voice[^]*?Partial[^]*?1 of 2[^]*?Hero IDs · 2/);
+	assert.match(text, /Hero ratings[^]*?Unavailable/);
+	assert.doesNotMatch(text, /None yet|Waiting for the game's server/);
+});
+
+test("Data never reports missing copies when an inventory is incomplete or unavailable", async () => {
+	env.ANSWERS.list = async () => ({ objects: [], truncated: true });
+	const { text } = await get("/data");
+	assert.match(text, /Unknown/);
+	assert.match(text, /Roster unavailable/);
+	assert.match(text, /League data/);
+	assert.doesNotMatch(text, /No copy|Publisher offline|0 of 17/);
+});
+
+test("Limits distinguishes today's cap from the daily allocation and only replaces edited overrides", async () => {
+	sql("UPDATE apps SET today_day=?, today_limit=14000 WHERE id=2", TODAY);
+	used(2, 14031);
+	const { text } = await get("/limits");
+	assert.match(text, /14,031 of 14,000/);
+	assert.match(text, /Temporary limit/);
+	assert.match(text, /Unallocated/);
+	const form = { "share-1": "19000", "share-2": "10000", "share-3": "20000", "share-4": "20000" };
+	assert.equal((await post("/limits", form)).status, 303);
+	assert.equal(row(2).today_limit, 14000);
+	assert.equal((await post("/limits", { ...form, "share-2": "24000" })).status, 303);
+	assert.equal(row(2).today_limit, null);
+	assert.equal(row(2).today_day, null);
+	assert.match((await get("/limits")).text, /14,031 of 24,000.*9,969 left/);
+});
+
 test("our own parts of the day can be set together, never past 100,000 or below what must stay", async () => {
 	const now = { "share-1": "20000", "share-2": "10000", "share-3": "20000", "share-4": "30000" };
 	const save = (more) => post("/limits", { ...now, ...more });
