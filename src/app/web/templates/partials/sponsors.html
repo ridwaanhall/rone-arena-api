@@ -5,7 +5,7 @@
 
 {% macro place(item, size, colour=false, tier="") -%}
 	{%- if item.sponsor -%}
-		<a class="place place--{{ size }}{{ ' place--colour' if colour }}" href="{{ item.sponsor.url }}" target="_blank" rel="sponsored noopener"><img src="{{ item.sponsor.logo if colour else item.sponsor.logo_mono }}" alt="{{ item.sponsor.name }}" loading="lazy" /></a>
+		<a class="place place--{{ size }}{{ ' place--colour' if colour }}" data-until="{{ item.sponsor.until }}" href="{{ item.sponsor.url }}" target="_blank" rel="sponsored noopener"><img src="{{ item.sponsor.logo if colour else item.sponsor.logo_mono }}" alt="{{ item.sponsor.name }}" loading="lazy" /></a>
 	{%- else -%}
 		<a class="place place--open place--{{ size }}" href="/buckme#tiers" aria-label="{{ item.label }}: open place, see the tiers"{% if tier %} data-place-tip="{{ tier }}" aria-describedby="place-tip-{{ tier }}"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 21 7v10l-9 5-9-5V7zm0 5.2L7.5 9.7v4.6L12 16.8l4.5-2.5V9.7z"/></svg><span>{{ item.label }}</span></a>
 	{%- endif -%}

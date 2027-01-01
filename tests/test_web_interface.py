@@ -667,6 +667,9 @@ def test_support_bar_and_status_are_on_every_page() -> None:
     for path in ("/", "/docs/heroes", "/esports", "/guides", "/whats-new", "/buckme", "/showcase"):
         page = client.get(path).text
         bar = page[page.index('class="support-bar"'): page.index("</aside>", page.index('class="support-bar"'))]
+        # The markup after <template> is a new month's, put in by arena.js.
+        bar, new_month = bar.split("<template>")
+        assert "$0</span> of <span" in new_month and "is-reached" not in new_month, path
         # It counts toward the first stage not yet covered.
         assert f"${DONATION_NOW}</span> of <span" in bar and f"${DONATION_STAGES[0][0]}</span> this {DONATION_PERIOD}" in bar, path
         assert len(re.findall(r'class="stage(?: is-reached)?"', bar)) == len(DONATION_STAGES), path
@@ -677,12 +680,13 @@ def test_support_bar_and_status_are_on_every_page() -> None:
 
 
 def test_donation_numbers_have_one_source() -> None:
-    from app.core.config import DONATION_NOW, DONATION_PERIOD, DONATION_STAGES, DONATION_TARGET, SUPPORT_DETAILS
+    from app.core.config import DONATION_NOW, DONATION_PERIOD, DONATION_SINCE, DONATION_STAGES, DONATION_TARGET, SUPPORT_DETAILS
 
     assert DONATION_TARGET == DONATION_STAGES[-1][0] == 1000
     assert [amount for amount, _ in DONATION_STAGES] == [100, 600, 1000]
     support = client.get("/api").json()["meta"]["support"]
     assert (support["donation_now"], support["donation_target"], support["donation_period"]) == (DONATION_NOW, DONATION_TARGET, DONATION_PERIOD)
+    assert support["donation_since"] == DONATION_SINCE  # edge/src/dated.js starts the next month at 0 from it
     assert [stage["amount"] for stage in support["donation_stages"]] == [amount for amount, _ in DONATION_STAGES]
     assert f"${DONATION_TARGET} USD per {DONATION_PERIOD}" in SUPPORT_DETAILS["support_message"]
     assert f"${DONATION_NOW} of ${DONATION_STAGES[0][0]}" in client.get("/buckme.md").text

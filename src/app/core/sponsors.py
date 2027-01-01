@@ -20,7 +20,7 @@ To add a sponsor, after the email and the payment are checked:
     {"name": "Example", "url": "https://example.com", "tier": "silver", "since": "2027-01-01",
      "until": "2027-01-31", "logo": "/images/sponsors/example.svg", "logo_mono": "/images/sponsors/example-mono.svg"}
 
-`until` is the last paid day. App partners may add `"showcase": "<name in web/showcase.py>"` for the badge.
+`until` is the last paid day. A supporter is a name only, so its entry has no `url`. App partners may add `"showcase": "<name in web/showcase.py>"` for the badge.
 Private sponsors are not listed at all.
 """
 
@@ -62,8 +62,10 @@ RULES: list[tuple[str, str]] = [
     ("Refunds.", "If we cannot accept a sponsorship, we return your payment minus the platform's fees."),
 ]
 
-# The sponsors. Empty until the first one joins.
-SPONSORS: list[dict[str, str]] = []
+# The sponsors. A past entry hides by itself the day after `until` (`edge/src/dated.js` and `arena.js`).
+SPONSORS: list[dict[str, str]] = [
+    {"name": "@jxffb", "tier": "supporter", "since": "2027-01-01", "until": "2027-03-02"},
+]
 
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _LOGO = re.compile(r"^/images/sponsors/[a-z0-9][a-z0-9-]*\.(svg|png|webp)$")

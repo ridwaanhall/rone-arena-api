@@ -101,8 +101,8 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
   automatically calls its own host and the playground avoids CORS errors locally. There is no
   request-volume host switch.
 
-- **Donations**: `DONATION_NOW` and `DONATION_PERIOD` (`core/config.py`; `DONATION_SINCE` is the period's first day, reset
-  `DONATION_NOW` to 0 each month) and the goal's three stages, `DONATION_STAGES` ($100 services, $600 maintainer, $1,000
+- **Donations**: `DONATION_NOW` and `DONATION_PERIOD` (`core/config.py`; `DONATION_SINCE` is the period's first day. A new month shows $0 by
+  itself, and a sponsor leaves the day after `until`: `edge/src/dated.js` for `/api` and `/api/buckme`, `data-since`/`data-until` in `arena.js` for the pages, both UTC; page twins wait for a deploy) and the goal's three stages, `DONATION_STAGES` ($100 services, $600 maintainer, $1,000
   RoneAI projects; `DONATION_TARGET` is the last) are the only place the numbers live; the support bar (counting toward the
   next stage), `/buckme`, `/api` and llms.txt read them. The bar has no close button.
 - **Sponsors** (Dec 2026): the tiers and the one sponsor list live in `core/sponsors.py`

@@ -20,6 +20,17 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.3.1",
+        "date": "2027-01-01",
+        "summary": "Our first supporter, and a support page that keeps itself up to date.",
+        "new": [
+            "Thank you to @jxffb, our first supporter, now named on the support page.",
+        ],
+        "improved": [
+            "The support bar now starts again at $0 by itself each month.",
+        ],
+    },
+    {
         "version": "2.3.0",
         "date": "2027-01-01",
         "summary": "See when your data was collected and browse more heroes in your language.",

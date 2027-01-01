@@ -19,6 +19,7 @@ from app.core.config import (
     DONATION_CURRENCY,
     DONATION_NOW,
     DONATION_PERIOD,
+    DONATION_SINCE,
     DONATION_STAGES,
     DONATION_TARGET,
     IS_AVAILABLE,
@@ -131,21 +132,22 @@ def money(amount: int) -> str:
     return f"${amount:,}" if DONATION_CURRENCY == "USD" else f"{amount:,} {DONATION_CURRENCY}"
 
 
-def donation() -> dict[str, object]:
+def donation(now: int = DONATION_NOW) -> dict[str, object]:
     """The month's figures and the three stages. `next_*` is the first stage not yet covered (None once all are)."""
     stages, start = [], 0
     for amount, label in DONATION_STAGES:
         # The first stage is small; a floor of a fifth of the goal keeps its label on one line (2:5:4 with today's stages).
         width = max(amount - start, DONATION_STAGES[-1][0] // 5)
-        stages.append({"amount": amount, "label": label, "text": money(amount), "width": width, "reached": DONATION_NOW >= amount})
+        stages.append({"amount": amount, "label": label, "text": money(amount), "width": width, "reached": now >= amount})
         start = amount
     upcoming = next((stage for stage in stages if not stage["reached"]), None)
     reached = sum(stage["reached"] for stage in stages)
     return {
-        "now": DONATION_NOW,
+        "now": now,
+        "since": DONATION_SINCE,
         "target": DONATION_TARGET,
         "period": DONATION_PERIOD,
-        "now_text": money(DONATION_NOW),
+        "now_text": money(now),
         "target_text": money(DONATION_TARGET),
         "stages": stages,
         "reached": reached,
@@ -187,6 +189,7 @@ def _shared_context(request: Request, current_group: str | None = None) -> dict[
         "esports_data_source": ESPORTS_DATA_SOURCE,
         "service_status": SERVICE_STATUS_KEY,
         "donation": donation(),
+        "new_month": donation(0),
         "sponsor_places": sponsors.places(),
         "sponsor_tips": sponsors.open_tiers(),
         "leagues": LEAGUES,
@@ -234,7 +237,7 @@ def _showcase_products(operations_by_group: dict[str, list[dict[str, object]]]) 
         for operation in operations
     }
     # An App partner's project carries the "Built with Rone Arena" badge while the sponsorship is current.
-    return [{**product, "partner": sponsors.app_partner_for(product["name"]) is not None} for product in with_playground_links(web_paths)]
+    return [{**product, "partner": sponsors.app_partner_for(product["name"])} for product in with_playground_links(web_paths)]
 
 
 def _first_sentence(text: str) -> str:

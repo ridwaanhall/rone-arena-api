@@ -64,10 +64,13 @@ def test_places_are_counted_and_never_overfilled() -> None:
     assert [tier["key"] for tier in sponsors.wall(TODAY, [])] == ["title", "gold", "silver", "bronze", "app-partner", "backer", "supporter"]
 
 
-def test_an_empty_wall_shows_every_open_place() -> None:
+@pytest.fixture
+def nobody(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sponsors, "SPONSORS", [])
+
+
+def test_an_empty_wall_shows_every_open_place(nobody: None) -> None:
     page = client.get("/buckme").text
-    if sponsors.has_sponsors():
-        pytest.skip("there are sponsors")
     assert "No sponsors yet, so each place carries its tier's name" in page
     # The wall names every place; Title, Gold and Silver are named once more in the footer.
     assert page.count("<span>Title sponsor</span>") == 2
@@ -118,6 +121,19 @@ def test_sponsors_show_on_the_support_page_and_its_twin(listed: list[dict[str, s
     assert {t["key"]: t["open"] for t in data["tiers"]}["title"] == 0
 
 
+def test_a_supporter_is_a_name_on_the_support_page_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    row = {"name": "@supporter-example", "tier": "supporter", "since": str(TODAY), "until": str(TODAY)}
+    monkeypatch.setattr(sponsors, "SPONSORS", [row])
+    assert sponsors.check(row) == []
+    page = client.get("/buckme").text
+    assert f'<li data-until="{TODAY}">@supporter-example</li>' in page and "1 this month" in page and "Supporter 1" not in page
+    assert "- @supporter-example (Supporter)" in client.get("/buckme.md").text
+    assert client.get("/api/buckme").json()["data"]["sponsors"][0]["url"] is None
+    for path in ("/", "/docs", "/showcase", "/llms.txt", "/llms-full.txt"):
+        assert "@supporter-example" not in client.get(path).text, path
+    assert sponsors.active(TODAY + DAY, [row]) == []
+
+
 def test_sponsors_never_reach_llms_files_other_twins_or_api_answers(listed: list[dict[str, str]]) -> None:
     names = [row["name"] for row in listed]
     for path in ("/llms.txt", "/llms-full.txt", "/index.md", "/showcase.md", "/docs.md", "/docs/heroes.md", "/api", "/api/openapi.json"):
@@ -142,9 +158,7 @@ def test_an_app_partner_gets_the_showcase_badge(listed: list[dict[str, str]]) ->
     assert "Built with Rone Arena" not in other[: other.index("</section>")]
 
 
-def test_an_empty_showcase_shows_the_app_partner_place() -> None:
-    if sponsors.has_sponsors():
-        pytest.skip("there are sponsors")
+def test_an_empty_showcase_shows_the_app_partner_place(nobody: None) -> None:
     page = client.get("/showcase").text
     section = page[page.index('id="app-partner-1"'):]
     assert "Built with Rone Arena" in section[: section.index("</section>")]
@@ -154,9 +168,7 @@ def test_a_real_app_partner_replaces_the_sample(listed: list[dict[str, str]]) ->
     assert 'id="app-partner-1"' not in client.get("/showcase").text
 
 
-def test_every_place_is_named_until_it_is_taken() -> None:
-    if sponsors.has_sponsors():
-        pytest.skip("there are sponsors")
+def test_every_place_is_named_until_it_is_taken(nobody: None) -> None:
     # How often each page names Title, Gold and Silver: under the heading, in its own block, in the footer.
     for path, title, gold, silver in (("/", 3, 2, 1), ("/docs", 3, 2, 2), ("/docs/heroes", 1, 1, 1), ("/esports/id", 1, 1, 1), ("/showcase", 1, 1, 1)):
         page = client.get(path).text
