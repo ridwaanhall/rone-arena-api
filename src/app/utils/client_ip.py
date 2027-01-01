@@ -124,7 +124,8 @@ async def bind_client_ip(request: Request) -> None:
     asyncio backend, about 0.12 s of CPU on the first request of every Worker copy (see `core/http.py`). It has to be
     ``async``: a plain function would run in a thread, where setting a ContextVar does not reach the route.
     """
-    _client_ip_ctx.set(extract_client_ip(request, public_only=True))
+    # Shared collector answers never belong to a player, even if the binding added an IP.
+    _client_ip_ctx.set(None if config.IS_READER else extract_client_ip(request, public_only=True))
 
 
 def get_bound_client_ip() -> str | None:

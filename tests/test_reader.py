@@ -35,6 +35,31 @@ def test_the_reader_never_loads_the_website() -> None:
     assert found.stdout.strip() == "[]"
 
 
+def test_game_collector_matches_local_routes_and_blocks_private_addresses(monkeypatch) -> None:
+    from app import reader
+    from app.utils.client_ip import get_bound_client_ip
+
+    private = TestClient(reader.app)
+    expected = {path for path in app.openapi()["paths"] if path.startswith(("/api/heroes", "/api/academy"))}
+    assert len(expected) == 37 and expected <= reader.app.openapi()["paths"].keys()
+    monkeypatch.setattr(config, "IS_READER", True)
+    monkeypatch.setattr(reader, "_private_values", lambda: (b"private.test",))
+    result = {"code": 0, "data": {"records": [{"data": {"hero_id": 1}}]}}
+
+    def fetch(*args, **kwargs):
+        assert get_bound_client_ip() is None
+        return result
+
+    monkeypatch.setattr("app.api.routers.heroes.fetch_hero_post", fetch)
+    monkeypatch.setattr("app.api.routers.academy.fetch_academy_post", fetch)
+    for path in ["/api/heroes?size=1", "/api/academy/roles?size=1"]:
+        result["message"] = "OK"
+        assert private.get(path, headers={"cf-connecting-ip": "36.80.5.9"}).json() == client.get(path).json()
+        result["message"] = "https://PRIVATE.test/secret"
+        refused = private.get(path)
+        assert refused.status_code == 502 and "private.test" not in refused.text.lower()
+
+
 def test_the_daily_limits_in_the_terms_are_the_ones_the_worker_starts_with() -> None:
     migration = (ROOT / "edge" / "migrations" / "0002_apps.sql").read_text(encoding="utf-8")
     without_key = int(re.search(r"'no-key', 1, (\d+)", migration)[1])
