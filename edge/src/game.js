@@ -3,6 +3,7 @@
  */
 import { fetchedAt, headAnswer, readAnswer, reply, storeAnswer } from "./answers.js";
 import { askReader, HOUR, MINUTE } from "./collector.js";
+import { complete, FULL, pagePlan, readerPath, renderPage } from "./collections.js";
 import { CORS, problem } from "./replies.js";
 
 const HERO = /^\/api\/heroes(?:\/([^/]+)(?:\/(lore|patches|voice|stats|skill-combos|wallpapers|trends|relations|counters|compatibility))?)?$/;
@@ -73,7 +74,7 @@ async function fill(env, key, now, refreshing) {
 	).bind(key, now, now + MINUTE, source, now - MINUTE).first();
 	if (!claim) return source === "ratings" ? unavailable(503, "UPSTREAM_UNAVAILABLE") : unavailable();
 
-	const response = await askReader(env, key);
+	const response = await askReader(env, readerPath(key));
 	if ([403, 405, 429].includes(response.status)) {
 		await env.DB.prepare("INSERT INTO sources(name,paused_until,pause) VALUES(?1,?2+?3,?3) ON CONFLICT(name) DO UPDATE SET pause=min(pause*2,?4),paused_until=?2+min(pause*2,?4) WHERE paused_until<=?2")
 			.bind(source, now, HOUR, 24 * HOUR).run();
@@ -86,6 +87,7 @@ async function fill(env, key, now, refreshing) {
 	const text = await response.text();
 	const answer = JSON.parse(text);
 	if (answer?.code !== 0 || !answer.data || typeof answer.data !== "object") return unavailable(502, "UPSTREAM_INVALID_RESPONSE");
+	if (key.startsWith(FULL + "/") && !complete(answer.data)) return unavailable(502, "UPSTREAM_INCOMPLETE");
 	// An empty page is legitimate on a cold read, but a transient empty refresh must not erase a good list.
 	if (refreshing && answer.data.records?.length === 0) return unavailable();
 	await storeAnswer(env, key, text, "application/json", now);
@@ -114,6 +116,7 @@ export async function warmGame(env, now) {
 		if (!/^[1-9]\d{0,18}$/.test(String(id))) return;
 		key = list + "/" + id;
 	}
+	key = pagePlan(key)?.key ?? key;
 	const stored = await headAnswer(env, key);
 	if (stored && now - Date.parse(fetchedAt(stored)) < FRESH) return;
 	return collectGame(env, key, now, !!stored);
@@ -152,7 +155,7 @@ async function byId(env, path, query) {
 	const name = normalName(parts[position]);
 	if (!name || /^\d+$/.test(name)) return null;
 	const lang = query.get("lang") ?? "en";
-	for (const list of ["/api/academy/heroes", "/api/heroes"]) {
+	for (const list of [FULL + "/api/heroes", "/api/academy/heroes", "/api/heroes"]) {
 		const roster = await readAnswer(env, gameKey(list, new URLSearchParams({ lang })));
 		if (!roster) continue;
 		const rows = (await roster.json()).data.records ?? [];
@@ -168,25 +171,43 @@ async function byId(env, path, query) {
 export async function sendGame(request, env, ctx, path, query, extra, now) {
 	let key = gameKey(path, query);
 	if (!key) return problem(422, "VALIDATION_ERROR", "Too many or too long query values.");
-	let exact = await readAnswer(env, key);
-	if (!exact) {
-		const numeric = await byId(env, path, query);
-		if (numeric) {
-			key = numeric;
-			exact = await readAnswer(env, key);
+	key = await byId(env, path, query) ?? key;
+	const plan = pagePlan(key);
+	if (plan?.invalid) return problem(422, "VALIDATION_ERROR", "Invalid page or filter.");
+	if (plan?.path === "/api/academy/heroes" && (plan.roles.size || plan.lanes.size) && !await headAnswer(env, plan.positions)) {
+		await collectGame(env, plan.positions, now, false);
+	}
+	const respond = async object => {
+		const body = await renderPage(env, object, plan);
+		return body && reply(request, object, CACHE, extra, body, encodeURIComponent(key));
+	};
+	if (plan) {
+		const full = await readAnswer(env, plan.key);
+		if (full) {
+			const response = await respond(full);
+			if (response) {
+				if (now - Date.parse(fetchedAt(full)) >= FRESH) ctx.waitUntil(collectGame(env, plan.key, now, true));
+				return response;
+			}
 		}
 	}
+	const exact = await readAnswer(env, key);
 	const page = exact ? null : await coveredPage(env, key);
 	const stored = exact ?? page?.stored;
 	if (stored) {
-		if (now - Date.parse(fetchedAt(stored)) >= FRESH) ctx.waitUntil(collectGame(env, page?.base ?? key, now, true));
+		if (now - Date.parse(fetchedAt(stored)) >= FRESH) ctx.waitUntil(collectGame(env, plan?.key ?? page?.base ?? key, now, true));
 		return reply(request, stored, CACHE, extra, page?.body);
 	}
-	const result = await collectGame(env, key, now, false);
+	const target = plan?.key ?? key;
+	const result = await collectGame(env, target, now, false);
 	if (result.error) return new Response(request.method === "HEAD" ? null : result.error, {
 		status: result.status, headers: { ...CORS, ...extra, "content-type": "application/json", "cache-control": "private, no-store" },
 	});
-	const fresh = await readAnswer(env, key);
-	if (fresh) return reply(request, fresh, CACHE, extra);
+	const fresh = await readAnswer(env, target);
+	if (fresh) {
+		if (!plan) return reply(request, fresh, CACHE, extra);
+		const response = await respond(fresh);
+		if (response) return response;
+	}
 	return problem(result.status === 200 ? 503 : result.status, result.code ?? "DATA_NOT_COLLECTED", "This answer is not available right now. Try again later.", null, { ...extra, "retry-after": "60" });
 }

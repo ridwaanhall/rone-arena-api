@@ -26,7 +26,7 @@ export const isImagePath = (path) => IMAGE_PATH.test(path);
 
 const sameTag = (header, tag) => header?.split(",").some((item) => item.trim().replace(/^W\//, "") === tag || item.trim() === "*");
 
-export function reply(request, stored, cacheControl, extra, body = stored.body) {
+export function reply(request, stored, cacheControl, extra, body = stored.body, variant = null) {
 	const headers = {
 		...CORS,
 		...extra,
@@ -35,9 +35,9 @@ export function reply(request, stored, cacheControl, extra, body = stored.body) 
 		"x-rone-fetched-at": fetchedAt(stored),
 	};
 	// A slice of the original answer cannot reuse the whole object's tag.
-	if (body === stored.body) {
-		headers.etag = stored.httpEtag;
-		if (sameTag(request.headers.get("if-none-match"), stored.httpEtag)) return new Response(null, { status: 304, headers });
+	if (body === stored.body || variant) {
+		headers.etag = variant ? stored.httpEtag.slice(0, -1) + "-" + variant + '"' : stored.httpEtag;
+		if (sameTag(request.headers.get("if-none-match"), headers.etag)) return new Response(null, { status: 304, headers });
 	}
 	return new Response(request.method === "HEAD" ? null : body, { headers });
 }

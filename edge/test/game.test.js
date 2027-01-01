@@ -40,7 +40,7 @@ test("one shared fill, no forwarded credentials, and a conditional read from R2"
 	});
 	assert.equal(first.status, 200);
 	assert.deepEqual(await first.json(), record);
-	assert.equal(seen[0].url, env.PUBLIC_URL + "/api/heroes");
+	assert.equal(seen[0].url, env.PUBLIC_URL + "/api/heroes?size=2000");
 	assert.deepEqual(Object.fromEntries(seen[0].headers), { accept: "application/json", "user-agent": "RoneArenaCollector/1.0" });
 	assert.equal((await get("/api/heroes", { "if-none-match": first.headers.get("etag") })).status, 304);
 	assert.equal(await (await get("/api/heroes", {}, "HEAD")).text(), "");
@@ -53,14 +53,14 @@ test("filters, pages and languages are separate, equivalent queries reuse the sa
 	const path = "/api/academy/heroes";
 	const query = "role=tank&role=mage&lane=mid&lang=id&index=2";
 	await Promise.all([get(path + "?" + query), get(path + "?lang=id&lane=mid&index=2&role=tank&role=mage")]);
-	assert.equal(seen.length, 1);
-	assert.deepEqual(new URL(seen[0].url).searchParams.getAll("role"), ["tank", "mage"]);
+	assert.equal(seen.length, 2);
+	assert.equal(new URL(seen[0].url).searchParams.has("role"), false);
 	assert.equal(gameKey(path, new URLSearchParams(query)), path + "?index=2&lane=mid&lang=id&role=tank&role=mage");
 	await get(path + "?lang=en&index=2");
 	await get(path + "?lang=id&index=2");
-	assert.equal(seen.length, 3);
+	assert.equal(seen.length, 3); // roster and position metadata for id, then English roster
 	await get("/api/heroes/Yi%20Sun-shin/stats");
-	assert.ok(seen[3].url.endsWith("/Yi%20Sun-shin/stats"));
+	assert.ok(seen.at(-1).url.endsWith("/Yi%20Sun-shin/stats?size=2000"));
 });
 
 test("scheduled collection and visits share answers, a refusal leaves the last good copy and pauses new fills", async () => {
@@ -134,4 +134,27 @@ test("the schedule covers all 37 route shapes using only IDs from successful lis
 	assert.ok(seen.includes("/api/heroes/1/patches"));
 	assert.ok(seen.every(gameRoute));
 	assert.equal(new Set(seen.map(gameRoute)).size, 37);
+});
+
+test("the complete ranking answers oversized requests, different sorts and later pages", async () => {
+	const records = Array.from({ length: 134 }, (_, i) => ({ data: {
+		main_heroid: i + 1, main_hero_win_rate: 1 - i / 134, main_hero_appearance_rate: i / 134, main_hero_ban_rate: i / 134,
+	} }));
+	env.READER.fetch = async url => {
+		seen.push(url);
+		return Response.json({ code: 0, data: { records, total: 134 } });
+	};
+	const url = "/api/heroes/rank";
+	const all = await get(url + "?days=1&rank=all&sort_field=win_rate&sort_order=desc&size=22222222&index=1&lang=en");
+	assert.deepEqual((await all.json()).data.records, records);
+	const page = await get(url + "?size=10&index=3&sort_field=pick_rate", { "if-none-match": all.headers.get("etag") });
+	assert.equal(page.status, 200);
+	assert.deepEqual((await page.json()).data.records, records.slice().reverse().slice(20, 30));
+	assert.equal((await (await get(url)).json()).data.records.length, 20);
+	assert.equal((await (await get(url + "?size=20&index=8")).json()).data.records.length, 0);
+	assert.equal((await get(url + "?size=0")).status, 422);
+	assert.equal((await get(url + "?sort_field=wrong")).status, 422);
+	assert.equal(seen.length, 1);
+	await get(url + "?days=7&rank=mythic&lang=id");
+	assert.equal(seen.length, 2);
 });
