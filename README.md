@@ -42,6 +42,14 @@ and Moonton decides how to use the forwarded headers.
 The API keeps your Rone API key and browser cookies out of these requests. Player authentication still uses
 the game's own code or token. Cached answers, scheduled collection and calculators send no visitor details to Moonton.
 
+### Hero and academy data
+
+The collector saves successful public responses in R2, separately for each path and set of filters. It warms common
+English and Indonesian queries on a schedule. A new query can fill its cache on the first request. After two hours,
+the API serves the stored response while the collector refreshes it. Check `X-Rone-Fetched-At` for its age.
+The collector sends no player credentials or visitor headers. A refusal pauses collection for that source and leaves
+existing answers available. The separate ratings service can return `503` when the publisher has no data available.
+
 ## Rules
 
 Free to use, funded by the community. Personal projects, community tools and your own stream are fine. Earning money
@@ -94,7 +102,7 @@ uv run fastapi run
 
 The API has two parts (being rebuilt: [docs/rebuild-plan.md](docs/rebuild-plan.md)):
 
-- **The reader** (`src/app/reader.py`, a private Python Worker) reads the league pages. It has no public address.
+- **The reader** (`src/app/reader.py`, a private Python Worker) reads league pages and game data. It has no public address.
 - **The public Worker** in [`edge/`](edge) (`arena.rone.dev`) checks API keys, sends stored answers, and serves the website, which
   `scripts/build_site.py` draws into files first.
 

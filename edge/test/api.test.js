@@ -97,13 +97,13 @@ test("an unknown match, team or player is a 404", async () => {
 	}
 });
 
-test("player and game data answer 503 without a key and without asking anyone", async () => {
+test("disabled player calls and uncollected sections ask nobody", async () => {
 	for (const path of ["/api/user/info", "/api/user/auth/login"]) {
 		const response = await call(path, { method: path.endsWith("login") ? "POST" : "GET" });
 		assert.equal(response.status, 503);
 		assert.equal((await response.json()).code, "USER_ENDPOINT_NOT_AVAILABLE");
 	}
-	for (const path of ["/api/heroes", "/api/heroes/miya/stats", "/api/academy/roles", "/api/news", "/api/media/videos", "/api/lore/heroes", "/api/patches/latest", "/api/search?q=a", "/api/feeds/news.rss"]) {
+	for (const path of ["/api/news", "/api/media/videos", "/api/lore/heroes", "/api/patches/latest", "/api/search?q=a", "/api/feeds/news.rss"]) {
 		const response = await call(path);
 		assert.equal(response.status, 503, path);
 		assert.equal((await response.json()).code, "DATA_NOT_COLLECTED");
@@ -304,7 +304,7 @@ test("every call is counted where it belongs: apps, pages and refusals", async (
 	const tag = (await withKey("/api/esports/id/matches/12")).headers.get("etag");
 	await withKey("/api/esports/id/matches/12", { "If-None-Match": tag });
 	await call("/docs");
-	await call("/api/heroes");
+	await call("/api/news");
 	await call("/api/esports/ph/teams", { headers: { "X-API-Key": "hello" } });
 	set("paused_at = 1");
 	await withKey("/api/esports/id/matches/12");

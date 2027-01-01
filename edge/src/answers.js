@@ -17,13 +17,14 @@ export async function storeAnswer(env, path, body, contentType, now) {
 }
 
 export const readAnswer = (env, path) => env.ANSWERS.get(PREFIX + path);
+export const headAnswer = (env, path) => env.ANSWERS.head(PREFIX + path);
 
 export const isLeaguePath = (path) => LEAGUE_PATH.test(path);
 export const isImagePath = (path) => IMAGE_PATH.test(path);
 
 const sameTag = (header, tag) => header?.split(",").some((item) => item.trim().replace(/^W\//, "") === tag || item.trim() === "*");
 
-function reply(request, stored, cacheControl, extra, body = stored.body) {
+export function reply(request, stored, cacheControl, extra, body = stored.body) {
 	const headers = {
 		...CORS,
 		...extra,

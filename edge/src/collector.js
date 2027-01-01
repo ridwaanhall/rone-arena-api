@@ -97,11 +97,11 @@ async function addJobs(env, jobs) {
 
 const isImage = (path) => path.includes("/images/");
 
-async function askReader(env, path) {
+export async function askReader(env, path) {
 	const headers = { "user-agent": "RoneArenaCollector/1.0", accept: isImage(path) ? "image/*" : "application/json" };
 	const [name, query] = path.split("?");
 	const url = env.PUBLIC_URL + name.split("/").map(encodeURIComponent).join("/") + (query ? `?${query}` : "");
-	return env.READER.fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
+	return env.READER.fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "manual" });
 }
 
 /** What came back: `stored`, `refused`, `missing` or `failed`, with the links of a stored answer. */

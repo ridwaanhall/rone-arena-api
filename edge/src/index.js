@@ -1,11 +1,12 @@
 /**
  * The public front of Rone Arena API: checks the caller, sends stored answers, and runs the collector on a schedule.
  *
- * League answers come from R2 and the website is files (`pages.js`). Only the calculators and enabled player calls
- * are passed on, to the private Worker `rone-arena-reader` (`READER`).
+ * League, hero and academy answers come from R2. Only calculators, enabled player calls and collector
+ * requests reach the private Worker `rone-arena-reader` (`READER`).
  */
 import { isImagePath, isLeaguePath, sendAnswer, sendImage } from "./answers.js";
 import { collect } from "./collector.js";
+import { gameRoute, sendGame, warmGame } from "./game.js";
 import { DAY, PAGES, REFUSED, dayOf } from "./apps.js";
 import { checkCaller, tally } from "./keys.js";
 import { isOpen, sendPage } from "./pages.js";
@@ -13,7 +14,7 @@ import { CORS, backAt, maintenancePage, preflight, problem } from "./replies.js"
 import { endMaintenance, switches } from "./switches.js";
 
 // Game data the collector does not fetch yet (docs/rebuild-plan.md). Asking for it must call nobody.
-const NOT_COLLECTED = /^\/api\/(heroes|academy|news|media|lore|patches|search|feeds)(\/|$)/;
+const NOT_COLLECTED = /^\/api\/(news|media|lore|patches|search|feeds)(\/|$)/;
 // Worked out by the reader. The simulator reads the league's schedule there, at most once every 5 minutes for a league.
 const TOOLS = /^\/api\/(addon\/win-rate-calculator|esports\/(standings\/calculate|(id|ph|my|kh)\/standings\/simulate))$/;
 
@@ -132,8 +133,9 @@ async function route(request, env, ctx, now, url) {
 	if (NOT_COLLECTED.test(path)) return refuse(503, "DATA_NOT_COLLECTED", "This data is not available yet. League data under /api/esports is.");
 
 	const tool = TOOLS.test(path);
+	const game = gameRoute(path);
 	const reads = request.method === "GET" || request.method === "HEAD";
-	if (!tool && !player && path !== "/api/addon/ip" && !isLeaguePath(path)) return refuse(404, "NOT_FOUND", "There is no endpoint at this address.");
+	if (!tool && !player && !game && path !== "/api/addon/ip" && !isLeaguePath(path)) return refuse(404, "NOT_FOUND", "There is no endpoint at this address.");
 	if (!tool && !player && !reads) return refuse(405, "METHOD_NOT_ALLOWED", "This endpoint only answers GET.", null, { allow: "GET, HEAD, OPTIONS" });
 	if (isImagePath(path)) return pages(sendImage(request, env, path));
 
@@ -144,8 +146,9 @@ async function route(request, env, ctx, now, url) {
 	if (player) response = await passOn(request, env, url, path, { ...CORS, ...headers, "cache-control": "private, no-store" }, player);
 	else if (tool) response = await passOn(request, env, url, path, { ...CORS, ...headers, "cache-control": "private" });
 	else if (path === "/api/addon/ip") response = whereFrom(request);
+	else if (game) response = await sendGame(request, env, ctx, path, url.searchParams, headers, now);
 	else response = await sendAnswer(request, env, path, url.searchParams, headers);
-	return { response, app, what: response.status < 400 ? shape(path) : response.status === 404 ? "not found" : "error" };
+	return { response, app, what: response.status < 400 ? game ?? shape(path) : response.status === 404 ? "not found" : "error" };
 }
 
 export async function handle(request, env, ctx, now = Date.now()) {
@@ -157,6 +160,7 @@ export async function handle(request, env, ctx, now = Date.now()) {
 /** Once a day: details are kept for 14 days, daily totals for 13 months. */
 async function forgetOld(env, now) {
 	await env.DB.batch([
+		env.DB.prepare("DELETE FROM game_fills WHERE started < ?").bind(now - DAY),
 		env.DB.prepare("DELETE FROM calls WHERE day < ?").bind(dayOf(now - 14 * DAY)),
 		env.DB.prepare("DELETE FROM usage WHERE day < ?").bind(dayOf(now - 400 * DAY)),
 	]);
@@ -174,6 +178,7 @@ export default {
 		// Its own run, so a collector run keeps all its CPU.
 		if (at.getUTCHours() === 0 && at.getUTCMinutes() === 5) return forgetOld(env, event.scheduledTime);
 		const report = await collect(env);
-		console.log(JSON.stringify({ collected: report }));
+		const game = await warmGame(env, event.scheduledTime);
+		console.log(JSON.stringify({ collected: report, game: game?.status }));
 	},
 };

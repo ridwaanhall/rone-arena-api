@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+import { handle } from "../src/index.js";
+import { gameKey, gameRoute, warmGame } from "../src/game.js";
+import { HOUR, MINUTE } from "../src/collector.js";
+import { forgetKeys } from "../src/keys.js";
+import { forgetSwitches } from "../src/switches.js";
+import { fakeCtx, fakeEnv } from "./fakes.js";
+
+const START = Date.UTC(2027, 0, 1);
+const record = { code: 0, data: { records: [{ data: { hero_id: 1 } }], total: 1 } };
+let env, ctx, seen, now;
+const get = (path, headers = {}, method = "GET") => handle(new Request(env.PUBLIC_URL + path, { headers, method }), env, ctx, now);
+
+beforeEach(() => {
+	forgetSwitches();
+	forgetKeys();
+	env = fakeEnv();
+	ctx = fakeCtx();
+	now = START;
+	seen = [];
+	env.READER.fetch = async (url, options) => {
+		seen.push(new Request(url, options));
+		return Response.json(record);
+	};
+});
+
+test("all hero and academy route shapes stay under the two public prefixes", () => {
+	const heroes = ["", "/rank", "/positions", "/wallpapers", "/1", ...["lore", "patches", "voice", "stats", "skill-combos", "wallpapers", "trends", "relations", "counters", "compatibility"].map(name => "/Yi Sun-shin/" + name)];
+	const academy = ["meta/version", "heroes/catalog", "roles", "equipment", "equipment/expanded", "spells", "emblems", "ranks", "ranks/1", "recommended", "recommended/123", "heroes", "heroes/ratings", "heroes/ratings/1234567",
+		...["stats", "lane", "win-rate/timeline", "builds", "counters", "teammates", "trends", "recommended"].map(name => "heroes/1/" + name)];
+	for (const path of heroes) assert.ok(gameRoute("/api/heroes" + path), path);
+	for (const path of academy) assert.ok(gameRoute("/api/academy/" + path), path);
+	for (const path of ["/api/heroes/../stats", "/api/heroes/%2e", "/api/heroes/a?x", "/api/academy/user/info", "/api/heroes/1/not-a-route"]) assert.equal(gameRoute(path), null);
+});
+
+test("one shared fill, no forwarded credentials, and a conditional read from R2", async () => {
+	const first = await get("/api/heroes?index=1&lang=en&size=20&token=ignored", {
+		authorization: "Bearer private", cookie: "secret", "cf-connecting-ip": "8.8.8.8", "user-agent": "PrivateApp", "accept-language": "id",
+	});
+	assert.equal(first.status, 200);
+	assert.deepEqual(await first.json(), record);
+	assert.equal(seen[0].url, env.PUBLIC_URL + "/api/heroes");
+	assert.deepEqual(Object.fromEntries(seen[0].headers), { accept: "application/json", "user-agent": "RoneArenaCollector/1.0" });
+	assert.equal((await get("/api/heroes", { "if-none-match": first.headers.get("etag") })).status, 304);
+	assert.equal(await (await get("/api/heroes", {}, "HEAD")).text(), "");
+	assert.equal(seen.length, 1);
+	assert.equal((await get("/api/heroes", { "x-api-key": "bad" })).status, 401);
+	assert.equal((await get("/api/heroes", {}, "POST")).status, 405);
+});
+
+test("filters, pages and languages are separate, equivalent queries reuse the same key", async () => {
+	const path = "/api/academy/heroes";
+	const query = "role=tank&role=mage&lane=mid&lang=id&index=2";
+	await Promise.all([get(path + "?" + query), get(path + "?lang=id&lane=mid&index=2&role=tank&role=mage")]);
+	assert.equal(seen.length, 1);
+	assert.deepEqual(new URL(seen[0].url).searchParams.getAll("role"), ["tank", "mage"]);
+	assert.equal(gameKey(path, new URLSearchParams(query)), path + "?index=2&lane=mid&lang=id&role=tank&role=mage");
+	await get(path + "?lang=en&index=2");
+	await get(path + "?lang=id&index=2");
+	assert.equal(seen.length, 3);
+	await get("/api/heroes/Yi%20Sun-shin/stats");
+	assert.ok(seen[3].url.endsWith("/Yi%20Sun-shin/stats"));
+});
+
+test("scheduled collection and visits share answers, a refusal leaves the last good copy and pauses new fills", async () => {
+	await warmGame(env, 0);
+	assert.deepEqual(await (await get("/api/heroes")).json(), record);
+	await ctx.done();
+	now += 3 * HOUR;
+	let attempts = 0;
+	env.READER.fetch = async () => { attempts++; return new Response("private", { status: 429 }); };
+	assert.deepEqual(await (await get("/api/heroes")).json(), record);
+	await ctx.done();
+	assert.equal((await get("/api/academy/roles")).status, 503);
+	assert.equal(attempts, 1);
+	now += HOUR + 1;
+	assert.equal((await get("/api/academy/roles")).status, 429);
+	assert.equal(attempts, 2);
+});
+
+test("reader validation passes through, other errors and bad responses are never stored", async () => {
+	for (const [answer, status] of [[Response.json({ code: "VALIDATION_ERROR" }, { status: 422 }), 422], [Response.json({ code: 10407, data: {} }), 502], [new Response("blocked"), 502], [new Response("", { status: 503 }), 503]]) {
+		env.READER.fetch = async () => answer;
+		assert.equal((await get("/api/academy/heroes/ratings")).status, status);
+		now += 2 * MINUTE;
+	}
+	assert.equal(env.ANSWERS.puts, 0);
+});
+
+test("the collector bounds distinct fills across the whole service each minute", async () => {
+	for (let i = 1; i <= 20; i++) assert.equal((await get("/api/heroes/" + i)).status, 200);
+	assert.equal((await get("/api/heroes/21")).status, 503);
+	assert.equal((await get("/api/heroes/1")).status, 200);
+	now += MINUTE;
+	assert.equal((await get("/api/heroes/21")).status, 200);
+});
