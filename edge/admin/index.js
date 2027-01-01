@@ -10,6 +10,7 @@ import { analytics, use, windowOf } from "./analytics.js";
 import { html, page } from "./html.js";
 import * as pages from "./pages.js";
 import * as read from "./read.js";
+import { coverage } from "./coverage.js";
 
 async function mayEnter(env, ctx) {
 	const identity = ctx.access ? await ctx.access.getIdentity() : null;
@@ -45,7 +46,10 @@ async function show(env, path, now, extra = {}, params = new URLSearchParams()) 
 	if (path === "/apps/new") return page({ title: "Add an app", tab: "/apps", now, body: pages.newApp(view) });
 	if (path === "/limits") return page({ title: "Limits", tab: "/limits", now, body: pages.limits(view) });
 	if (path === "/analytics") return page({ title: "Analytics", tab: "/analytics", now, body: analytics({ ...view, data: await use(env.DB, windowOf(params, now), null, now) }) });
-	if (path === "/data") return page({ title: "Stored data", tab: "/data", now, body: pages.data({ ...view, sources: await read.sources(env.DB) }) });
+	if (path === "/data") {
+		const [sources, game] = await Promise.all([read.sources(env.DB), coverage(env)]);
+		return page({ title: "Stored data", tab: "/data", now, body: pages.data({ ...view, sources, game }) });
+	}
 	if (path === "/changes") return page({ title: "Changes", tab: "/changes", now, body: pages.changes({ ...view, changes: await read.changes(env.DB) }) });
 	if (path === "/switches") return page({ title: "Switches", tab: "/switches", now, body: pages.switches({ ...view, on: await read.switches(env.DB, now) }) });
 	const app = view.apps.find((item) => path === `/apps/${item.uid}`);

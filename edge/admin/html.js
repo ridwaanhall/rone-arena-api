@@ -64,6 +64,8 @@ table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:
 th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--rule);padding:11px 14px 11px 0;font-weight:400}
 thead th{font-size:13px;font-weight:600;color:var(--ink-3);border-bottom:1.5px solid var(--ink);padding-block:6px}
 th:last-child,td:last-child{padding-right:0}
+.coverage{table-layout:fixed;overflow-wrap:anywhere}.coverage summary{cursor:pointer;font-size:14px;text-decoration:underline;text-underline-offset:3px}.coverage time{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.coverage{font-size:14px}.coverage .m,.coverage summary,.coverage .c{font-size:13px}}
 .b{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1.5px solid transparent;border-radius:3px;background:var(--paper-3);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}
 .b:hover{background:var(--ink);color:var(--paper)}.b.mark{background:var(--mark);border-color:var(--mark);color:var(--mark-ink)}.b.mark:hover{background:var(--mark-ink);color:var(--mark)}
 .b.clear{background:transparent}.b.clear:hover{background:var(--paper-2);color:var(--ink)}

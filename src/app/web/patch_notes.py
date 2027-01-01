@@ -20,6 +20,17 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.4.0",
+        "date": "2027-01-01",
+        "summary": "The admin pages show which game data is saved and how many requests remain.",
+        "new": [
+            "See which hero and Academy files are missing while updates are paused.",
+        ],
+        "fixed": [
+            "Changing a daily allowance now replaces the temporary limit for that group.",
+        ],
+    },
+    {
         "version": "2.3.2",
         "date": "2027-01-01",
         "summary": "More Academy builds and win rates are available in your language.",
