@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.2.1",
+        "date": "2027-01-01",
+        "summary": "One more app has permission to use Rone Arena.",
+        "new": [
+            "Coach Legend, a draft helper for iPhone and Android, is now on the permissions page.",
+        ],
+    },
+    {
         "version": "2.2.0",
         "date": "2026-12-31",
         "summary": "A safer Rone Arena, and clearer rules about keys for apps.",

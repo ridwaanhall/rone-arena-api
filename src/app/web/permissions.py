@@ -220,6 +220,27 @@ PERMISSIONS: list[dict[str, Any]] = [
             "Gets its data from the API: none is shipped inside the app.",
         ],
     },
+    {
+        "ref": "P-2027-001",
+        "status": "Pending",
+        "project": "Coach Legend",
+        "url": "https://coachlegend.kantoprojects.com",
+        "holder": "Kanto Projects",
+        "contact": None,
+        "contact_consent": False,
+        "country": "United States",
+        "scope": "An iOS and Android app with draft analysis, hero statistics, counters, builds and AI coaching, free to download, that earns from rewarded ads and AI credit packs.",
+        "uses_api": True,
+        "seen": None,
+        "key_seen": None,
+        "granted": "2027-01-01",
+        "ends": ENDS_UNTIL_PLANS,
+        "conditions": ["C1", "C2", "C3", "C4", "C5", "C7"],
+        "extra": [
+            "Calls the API from its own server only, never from the apps.",
+            "Tells us before its owner, address or way of earning money changes.",
+        ],
+    },
 ]
 
 
