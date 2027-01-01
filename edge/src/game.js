@@ -225,8 +225,8 @@ export async function sendGame(request, env, ctx, path, query, extra, now) {
 	if (plan?.path === "/api/academy/heroes" && (plan.roles.size || plan.lanes.size) && !await headAnswer(env, plan.positions)) {
 		await collectGame(env, plan.positions, now, false);
 	}
-	const respond = async object => {
-		const body = await renderPage(env, object, plan);
+	const respond = async (object, bundled = null) => {
+		const body = await renderPage(env, object, plan, bundled);
 		return body && reply(request, object, CACHE, extra, body, encodeURIComponent(key));
 	};
 	if (plan) {
@@ -245,6 +245,17 @@ export async function sendGame(request, env, ctx, path, query, extra, now) {
 	if (stored) {
 		if (now - Date.parse(fetchedAt(stored)) >= FRESH) ctx.waitUntil(collectGame(env, plan?.key ?? page?.base ?? key, now, true));
 		return reply(request, stored, CACHE, extra, page?.body);
+	}
+	// A bulk snapshot contains exact public responses for one hero, keyed by path
+	// and source filters. Prefer independently refreshed answers above.
+	const hero = plan && /^\/api\/(?:academy\/)?heroes\/([1-9]\d{0,8})(?:\/|$)/.exec(plan.path);
+	if (hero) {
+		const bundle = await readAnswer(env, "/bundles/heroes/" + hero[1]);
+		const answer = bundle && (await bundle.json())[plan.key.slice(FULL.length)];
+		if (answer?.code === 0 && complete(answer.data)) {
+			if (now - Date.parse(fetchedAt(bundle)) >= FRESH) ctx.waitUntil(collectGame(env, plan.key, now, true));
+			return respond(bundle, answer);
+		}
 	}
 	const target = plan?.key ?? key;
 	const result = await collectGame(env, target, now, false);

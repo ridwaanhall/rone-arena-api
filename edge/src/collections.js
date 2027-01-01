@@ -77,8 +77,8 @@ function matches(row, roles, lanes) {
 		(!lanes.size || hero?.roadsort?.some(item => lanes.has(String(item?.data?.road_sort_id))));
 }
 
-export async function renderPage(env, stored, plan) {
-	const answer = await stored.json();
+export async function renderPage(env, stored, plan, bundled = null) {
+	const answer = bundled ?? await stored.json();
 	if (!complete(answer.data)) return null;
 	let rows = answer.data.records;
 	const { path, field, roles, lanes, direction, size, index } = plan;

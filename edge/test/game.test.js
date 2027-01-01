@@ -120,6 +120,20 @@ test("the same cached detail answers a name in the roster and its numeric ID", a
 	assert.equal(seen.length, 1);
 });
 
+test("hero bundles paginate exact matches without crossing ranks, languages or heroes", async () => {
+	const path = "/api/academy/heroes/2/stats";
+	await env.ANSWERS.put("v1/bundles/heroes/2", JSON.stringify({ [path]: record }), {
+		httpMetadata: { contentType: "application/json" }, uploaded: new Date(now),
+	});
+	assert.deepEqual(await (await get(path + "?size=200")).json(), record);
+	assert.deepEqual((await (await get(path + "?index=2")).json()).data.records, []);
+	assert.equal(seen.length, 0);
+	await get(path + "?rank=legend");
+	await get(path + "?lang=id");
+	await get("/api/academy/heroes/3/stats");
+	assert.equal(seen.length, 3);
+});
+
 test("the schedule covers all 37 route shapes using only IDs from successful lists", async () => {
 	env.READER.fetch = async url => {
 		const path = new URL(url).pathname;
