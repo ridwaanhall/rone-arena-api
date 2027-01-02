@@ -20,6 +20,14 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.4.1",
+        "date": "2027-01-02",
+        "summary": "More room each day for apps that do not have a key yet.",
+        "improved": [
+            "Apps without a key now share 60,000 requests a day, until keys are required on 1 February.",
+        ],
+    },
+    {
         "version": "2.4.0",
         "date": "2027-01-01",
         "summary": "The admin pages show which game data is saved and how many requests remain.",

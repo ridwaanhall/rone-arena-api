@@ -55,7 +55,7 @@ answered with HTTP 429 before it reaches the API, and that address is blocked fo
 Do not spread requests over several addresses to get around the limit.
 
 **Each app also has a daily limit** on `arena.rone.dev`. An app with its own API key may send
-1,000 requests a day, and more if we agree on it with you. Apps without a key share 10,000 requests a day
+1,000 requests a day, and more if we agree on it with you. Apps without a key share 60,000 requests a day
 between all of them. The count starts again at 00:00 UTC; over it, the API answers 429 with the code
 `DAILY_LIMIT_REACHED`.
 
