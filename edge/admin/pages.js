@@ -1,5 +1,6 @@
 /** The admin's pages, as in the design the owner approved. */
 import { APPS_STOP_AT, DAY, DAY_TOTAL, NO_KEY, NO_KEY_STOPS_AT, OTHER_SITES, PAGES, REFUSED, WEBSITE, baseLimit, dayAfter, hasEnded, limitOn, reserved, startOf } from "../src/apps.js";
+import { GAME_APIS, gateName } from "../src/gates.js";
 import { asked, chart } from "./analytics.js";
 import { ago, clock, date, dayName, html, length, number, plural, starting, when } from "./html.js";
 
@@ -219,7 +220,7 @@ export function data({ sources, game, now }) {
 	const incomplete = game.rows.filter(needsWork);
 	const saved = game.rows.filter(row => !needsWork(row));
 	const labels = { game: "Hero and Academy lists, stats and guides", patches: "Patch history", lore: "Lore and voice", ratings: "Hero ratings" };
-	return html`<div class="top"><h1>Stored data</h1><p>Saved copies stay available while refreshes are paused. A new query may still need the game's server.</p>
+	return html`<div class="top"><h1>Stored data</h1><p>Saved copies stay available while refreshes are paused. Whether anything may call the game's server is set under Switches.</p>
 <h2>Heroes and Academy</h2>
 <p>${game.heroes ? number(game.heroes) + " heroes" : "Roster unavailable"} · ${plural(game.languages, "language")} · ${number(incomplete.length)} incomplete or unverified</p>
 ${Object.entries(game.pauses).filter(([, until]) => until > now).map(([key, until]) => html`<div class="warn">${labels[key]} · Refresh paused until ${when(until)}</div>`)}
@@ -249,15 +250,30 @@ export function switches({ on, own, day, now, ...extra }) {
 			ask: ["Every API call gets 503 SERVICE_UNAVAILABLE, with or without a key.", "The home page shows a maintenance page. The docs stay open, and league data is still collected."], back: ["The API and the home page open again."] },
 		{ id: "high-traffic", name: "High traffic", on: on.has("high-traffic"), off: "Callers without a key are answered while their share lasts.", now: "Only apps with a key and our website are answered.",
 			ask: ["Callers without a key get 503 SERVICE_BUSY. Apps with a key and our website go on.", `Refused calls still use the ${number(DAY_TOTAL)} a day.`], back: ["Callers without a key are answered again while their share lasts."] },
-		{ id: "game-server", name: "The game's server", on: on.has("game-server"), off: "Player endpoints (/api/user) answer 503 and call nobody.", now: "Player endpoints call the game's server for each request.",
-			ask: ["Each player call goes to the game's server. It has blocked us before, and too many calls can get us blocked again."], back: ["Player endpoints answer 503 and call nobody. Players who are signed in through an app are cut off."] },
 		{ id: "no-key", name: "Callers without a key", on: open, off: "Every app needs a key.", now: noKey.ends_on ? `They share ${number(noKey.daily_limit)} a day until ${date(startOf(noKey.ends_on))}. Then every app needs a key.` : `They share ${number(noKey.daily_limit)} a day, without an end date.`,
 			ask: ["They share their part of the day again."], back: ["Every app without a key stops within a minute and gets 401 API_KEY_REQUIRED.", "The terms promise 30 days' notice before this. Only do it earlier in an emergency."] },
 	];
+	// Who may make us call the game's server. Player data is never stored, so it has no schedule.
+	const risk = "The game's server has blocked us before, and too many calls can get us blocked again.";
+	const cell = (id, name, ask, back) => ({ id, name, on: on.has(id), ask: [ask, risk], back: [back] });
+	const game = [
+		...GAME_APIS.map(({ id, name, about }) => ({ name, about, cells: [
+			cell(gateName("visitors", id), `Visitor calls for ${name.toLowerCase()}`, "A request whose saved copy is missing or older than 2 hours calls the game's server.", "Visitors get saved copies only. What was never saved answers 503."),
+			cell(gateName("schedule", id), `Scheduled calls for ${name.toLowerCase()}`, "Our timer renews the saved copies, one path a minute for all kinds together.", "The saved copies stay as they are and get older."),
+		] })),
+		{ name: "Player data", about: "/api/user: sign-in, profile, matches, friends. Never saved", cells: [
+			cell("game-server", "Player calls", "Every player call goes to the game's server.", "Player endpoints answer 503. Players who are signed in through an app are cut off."), null] },
+	];
+	const cells = game.flatMap((row) => row.cells).filter(Boolean);
+	const ways = cells.filter((item) => item.on).length;
 	return html`<div class="top"><h1>Switches</h1><p>Each works within a minute. Secrets and technical settings are not here: they stay in Cloudflare.</p>${notice(extra)}
 <div>${list.map((item) => html`<div class="row"><div><b>${item.name}</b> <span class="${item.on ? (item.id === "no-key" ? "ok" : "warn") : "idle"}">${item.on ? "On" : "Off"}</span><div>${item.on ? item.now : item.off}</div></div><div class="buttons">${item.on && item.inside && html`<button class="b" type="button" data-open="time">${until ? "Change" : "Add"} the time</button>`}<button class="b" type="button" data-open="flip-${item.id}" aria-label="Switch ${item.name} ${item.on ? "off" : "on"}">Switch ${item.on ? "off" : "on"}</button></div></div>`)}</div>
+<section class="s"><h2>Calls to the game's server</h2><p>${ways ? html`<span class="warn">${plural(ways, "way")} open.</span> Everything else is answered from saved copies.` : "All closed. Nobody calls it: answers come from saved copies, and player data is refused."}</p>
+<table><thead><tr><th scope="col">Data</th><th scope="col">Visitors may call it</th><th scope="col">Our schedule may call it</th></tr></thead><tbody>
+${game.map((row) => html`<tr><th scope="row"><b>${row.name}</b><div class="m">${row.about}</div></th>${row.cells.map((item) => html`<td>${item ? html`<span class="${item.on ? "warn" : "idle"}">${item.on ? "On" : "Off"}</span> <button class="b" type="button" data-open="flip-${item.id}" aria-label="Switch ${item.name} ${item.on ? "off" : "on"}">Switch ${item.on ? "off" : "on"}</button>` : html`<span class="m">Never saved</span>`}</td>`)}</tr>`)}
+</tbody></table>${ways > 0 && html`<div class="buttons" style="margin-top:18px"><button class="b" type="button" data-open="game-all">Switch all of them off</button></div>${box("game-all", "Switch off every call to the game's server?", ["Answers come from saved copies only, and player data is refused."], "/switches", "Switch all off", "Leave them", html`<input type="hidden" name="name" value="game-all">`)}`}</section>
 ${on.has("maintenance") && box("time", "When does it open again?", [], "/switches", "Save time", "Cancel", html`${back}<input type="hidden" name="name" value="maintenance"><input type="hidden" name="active" value="1">`)}
-${list.map((item) => box(`flip-${item.id}`, `Switch ${item.name[0].toLowerCase()}${item.name.slice(1)} ${item.on ? "off" : "on"}?`, item.on ? item.back : item.ask, "/switches", `Switch ${item.on ? "off" : "on"}`, item.on ? "Leave it on" : "Leave it off", html`${!item.on && item.inside}<input type="hidden" name="name" value="${item.id}"><input type="hidden" name="active" value="${item.on ? 0 : 1}">`))}</div>`;
+${[...list, ...cells].map((item) => box(`flip-${item.id}`, `Switch ${item.name[0].toLowerCase()}${item.name.slice(1)} ${item.on ? "off" : "on"}?`, item.on ? item.back : item.ask, "/switches", `Switch ${item.on ? "off" : "on"}`, item.on ? "Leave it on" : "Leave it off", html`${!item.on && item.inside}<input type="hidden" name="name" value="${item.id}"><input type="hidden" name="active" value="${item.on ? 0 : 1}">`))}</div>`;
 }
 
 export function limits({ own, apps, free, day, form = {}, ...extra }) {

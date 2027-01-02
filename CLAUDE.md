@@ -51,6 +51,9 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
   browser blocks it with only a console line. Outside scripts are pinned in `OUTSIDE` to one version and fingerprint.
 - **Switches** (`switches` table, read once a minute): `maintenance` (with an optional end, at which it opens by itself: `stillOn`; the cron then clears the row), `high-traffic` (only callers without
   a key are refused) and `game-server` (player endpoints: the Worker says so to the reader in a header, trusted only there, by `IS_READER`).
+- **Who may call the game's server** (`edge/src/gates.js`, owner's decision, 2 Jan 2027): every kind of game data has two switches, `visitors-<kind>` and `schedule-<kind>`,
+  all off unless the admin turns them on. `collectGame` in `game.js` is the only way there and checks them; closed, answers come from the saved copies at any age, and what was never
+  saved answers 503. The schedule takes one path a minute: lists, then every hero in turn. After a refusal's pause one call goes first. A new kind of game data goes in `GAME_APIS` and `apiOf`.
   On the public address these replace `IS_MAINTENANCE`, `IS_HIGH_TRAFFIC` and `USE_GAME_SERVER`, which still work for this app alone.
 - **Deploys are automatic** (Workers Builds, one trigger per Worker, `main` only; watched files are set in Cloudflare, not here): the reader on `src/`
   and its config, `edge/` on `edge/src`, `edge/migrations`, `public`, `src/app` and `scripts/build_site.py`, the admin on `edge/admin` and `edge/src`.

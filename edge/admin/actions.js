@@ -1,5 +1,6 @@
 /** Everything the admin can change. Each answers `{ go }` (saved), `{ text }` (a copied key), or what to `show` with an `error`, a `question` or a new key. */
 import { KEY_REQUIRED_FROM, NO_KEY, OTHER_SITES, PAGES, REFUSED, WEBSITE, baseLimit, createKey, dayAfter, dayOf, hasEnded, hashKey, limitOn, reserved, startOf } from "../src/apps.js";
+import { GAME_APIS, GATES, gateName } from "../src/gates.js";
 import { date, number, when } from "./html.js";
 import { lock, unlock } from "./lock.js";
 import { keysOf } from "./read.js";
@@ -194,10 +195,20 @@ async function remove({ db, app, form, now, day }) {
 
 export const onApp = { key: newKey, "copy-key": copyKey, "end-key": endKey, allowance, pause, resume, edit, remove };
 
+const GAME_SWITCHES = Object.fromEntries(GAME_APIS.flatMap(({ id, name }) => Object.entries(GATES).map(([who, label]) => [gateName(who, id), `Calls to the game's server by ${label} for "${name}"`])));
 /** The switches, in the words the log uses. `no-key` is not a stored switch but the last day of the callers without a key. */
-const SWITCHES = { maintenance: "Maintenance", "high-traffic": "High traffic", "game-server": "The game's server", "no-key": "Callers without a key" };
+const SWITCHES = { maintenance: "Maintenance", "high-traffic": "High traffic", "game-server": "Player data", "no-key": "Callers without a key", ...GAME_SWITCHES };
+// Closes every way to the game's server at once.
+const ALL_GAME = ["game-server", ...Object.keys(GAME_SWITCHES)];
 
 export async function flip({ db, own, free, form, now, day }) {
+	if (form.name === "game-all") {
+		await db.batch([
+			db.prepare("UPDATE switches SET active = 0 WHERE name IN (SELECT value FROM json_each(?))").bind(JSON.stringify(ALL_GAME)),
+			log(db, now, "All calls to the game's server were switched off."),
+		]);
+		return { go: "/switches?done=switched" };
+	}
 	const name = Object.hasOwn(SWITCHES, form.name) && form.name;
 	const active = form.active === "1";
 	if (!name) return { show: "/switches", error: "There is no such switch." };

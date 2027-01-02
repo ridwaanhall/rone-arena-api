@@ -20,6 +20,17 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 
 PATCH_NOTES: list[dict[str, Any]] = [
     {
+        "version": "2.5.0",
+        "date": "2027-01-02",
+        "summary": "Hero and Academy data now comes from our own saved copies.",
+        "improved": [
+            "Hero and Academy answers no longer depend on the game's server being reachable.",
+        ],
+        "removed": [
+            "New game data is not collected for now, so saved numbers stay as they are until we turn it on again.",
+        ],
+    },
+    {
         "version": "2.4.1",
         "date": "2027-01-02",
         "summary": "More room each day for apps that do not have a key yet.",

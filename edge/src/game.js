@@ -3,6 +3,7 @@
  */
 import { fetchedAt, headAnswer, readAnswer, reply, storeAnswer } from "./answers.js";
 import { askReader, HOUR, MINUTE } from "./collector.js";
+import { openFor } from "./gates.js";
 import { complete, FULL, PAGE_SIZE, heroSnapshot, localizedRank, pagePlan, readerPath, renderPage } from "./collections.js";
 import { problem } from "./replies.js";
 import { LANG, validationErrors } from "./game-validation.js";
@@ -46,6 +47,12 @@ for (const lang of LANG.slice(2)) {
 	for (const path of LISTS) POPULAR.push(path + "?lang=" + lang);
 }
 for (const lang of LANG.slice(1)) POPULAR.push("/api/heroes/wallpapers?device=mobile&lang=" + lang);
+// What the schedule renews for every hero. Other ranks and days keep the copies of the last full collection.
+const PER_HERO = [
+	"/api/heroes/#", ...["stats", "skill-combos", "trends", "relations", "counters", "compatibility", "patches", "lore", "voice"].map(name => "/api/heroes/#/" + name),
+	...["stats", "lane", "counters", "teammates", "trends", "recommended"].map(name => "/api/academy/heroes/#/" + name),
+	...["exp", "gold", "jungle", "mid", "roam"].flatMap(lane => ["builds", "win-rate/timeline"].map(name => "/api/academy/heroes/#/" + name + "?lane=" + lane)),
+];
 const FRESH = 2 * HOUR;
 const CACHE = "private, max-age=300";
 const pending = new Map();
@@ -92,6 +99,7 @@ export function gameKey(path, query) {
 	return new TextEncoder().encode(key).length <= 768 ? key : null;
 }
 
+const sourceOf = key => /^\/api\/heroes\/\d+\/(lore|voice)(?:\?|$)/.test(key) ? "lore" : key.startsWith(RATINGS) ? "ratings" : key.endsWith("/patches") ? "patches" : "game";
 const unavailable = (status = 503, code = "DATA_NOT_COLLECTED") => ({ status, code });
 const ratingsOffline = () => ({ ...unavailable(503, "UPSTREAM_UNAVAILABLE"), offline: true });
 
@@ -111,11 +119,14 @@ async function storyPath(env, key, story) {
 // A lease outlives the reader timeout. The sources table also stops new keys during a refusal.
 async function fill(env, key, now, refreshing) {
 	const story = /^\/api\/heroes\/(\d+)\/(lore|voice)(?:\?|$)/.exec(key);
-	const source = story ? "lore" : key.startsWith(RATINGS) ? "ratings" : key.endsWith("/patches") ? "patches" : "game";
+	const source = sourceOf(key);
+	// After a pause one call goes first: taking it pauses the source for another minute, so the others wait for how it ends.
+	const probe = await env.DB.prepare("UPDATE sources SET paused_until=?2+?3 WHERE name=?1 AND paused_until<=?2 RETURNING name").bind(source, now, MINUTE).first();
+	const free = probe ? now + MINUTE : now;
 	const claim = await env.DB.prepare(
-		"INSERT INTO game_fills(path,started,retry_at) SELECT ?1,?2,?3 WHERE NOT EXISTS (SELECT 1 FROM sources WHERE name=?4 AND paused_until>?2) " +
+		"INSERT INTO game_fills(path,started,retry_at) SELECT ?1,?2,?3 WHERE NOT EXISTS (SELECT 1 FROM sources WHERE name=?4 AND paused_until>?6) " +
 		"AND (SELECT count(*) FROM game_fills WHERE started>?5)<20 ON CONFLICT(path) DO UPDATE SET started=excluded.started,retry_at=excluded.retry_at WHERE retry_at<=?2 RETURNING path",
-	).bind(key, now, now + MINUTE, source, now - MINUTE).first();
+	).bind(key, now, now + MINUTE, source, now - MINUTE, free).first();
 	if (!claim) return source === "ratings" ? ratingsOffline() : unavailable();
 
 	const full = key.startsWith(FULL + "/");
@@ -125,8 +136,8 @@ async function fill(env, key, now, refreshing) {
 		const path = story ? await storyPath(env, key, story) : readerPath(key, index);
 		const response = await askReader(env, path);
 		if ([403, 405, 429].includes(response.status)) {
-			await env.DB.prepare("INSERT INTO sources(name,paused_until,pause) VALUES(?1,?2+?3,?3) ON CONFLICT(name) DO UPDATE SET pause=min(pause*2,?4),paused_until=?2+min(pause*2,?4) WHERE paused_until<=?2")
-				.bind(source, now, HOUR, 24 * HOUR).run();
+			await env.DB.prepare("INSERT INTO sources(name,paused_until,pause) VALUES(?1,?2+?3,?3) ON CONFLICT(name) DO UPDATE SET pause=min(pause*2,?4),paused_until=?2+min(pause*2,?4) WHERE paused_until<=?5")
+				.bind(source, now, HOUR, 24 * HOUR, free).run();
 			return source === "ratings" ? ratingsOffline() : unavailable(429, "UPSTREAM_RATE_LIMITED");
 		}
 		const json = response.headers.get("content-type")?.startsWith("application/json");
@@ -166,11 +177,13 @@ async function fill(env, key, now, refreshing) {
 	// An empty page is legitimate on a cold read, but a transient empty refresh must not erase a good list.
 	if (refreshing && answer.data.records?.length === 0) return unavailable();
 	await storeAnswer(env, key, text, "application/json", now);
-	await env.DB.prepare("DELETE FROM sources WHERE name=? AND paused_until<=?").bind(source, now).run();
+	await env.DB.prepare("DELETE FROM sources WHERE name=? AND paused_until<=?").bind(source, free).run();
 	return { status: 200 };
 }
 
-function collectGame(env, key, now, refreshing) {
+/** The only way to the game's server. `who` is "visitors" or "schedule": each has its own switch in the admin. */
+async function collectGame(env, key, now, refreshing, who = "visitors") {
+	if (!(await openFor(env, who, now))(key)) return sourceOf(key) === "ratings" ? ratingsOffline() : unavailable();
 	if (!pending.has(key)) {
 		const work = fill(env, key, now, refreshing).catch(error =>
 			["TimeoutError", "AbortError"].includes(error?.name) ? unavailable(504, "UPSTREAM_TIMEOUT") : unavailable(502, "UPSTREAM_UNAVAILABLE")
@@ -180,9 +193,23 @@ function collectGame(env, key, now, refreshing) {
 	return pending.get(key);
 }
 
-/** Warm a single common query per tick, independently of the three league jobs. */
+/** A hero's turn: every hero for one kind of data, then the next kind. Ids come only from the stored roster. */
+async function heroKey(env, turn, kinds) {
+	const roster = kinds.length && await readAnswer(env, FULL + "/api/academy/heroes");
+	if (!roster) return null;
+	const ids = (await roster.json()).data.records.map(row => row.data.hero_id).filter(id => Number.isSafeInteger(id) && id > 0);
+	return ids.length ? kinds[Math.floor(turn / ids.length) % kinds.length].replace("#", ids[turn % ids.length]) : null;
+}
+
+/** One path a minute, independently of the three league jobs: a common list, then a hero, in turn. */
 export async function warmGame(env, now) {
-	let key = POPULAR[Math.floor(now / MINUTE) % POPULAR.length];
+	const open = await openFor(env, "schedule", now);
+	const minute = Math.floor(now / MINUTE);
+	const turn = Math.floor(minute / 2);
+	const lists = POPULAR.filter(open);
+	if (!lists.length) return;
+	const hero = minute % 2 ? await heroKey(env, turn, PER_HERO.filter(open)) : null;
+	let key = hero ?? lists[turn % lists.length];
 	// Only follow numeric IDs from an already stored list. Never construct an upstream URL here.
 	if (key.endsWith("/latest")) {
 		const list = key.slice(0, -7);
@@ -196,7 +223,8 @@ export async function warmGame(env, now) {
 	key = pagePlan(key)?.key ?? key;
 	const stored = await headAnswer(env, key);
 	if (stored && now - Date.parse(fetchedAt(stored)) < FRESH) return;
-	return collectGame(env, key, now, !!stored);
+	// A hero's empty answer would hide the copy in its bundle, so it is never kept.
+	return collectGame(env, key, now, !!stored || !!hero, "schedule");
 }
 
 // When a stored page covers every requested row, preserve the reader's envelope and total.
