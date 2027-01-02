@@ -34,10 +34,10 @@ no longer used either (owner's decision, 31 Dec): **`arena.rone.dev` is the only
   have no static assets (they hide `ctx.access`), and who may sign in is never written in this repository.
   It is always dark, with the dark tokens of `arena.css` (a test compares them). Crawlers get 403 there from a firewall rule of the zone, and nothing
   public may link to it.
-- **The day** is Cloudflare's 100,000 requests from 00:00 UTC, split over the rows of `apps`: four of our own (`own = 1`: `website`, `no-key`,
+- **The day** is 150,000 requests from 00:00 UTC (`DAY_TOTAL` in `edge/src/apps.js`, with why it is above the free plan's 100,000), split over the rows of `apps`: four of our own (`own = 1`: `website`, `no-key`,
   `pages`, `refused`) and the apps. The admin never gives more than is free. `no-key` ends on 31 January 2027 (`ends_on`; the terms say a key
   is required from 1 February). Use is written call by call until 10,000 a day, then one call in five, so counts on a busy day are a few percent off. Every other site
-  on the account uses the same 100,000 unseen by this database: `refused` holds 20,000 for them.
+  on the account uses the same day unseen by this database: `refused` holds 20,000 for them.
 - **Time is UTC everywhere** (owner's decision, 31 Dec): the admin, the maintenance page and every answer. An allowance is planned by date
   (`daily_limit`, `today_limit` on `today_day`, `next_limit` from `next_day`), so nothing has to run at midnight for it to change.
 - **Analytics** (`edge/admin/analytics.js`): minutes and hours from `calls` (14 days; minutes sit in a JSON column of the hour's row, so

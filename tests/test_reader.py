@@ -61,8 +61,8 @@ def test_game_collector_matches_local_routes_and_blocks_private_addresses(monkey
 
 
 def test_the_daily_limits_in_the_terms_are_the_ones_the_worker_starts_with() -> None:
-    migration = (ROOT / "edge" / "migrations" / "0002_apps.sql").read_text(encoding="utf-8")
-    without_key = int(re.search(r"'no-key', 1, (\d+)", migration)[1])
+    migration = (ROOT / "edge" / "migrations" / "0008_no_key_share.sql").read_text(encoding="utf-8")
+    without_key = int(re.search(r"daily_limit = (\d+)", migration)[1])
     default = int(re.search(r'form\.limit \?\? "(\d+)"', (ROOT / "edge" / "admin" / "pages.js").read_text(encoding="utf-8"))[1])
     english = (ROOT / "HOSTED_API_TERMS.md").read_text(encoding="utf-8")
     indonesian = (ROOT / "HOSTED_API_TERMS.id.md").read_text(encoding="utf-8")

@@ -291,9 +291,9 @@ test("a paused app is told so, with the reason; an app after its last day is ref
 test("near the day's total, callers without a key stop first, then apps, never the website", async () => {
 	await store("/api/esports/ph/teams", { teams: [1] });
 	const all = async () => [(await call("/api/esports/ph/teams")).status, (await withKey("/api/esports/ph/teams")).status, (await call("/api/esports/ph/teams", { headers: { "Sec-Fetch-Site": "same-origin" } })).status];
-	used(90_000, 3);
+	used(135_000, 3);
 	assert.deepEqual(await all(), [503, 200, 200]);
-	used(7_000, 4);
+	used(10_000, 4);
 	assert.deepEqual(await all(), [503, 503, 200]);
 	assert.deepEqual(await code(await withKey("/api/esports/ph/teams")), [503, "SERVICE_BUSY"]);
 });

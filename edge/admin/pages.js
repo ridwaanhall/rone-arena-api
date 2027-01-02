@@ -88,7 +88,7 @@ export function today({ own, apps, free, stops, sources, on, now, day }) {
 	const other = Object.entries(stops).reduce((sum, [code, n]) => sum + (known.includes(code) ? 0 : n), 0);
 	const opens = clock(startOf(day) + DAY);
 	const gate = [
-		["1. Too fast?", "25 calls in 10 seconds from one address, then a 10 second block", "429", "Sent by Cloudflare, uses none of the 100,000", "Not counted here"],
+		["1. Too fast?", "25 calls in 10 seconds from one address, then a 10 second block", "429", `Sent by Cloudflare, uses none of the ${number(DAY_TOTAL)}`, "Not counted here"],
 		["2. Is there room today?", `At ${number(NO_KEY_STOPS_AT)} callers without a key stop. At ${number(APPS_STOP_AT)} apps stop. The website stays open`, "503 SERVICE_BUSY", `Open again at ${opens}`, stops.SERVICE_BUSY],
 		["3. Is the key real?", "Wrong or ended keys, and calls without one once a key is required", "401 INVALID_API_KEY", "Until the app sends a good key", (stops.INVALID_API_KEY ?? 0) + (stops.API_KEY_REQUIRED ?? 0)],
 		["4. Is the app on?", "Apps you paused", "403 APP_PAUSED", "Until you resume it, with your reason", stops.APP_PAUSED],
@@ -248,7 +248,7 @@ export function switches({ on, own, day, now, ...extra }) {
 			now: `Every API call is refused, and the home page says so. ${until ? `It opens again by itself on ${when(until)}, in ${length(until - now)}.` : "No end time: it stays until you switch it off."}`,
 			ask: ["Every API call gets 503 SERVICE_UNAVAILABLE, with or without a key.", "The home page shows a maintenance page. The docs stay open, and league data is still collected."], back: ["The API and the home page open again."] },
 		{ id: "high-traffic", name: "High traffic", on: on.has("high-traffic"), off: "Callers without a key are answered while their share lasts.", now: "Only apps with a key and our website are answered.",
-			ask: ["Callers without a key get 503 SERVICE_BUSY. Apps with a key and our website go on.", "Refused calls still use the 100,000 a day."], back: ["Callers without a key are answered again while their share lasts."] },
+			ask: ["Callers without a key get 503 SERVICE_BUSY. Apps with a key and our website go on.", `Refused calls still use the ${number(DAY_TOTAL)} a day.`], back: ["Callers without a key are answered again while their share lasts."] },
 		{ id: "game-server", name: "The game's server", on: on.has("game-server"), off: "Player endpoints (/api/user) answer 503 and call nobody.", now: "Player endpoints call the game's server for each request.",
 			ask: ["Each player call goes to the game's server. It has blocked us before, and too many calls can get us blocked again."], back: ["Player endpoints answer 503 and call nobody. Players who are signed in through an app are cut off."] },
 		{ id: "no-key", name: "Callers without a key", on: open, off: "Every app needs a key.", now: noKey.ends_on ? `They share ${number(noKey.daily_limit)} a day until ${date(startOf(noKey.ends_on))}. Then every app needs a key.` : `They share ${number(noKey.daily_limit)} a day, without an end date.`,

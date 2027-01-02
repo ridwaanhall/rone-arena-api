@@ -1,13 +1,17 @@
 /** The rules about apps, keys and the day, shared by the public Worker and the admin. */
 
 export const DAY = 86_400_000;
-/** What Cloudflare's free plan allows the whole account in a day. */
-export const DAY_TOTAL = 100_000;
-/** Kept free for the other sites on the account, which use the same 100,000 and are not seen here. */
+/**
+ * What we plan the whole account's day on. Cloudflare's free plan says 100,000, but the account served more than that on most
+ * days of December 2026 (1.18 million on the 30th) without being stopped. It is not promised: go back to 100,000 if a day is
+ * ever cut off. The next limits are D1's 100,000 written rows a day (about 0.5 a request) and R2's 10 million free reads a month.
+ */
+export const DAY_TOTAL = 150_000;
+/** Kept free for the other sites on the account, which use the same day and are not seen here. */
 export const OTHER_SITES = 20_000;
 /** Over these totals callers without a key stop, then apps. The website's own data is never stopped by the total. */
-export const NO_KEY_STOPS_AT = 90_000;
-export const APPS_STOP_AT = 97_000;
+export const NO_KEY_STOPS_AT = 135_000;
+export const APPS_STOP_AT = 145_000;
 
 /** Announced in the terms: from this day every app needs a key. The migration sets the day before it as the last. */
 export const KEY_REQUIRED_FROM = "2027-02-01";

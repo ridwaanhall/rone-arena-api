@@ -180,7 +180,7 @@ test("details can be changed, and every page opens with real numbers", async () 
 	sql("INSERT INTO jobs (path, source, priority, every, stored_at) VALUES ('/a', 'id', 0, 1, ?)", NOW);
 	sql("INSERT INTO sources (name, paused_until, pause) VALUES ('id', ?, 1)", NOW + 1000);
 	const today = (await get("/")).text;
-	for (const text of ["99,100 requests left until 00:00 UTC", "Stats Bot runs out near", "45 stopped", "Indonesia refused us", "19,000"]) assert.ok(today.includes(text), text);
+	for (const text of ["149,100 requests left until 00:00 UTC", "Stats Bot runs out near", "45 stopped", "Indonesia refused us", "19,000"]) assert.ok(today.includes(text), text);
 	const one = (await get(`/apps/${app.uid}`)).text;
 	assert.ok(one.includes("DAILY_LIMIT_REACHED"));
 	for (const text of ["/api/esports/id/standings", "6 Jan 2027"]) assert.ok(one.includes(text), text);
@@ -206,7 +206,7 @@ test("switches are saved, written down and shown on Today", async () => {
 test("callers without a key can be stopped early, and allowed again until the announced day", async () => {
 	await post("/switches", { name: "no-key", active: "0" });
 	assert.equal(row(2).ends_on, dayAfter(TODAY, -1));
-	assert.ok((await get("/apps")).text.includes("30,000 requests a day are still free"));
+	assert.ok((await get("/apps")).text.includes("80,000 requests a day are still free"));
 	await add("Big app", { limit: "10000" });
 	await post("/switches", { name: "no-key", active: "1" });
 	assert.equal(row(2).ends_on, "2027-01-31");
@@ -325,6 +325,7 @@ test("Data never reports missing copies when an inventory is incomplete or unava
 });
 
 test("Limits distinguishes today's cap from the daily allocation and only replaces edited overrides", async () => {
+	sql("UPDATE apps SET daily_limit = 10000 WHERE id = 2");
 	sql("UPDATE apps SET today_day=?, today_limit=14000 WHERE id=2", TODAY);
 	used(2, 14031);
 	const { text } = await get("/limits");
@@ -340,14 +341,15 @@ test("Limits distinguishes today's cap from the daily allocation and only replac
 	assert.match((await get("/limits")).text, /14,031 of 24,000.*9,969 left/);
 });
 
-test("our own parts of the day can be set together, never past 100,000 or below what must stay", async () => {
+test("our own parts of the day can be set together, never past the day's total or below what must stay", async () => {
+	sql("UPDATE apps SET daily_limit = 10000 WHERE id = 2");
 	const now = { "share-1": "20000", "share-2": "10000", "share-3": "20000", "share-4": "30000" };
 	const save = (more) => post("/limits", { ...now, ...more });
 	await add();
 	assert.equal((await save({ "share-2": "15000", "share-1": "18,000" })).to, "/limits?done=allowance");
 	assert.deepEqual([row(1).daily_limit, row(2).daily_limit], [18000, 15000]);
 	assert.match((await get("/changes")).text, /Callers without a key went from 10,000 to 15,000 a day/);
-	for (const [bad, error] of [[{ "share-4": "19999" }, "at least 20,000"], [{ "share-2": "x" }, "type a number"], [{ "share-3": "90000" }, "more than the day has"]]) {
+	for (const [bad, error] of [[{ "share-4": "19999" }, "at least 20,000"], [{ "share-2": "x" }, "type a number"], [{ "share-3": "140000" }, "more than the day has"]]) {
 		const answer = await save({ "share-1": "18000", "share-2": "15000", ...bad });
 		assert.ok(answer.status === 422 && answer.text.includes(error), error);
 	}

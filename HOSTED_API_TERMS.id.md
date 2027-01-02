@@ -55,7 +55,7 @@ batas ini.
 
 **Setiap aplikasi juga punya batas harian** di `arena.rone.dev`. Aplikasi dengan kunci API
 sendiri boleh mengirim 1.000 permintaan per hari, dan lebih banyak kalau sudah kami sepakati
-dengan Anda. Aplikasi tanpa kunci berbagi 10.000 permintaan per hari untuk semuanya. Hitungan
+dengan Anda. Aplikasi tanpa kunci berbagi 60.000 permintaan per hari untuk semuanya. Hitungan
 dimulai lagi pukul 00.00 UTC; di atas batas itu, API menjawab 429 dengan kode
 `DAILY_LIMIT_REACHED`.
 
