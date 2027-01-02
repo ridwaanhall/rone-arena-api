@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { handle } from "../src/index.js";
 import { gameKey, gameRoute, warmGame } from "../src/game.js";
+import { GAME_APIS, GATES, gateName } from "../src/gates.js";
 import { HOUR, MINUTE } from "../src/collector.js";
 import { forgetKeys } from "../src/keys.js";
 import { forgetSwitches } from "../src/switches.js";
@@ -10,6 +11,12 @@ import { fakeCtx, fakeEnv } from "./fakes.js";
 const START = Date.UTC(2027, 0, 1);
 const record = { code: 0, data: { records: [{ data: { hero_id: 1 } }], total: 1 } };
 let env, ctx, seen, now;
+const ALL = Object.keys(GATES).flatMap(who => GAME_APIS.map(({ id }) => gateName(who, id)));
+const open = (...names) => {
+	env.DB.sqlite.exec("DELETE FROM switches");
+	for (const name of names) env.DB.sqlite.prepare("INSERT INTO switches (name, active) VALUES (?, 1)").run(name);
+	forgetSwitches();
+};
 const get = (path, headers = {}, method = "GET") => handle(new Request(env.PUBLIC_URL + path, { headers, method }), env, ctx, now);
 
 beforeEach(() => {
@@ -17,6 +24,7 @@ beforeEach(() => {
 	forgetKeys();
 	env = fakeEnv();
 	ctx = fakeCtx();
+	open(...ALL);
 	now = START;
 	seen = [];
 	env.READER.fetch = async (url, options) => {
@@ -142,6 +150,56 @@ test("timeouts, invalid data and storage failures have safe, distinct HTTP error
 	assert.equal((await get("/api/heroes", {}, "HEAD")).body, null);
 });
 
+test("with every gate closed nobody calls the game's server, and saved copies are still answered at any age", async () => {
+	await get("/api/heroes");
+	assert.equal(seen.length, 1);
+	open();
+	now += 100 * HOUR;
+	assert.deepEqual(await (await get("/api/heroes")).json(), record);
+	assert.deepEqual([(await get("/api/heroes/1/lore")).status, (await get("/api/academy/roles")).status, (await get("/api/academy/heroes/ratings")).status], [503, 503, 503]);
+	for (let i = 0; i < 400; i++) await warmGame(env, now + i * MINUTE);
+	await ctx.done();
+	assert.equal(seen.length, 1);
+	assert.equal(env.DB.sqlite.prepare("SELECT count(*) AS n FROM game_fills WHERE started >= ?").get(now).n, 0);
+});
+
+test("each kind of data opens by itself, for visitors and for the schedule apart", async () => {
+	open("visitors-academy");
+	assert.equal((await get("/api/academy/roles")).status, 200);
+	assert.equal((await get("/api/heroes")).status, 503);
+	for (let i = 0; i < 10; i++) await warmGame(env, now + i * MINUTE);
+	assert.equal(seen.length, 1);
+	open("schedule-patches");
+	assert.equal((await get("/api/heroes/1/patches")).status, 503);
+	await warmGame(env, now);
+	assert.deepEqual(seen.slice(1).map(({ url }) => new URL(url).pathname), ["/api/heroes/1/patches"]);
+});
+
+test("the schedule takes every hero of the stored roster in turn and never saves an empty answer over a bundle", async () => {
+	const roster = { code: 0, data: { records: [3, 8].map(hero_id => ({ data: { hero_id } })), total: 2 } };
+	await env.ANSWERS.put("v1/full/api/academy/heroes", JSON.stringify(roster), { httpMetadata: { contentType: "application/json" }, customMetadata: { fetched_at: new Date(now).toISOString() } });
+	env.READER.fetch = async url => { seen.push(new URL(url).pathname); return Response.json({ code: 0, data: { records: [], total: 0 } }); };
+	open("schedule-academy");
+	for (let i = 1; i < 130; i += 2) await warmGame(env, now + i * MINUTE);
+	for (const id of [3, 8]) for (const kind of ["builds", "counters", "teammates"]) assert.ok(seen.includes(`/api/academy/heroes/${id}/${kind}`), id + kind);
+	assert.ok(seen.every(path => path.startsWith("/api/academy/")));
+	assert.deepEqual([...env.ANSWERS.objects.keys()], ["v1/full/api/academy/heroes"]);
+});
+
+test("after a pause one call goes first, and a refusal of it pauses everyone again", async () => {
+	env.DB.sqlite.prepare("INSERT INTO sources (name, paused_until, pause) VALUES ('game', ?, ?)").run(now, HOUR);
+	let attempts = 0;
+	env.READER.fetch = async () => { attempts++; return new Response("", { status: 429 }); };
+	await Promise.all([1, 2, 3, 4, 5, 6].map(id => get("/api/heroes/" + id)));
+	assert.equal(attempts, 1);
+	assert.deepEqual({ ...env.DB.sqlite.prepare("SELECT paused_until, pause FROM sources").get() }, { paused_until: now + 2 * HOUR, pause: 2 * HOUR });
+	now += 2 * HOUR;
+	env.READER.fetch = async () => { attempts++; return Response.json(record); };
+	assert.equal((await get("/api/heroes/1")).status, 200);
+	assert.equal(env.DB.sqlite.prepare("SELECT count(*) AS n FROM sources").get().n, 0);
+	assert.equal((await get("/api/heroes/2")).status, 200);
+});
+
 test("the collector bounds distinct fills across the whole service each minute", async () => {
 	for (let i = 1; i <= 20; i++) assert.equal((await get("/api/heroes/" + i)).status, 200);
 	assert.equal((await get("/api/heroes/21")).status, 503);
@@ -232,7 +290,7 @@ test("the schedule covers all 37 route shapes using only IDs from successful lis
 		if (path === "/api/academy/heroes/ratings") return Response.json({ code: 0, data: { list: [{ subject: 1234567 }] } });
 		return Response.json(record);
 	};
-	for (let i = 0; i < 320; i++) await warmGame(env, i * MINUTE);
+	for (let i = 0; i < 672; i++) await warmGame(env, i * MINUTE);
 	assert.ok(seen.includes("/api/academy/recommended/123"));
 	assert.ok(seen.includes("/api/academy/heroes/ratings/1234567"));
 	assert.ok(seen.includes("/api/heroes/1/patches"));

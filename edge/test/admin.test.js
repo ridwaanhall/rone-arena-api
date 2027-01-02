@@ -398,3 +398,14 @@ test("the admin wears the site's dark theme, links to the site and stays out of 
 	assert.match(text, /<meta name="robots" content="noindex, nofollow, noarchive">/);
 	assert.match(headers.get("x-robots-tag"), /noindex, nofollow/);
 });
+
+test("calls to the game's server are set by kind of data, for visitors and our schedule, and closed together", async () => {
+	assert.match((await get("/switches")).text, /All closed\. Nobody calls it/);
+	for (const name of ["visitors-heroes", "schedule-lore", "game-server"]) assert.equal((await post("/switches", { name, active: "1" })).to, "/switches?done=switched");
+	assert.match((await get("/switches")).text, /3 ways open/);
+	assert.match((await get("/changes")).text, /by our schedule for &quot;Lore and voice&quot; was switched on/);
+	await post("/switches", { name: "maintenance", active: "1" });
+	await post("/switches", { name: "game-all" });
+	assert.deepEqual(sql("SELECT name FROM switches WHERE active = 1").map((item) => item.name), ["maintenance"]);
+	assert.equal((await post("/switches", { name: "visitors-everything", active: "1" })).status, 422);
+});
